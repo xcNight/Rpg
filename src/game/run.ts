@@ -1,5 +1,7 @@
 // 一局（Run）：跨越多個夜晚的狀態。夜晚戰鬥由 sim.ts 負責，這裡管名冊、資源與白天的工作結算。
 import { Disaster, disasterFor } from './disaster';
+import { DayEvent, EventId, rollEvent } from './events';
+import { makeRng } from './rng';
 import { BAD_TRAITS, GOOD_TRAITS, NAME_POOL, ORIGIN_INFO, ORIGIN_LIST, Origin, Trait, TRAIT_INFO } from './people';
 import {
   BARRICADE_HP,
@@ -47,6 +49,9 @@ export interface Run {
   status: RunStatus;
   /** 今晚是否已經開戰（白天已結算）。存檔時用來避免白天的選擇被重來 */
   nightStarted: boolean;
+  /** 今天的事件（第 1 天沒有），以及上一個事件的種類（避免連續重複） */
+  event: DayEvent | null;
+  lastEvent: EventId | null;
   /** 整局累計的統計，給局終畫面使用 */
   kills: number;
   breaches: number;
@@ -182,20 +187,11 @@ export function createRun(
     jobs: Object.fromEntries(roster.map((r) => [r.id, 'rest' as Job])),
     status: 'between',
     nightStarted: false,
+    event: null,
+    lastEvent: null,
     kills: 0,
     breaches: 0,
     fallen: [],
-  };
-}
-
-function makeRng(seed: number): () => number {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
@@ -254,10 +250,10 @@ export function resolveDay(run: Run): string[] {
     const extra = r.origin === 'guard' ? GUARD_TRAIN_EXTRA : 0;
     if (run.resources.iron >= TRAIN_IRON_COST) {
       run.resources.iron -= TRAIN_IRON_COST;
-      r.powerMul = TRAIN_BONUS + extra;
+      r.powerMul = Math.max(r.powerMul ?? 1, TRAIN_BONUS + extra);
       report.push(`${r.name} 訓練：耗鐵料 ${TRAIN_IRON_COST}，下一夜戰鬥力 +${Math.round((r.powerMul - 1) * 100)}%`);
     } else {
-      r.powerMul = TRAIN_BONUS_NO_IRON + extra;
+      r.powerMul = Math.max(r.powerMul ?? 1, TRAIN_BONUS_NO_IRON + extra);
       report.push(`${r.name} 訓練：鐵料不足，戰鬥力只有 +${Math.round((r.powerMul - 1) * 100)}%`);
     }
   }
@@ -352,6 +348,7 @@ export function settleNight(run: Run, game: Game): Run {
   } else {
     run.night++;
     run.status = 'between';
+    rollEvent(run);
   }
   return run;
 }

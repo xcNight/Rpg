@@ -1,6 +1,7 @@
 // 存檔：把一局（Run）轉成文字，以及讀回時的嚴格驗證。
 // 這裡只處理資料，不碰 localStorage（由 main.ts 負責），方便測試。
 import { DISASTER_LIST } from './disaster';
+import { EVENT_LIST, EventId } from './events';
 import { Origin, ORIGIN_INFO, ORIGIN_LIST, TRAIT_INFO } from './people';
 import { Job, JOB_ORDER, Run } from './run';
 import { BELL, BELL_MAX_HP, VillagerKind, W, H } from './sim';
@@ -17,6 +18,33 @@ export function serializeRun(run: Run): string {
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isInt = (x: unknown): x is number => isNum(x) && Number.isInteger(x);
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** 驗證一位鎮民（名冊成員或流民事件中的新人）。舊存檔缺少出身與特質時就地補上預設值 */
+function validMember(m: unknown): m is Record<string, unknown> & { id: number } {
+  if (!isObj(m) || !isInt(m.id)) return false;
+  if (!KINDS.includes(m.kind as VillagerKind) || typeof m.name !== 'string' || m.name.length > 20) return false;
+  if (m.origin === undefined) m.origin = LEGACY_ORIGIN[m.kind as VillagerKind];
+  if (m.trait === undefined) m.trait = 'none';
+  if (!ORIGIN_LIST.includes(m.origin as Origin) || !ORIGIN_INFO[m.origin as Origin].kinds.includes(m.kind as VillagerKind)) return false;
+  if (typeof m.trait !== 'string' || !(m.trait in TRAIT_INFO)) return false;
+  if (!isNum(m.maxHp) || m.maxHp <= 0 || m.maxHp > 1000) return false;
+  if (!isNum(m.hp) || m.hp < 1 || m.hp > m.maxHp) return false;
+  if (m.powerMul !== undefined && (!isNum(m.powerMul) || m.powerMul < 1 || m.powerMul > 3)) return false;
+  return true;
+}
+
+/** 驗證今天的事件。沒有事件（null）或舊存檔沒有這個欄位都算合法 */
+function validEvent(e: unknown, ids: Set<number>): boolean {
+  if (e === null) return true;
+  if (!isObj(e) || !EVENT_LIST.includes(e.id as EventId) || typeof e.resolved !== 'boolean') return false;
+  // 未處理的事件，對象一定還在名冊裡；已處理的（例如被放走的逃兵）可能已經不在了
+  if (e.target !== undefined && (!isInt(e.target) || (!e.resolved && !ids.has(e.target)))) return false;
+  if (e.id === 'refugee' && !validMember(e.newcomer)) return false;
+  if (e.id !== 'refugee' && e.newcomer !== undefined) return false;
+  if ((e.id === 'deserter' || e.id === 'illness') && !ids.has(e.target as number) && !e.resolved) return false;
+  if (e.result !== undefined && (!Array.isArray(e.result) || e.result.length > 10 || !e.result.every((t) => typeof t === 'string' && t.length < 200))) return false;
+  return true;
+}
 
 /**
  * 讀回存檔。任何欄位缺漏、型別不對、數值超出合理範圍都回傳 null，
@@ -48,16 +76,8 @@ export function parseRun(text: string | null): Run | null {
   if (!Array.isArray(r.roster) || r.roster.length < 1 || r.roster.length > 20) return null;
   const ids = new Set<number>();
   for (const m of r.roster) {
-    if (!isObj(m) || !isInt(m.id) || ids.has(m.id)) return null;
-    ids.add(m.id);
-    if (!KINDS.includes(m.kind as VillagerKind) || typeof m.name !== 'string' || m.name.length > 20) return null;
-    if (m.origin === undefined) m.origin = LEGACY_ORIGIN[m.kind as VillagerKind];
-    if (m.trait === undefined) m.trait = 'none';
-    if (!ORIGIN_LIST.includes(m.origin as Origin) || !ORIGIN_INFO[m.origin as Origin].kinds.includes(m.kind as VillagerKind)) return null;
-    if (typeof m.trait !== 'string' || !(m.trait in TRAIT_INFO)) return null;
-    if (!isNum(m.maxHp) || m.maxHp <= 0 || m.maxHp > 1000) return null;
-    if (!isNum(m.hp) || m.hp < 1 || m.hp > m.maxHp) return null;
-    if (m.powerMul !== undefined && (!isNum(m.powerMul) || m.powerMul < 1 || m.powerMul > 3)) return null;
+    if (!validMember(m) || ids.has(m.id as number)) return null;
+    ids.add(m.id as number);
   }
 
   if (!isObj(r.resources)) return null;
@@ -80,6 +100,12 @@ export function parseRun(text: string | null): Run | null {
     if (!ids.has(Number(id)) || !JOB_ORDER.includes(job as Job)) return null;
   }
   if (!Array.isArray(r.placedToday) || !r.placedToday.every((i) => isInt(i) && i >= 0 && i < W * H)) return null;
+
+  // 舊存檔沒有事件欄位：視為今天沒有事件
+  if (r.event === undefined) r.event = null;
+  if (r.lastEvent === undefined) r.lastEvent = null;
+  if (!validEvent(r.event, ids)) return null;
+  if (r.lastEvent !== null && !EVENT_LIST.includes(r.lastEvent as EventId)) return null;
 
   if (!Array.isArray(r.fallen) || r.fallen.length > 100) return null;
   for (const f of r.fallen) {

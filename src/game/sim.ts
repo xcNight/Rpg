@@ -287,8 +287,8 @@ export function nightConfig(
     night,
     maxNights,
     sides,
-    hpMul: (0.9 + 0.55 * t) * d.hpMul,
-    powerMul: (0.9 + 0.45 * t) * d.powerMul,
+    hpMul: (0.95 + 0.6 * t) * d.hpMul,
+    powerMul: (0.95 + 0.5 * t) * d.powerMul,
     speedMul: (0.9 + 0.2 * t) * d.speedMul,
     spawnScale: (1.4 - 0.6 * t) * d.spawnMul,
     aggroMul: d.aggroMul,
@@ -371,6 +371,10 @@ const START_SLOTS: [number, number][] = [
   [9, 7],
   [8, 9],
   [11, 5],
+  [8, 5],
+  [11, 9],
+  [9, 5],
+  [12, 7],
 ];
 
 function makeVillager(r: RosterEntry, tx: number, ty: number): Villager {

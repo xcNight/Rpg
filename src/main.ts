@@ -32,6 +32,7 @@ import {
 } from './game/sim';
 import { render, TILE } from './render';
 import { DISASTER_INFO, DISASTER_LIST } from './game/disaster';
+import { canStartNight, describeEvent, resolveEvent, rollEvent } from './game/events';
 import { ORIGIN_INFO, TRAIT_INFO } from './game/people';
 import { parseRun, serializeRun } from './game/save';
 
@@ -52,6 +53,8 @@ const elDayInfo = $('dayInfo');
 const elJobs = $('jobs');
 const elJobHelp = $('jobHelp');
 const elDefense = $('defense');
+const elEvent = $('event');
+const btnStartNight = $('startNight') as HTMLButtonElement;
 const elForecast = $('forecast');
 const elLog = $('log');
 const btnAgain = $('again');
@@ -100,7 +103,10 @@ function newRun(): Run {
   const d = params.get('disaster');
   if (DISASTER_LIST.includes(d as never)) r.disaster = d as typeof r.disaster;
   const n = Number(params.get('night'));
-  if (Number.isInteger(n) && n >= 1 && n <= r.maxNights) r.night = n;
+  if (Number.isInteger(n) && n >= 1 && n <= r.maxNights) {
+    r.night = n;
+    rollEvent(r); // 從第 2 天以後開始時，也要有當天的事件
+  }
   return r;
 }
 
@@ -153,8 +159,10 @@ function setLog(lines: string[]) {
 
 /** 按下「入夜」：結算白天的工作並存檔（之後白天的選擇就不能反悔），然後開始夜晚戰鬥 */
 function startNightFromDay() {
+  if (!canStartNight(run)) return; // 今日事件還沒處理
+  const eventLines = run.event?.result ? [`今日事件「${describeEvent(run)?.title ?? ''}」：${run.event.result.join('')}`] : [];
   const report = resolveDay(run);
-  setLog([`第 ${run.night} 天的工作：`, ...(report.length ? report : ['今天沒有特別的事。'])]);
+  setLog([`第 ${run.night} 天的工作：`, ...eventLines, ...(report.length ? report : ['今天沒有特別的事。'])]);
   run.nightStarted = true;
   writeSave();
   launchNight();
@@ -280,7 +288,59 @@ function buildDefensePanel() {
   elDefense.replaceChildren(...rows);
 }
 
+/** 今日事件：未處理時列出選項，處理後顯示結果。事件沒處理完不能入夜 */
+function buildEventPanel() {
+  const view = describeEvent(run);
+  if (!view || !run.event) {
+    elEvent.hidden = true;
+    btnStartNight.disabled = false;
+    btnStartNight.textContent = '入夜';
+    return;
+  }
+  elEvent.hidden = false;
+  elEvent.className = run.event.resolved ? 'done' : '';
+  const title = document.createElement('div');
+  title.className = 'etitle';
+  title.textContent = `今日事件：${view.title}`;
+  const body = document.createElement('div');
+  body.className = 'ebody';
+  body.textContent = view.body;
+  const parts: HTMLElement[] = [title, body];
+  if (run.event.resolved) {
+    const res = document.createElement('div');
+    res.className = 'result';
+    res.textContent = `✔ ${(run.event.result ?? []).join('')}`;
+    parts.push(res);
+  } else {
+    const list = document.createElement('div');
+    list.className = 'choices';
+    view.choices.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.disabled = !c.enabled;
+      b.append(c.label);
+      const sub = document.createElement('span');
+      sub.className = c.enabled ? 'hint' : 'reason';
+      sub.textContent = c.enabled ? c.hint : c.reason ?? '';
+      if (sub.textContent) b.append(sub);
+      b.onclick = () => {
+        if (resolveEvent(run, i) === null) return;
+        writeSave();
+        // 名冊或資源可能改變：重建預覽與整個白天面板
+        game = startNight(run);
+        buildDayPanel();
+      };
+      list.append(b);
+    });
+    parts.push(list);
+  }
+  elEvent.replaceChildren(...parts);
+  const ok = canStartNight(run);
+  btnStartNight.disabled = !ok;
+  btnStartNight.textContent = ok ? '入夜' : '請先處理今日事件';
+}
+
 function buildDayPanel() {
+  buildEventPanel();
   refreshDayInfo();
   buildForecast();
   buildDefensePanel();
