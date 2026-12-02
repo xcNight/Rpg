@@ -1,6 +1,6 @@
 // 每日事件：第 2 天起每天早上出現一個，必須先處理才能入夜。
 // 事件由種子與當天的狀態決定（可重現）；處理的結果寫進存檔。
-import { BAD_TRAITS, GOOD_TRAITS, NAME_POOL, ORIGIN_INFO, ORIGIN_LIST, TRAIT_INFO } from './people';
+import { BAD_TRAITS, GOOD_TRAITS, NAME_POOL, ORIGIN_INFO, TRAIT_INFO } from './people';
 import type { Run } from './run';
 import { makeRng } from './rng';
 import { RosterEntry, VILLAGER_STATS, VillagerKind } from './sim';
@@ -86,7 +86,7 @@ function eligible(run: Run, id: EventId): boolean {
 /** 抽一位隨機的新鎮民：只會是民兵或弓手，特質不限 */
 function makeNewcomer(run: Run, rng: () => number): RosterEntry {
   const kind: VillagerKind = rng() < 0.5 ? 'militia' : 'archer';
-  const origins = ORIGIN_LIST.filter((o) => ORIGIN_INFO[o].kinds.includes(kind));
+  const origins = run.options.origins.filter((o) => ORIGIN_INFO[o].kinds.includes(kind));
   const origin = origins[Math.floor(rng() * origins.length)];
   const traits = [...GOOD_TRAITS, ...BAD_TRAITS];
   const trait = traits[Math.floor(rng() * traits.length)];

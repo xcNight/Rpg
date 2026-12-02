@@ -1,7 +1,18 @@
 // 鎮民的出身與特質：純資料，不依賴其他遊戲模組。
 import type { VillagerKind } from './sim';
 
-export type Origin = 'smith' | 'farmer' | 'guard' | 'hunter' | 'thief' | 'nun';
+export type Origin =
+  | 'smith'
+  | 'farmer'
+  | 'guard'
+  | 'hunter'
+  | 'thief'
+  | 'nun'
+  // 以下四種需要用「餘燼」解鎖
+  | 'carpenter'
+  | 'herbalist'
+  | 'scout'
+  | 'mercenary';
 export type Trait =
   | 'nightEye'
   | 'strong'
@@ -29,8 +40,15 @@ export const ORIGIN_INFO: Record<Origin, OriginInfo> = {
   hunter: { label: '獵人', skill: '搜刮時糧食、木石各 +1', kinds: ['archer'] },
   thief: { label: '小偷', skill: '搜刮時鐵料 +2，且較不易受傷', kinds: ['archer'] },
   nun: { label: '修女', skill: '治療量 ×1.5', kinds: ['healer'] },
+  carpenter: { label: '工匠', skill: '修築只耗 1 木石', kinds: ['militia'] },
+  herbalist: { label: '草藥師', skill: '一次照料兩位傷者（各 70%）', kinds: ['healer'] },
+  scout: { label: '斥候', skill: '搜刮時不會受傷', kinds: ['archer'] },
+  mercenary: { label: '傭兵', skill: '訓練不耗鐵料', kinds: ['militia'] },
 };
+/** 所有出身（存檔驗證用） */
 export const ORIGIN_LIST = Object.keys(ORIGIN_INFO) as Origin[];
+/** 一開始就有的出身；其餘要在營地解鎖後才會出現在新的一局 */
+export const BASE_ORIGINS: Origin[] = ['smith', 'farmer', 'guard', 'hunter', 'thief', 'nun'];
 
 export interface TraitInfo {
   label: string;

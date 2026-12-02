@@ -3,6 +3,8 @@
 import {
   BARRICADE_WOOD_COST,
   barricades,
+  buildable,
+  constructBuilding,
   createRun,
   foodNeeded,
   forecast,
@@ -31,7 +33,21 @@ import {
   WALL_HP,
 } from './game/sim';
 import { render, TILE } from './render';
-import { DISASTER_INFO, DISASTER_LIST } from './game/disaster';
+import { BUILDING_INFO } from './game/buildings';
+import { DISASTER_INFO, DISASTER_LIST, disasterFor } from './game/disaster';
+import {
+  buy,
+  buyBlocker,
+  embersFor,
+  isUnlocked,
+  Meta,
+  newMeta,
+  optionsFor,
+  parseMeta,
+  recordRun,
+  serializeMeta,
+  UNLOCKS,
+} from './game/meta';
 import { canStartNight, describeEvent, resolveEvent, rollEvent } from './game/events';
 import { ORIGIN_INFO, TRAIT_INFO } from './game/people';
 import { parseRun, serializeRun } from './game/save';
@@ -60,13 +76,22 @@ const elLog = $('log');
 const btnAgain = $('again');
 const btnPause = $('pause');
 const btnSpeed = $('speed');
+const btnRestart = $('restart');
+const elRunUi = $('runUi');
+const elCamp = $('camp');
+const elCampStats = $('campStats');
+const elCampNote = $('campNote');
+const elUnlocks = $('unlocks');
+const elBuildings = $('buildings');
+const elBuildingsSection = $('buildingsSection');
 
-type Mode = 'day' | 'night';
+type Mode = 'camp' | 'day' | 'night';
 
 const SAVE_KEY = 'last-night.save.v1';
 const params = new URLSearchParams(location.search);
-/** 測試用 ?night=N、?disaster=… 時不讀也不寫存檔，免得蓋掉真正的進度 */
-const persist = !params.has('night') && !params.has('disaster');
+/** 測試用 ?night=N、?disaster=…、?unlock=all 時不讀也不寫存檔，免得蓋掉真正的進度 */
+const persist = !params.has('night') && !params.has('disaster') && !params.has('unlock');
+const META_KEY = 'last-night.meta.v1';
 
 // localStorage 可能被停用或滿了（私密瀏覽、嵌入頁面等），一律包 try/catch，失敗就當作沒有存檔
 function readSave(): Run | null {
@@ -94,12 +119,37 @@ function clearSave() {
   }
 }
 
+function readMeta(): Meta | null {
+  try {
+    return parseMeta(localStorage.getItem(META_KEY));
+  } catch {
+    return null;
+  }
+}
+function writeMeta() {
+  if (!persist) return;
+  try {
+    localStorage.setItem(META_KEY, serializeMeta(meta));
+  } catch {
+    /* 存不了就算了 */
+  }
+}
+
+/** 局外成長（餘燼與解鎖）。?unlock=all 時在記憶體中全部解鎖，方便測試，且不會寫回存檔 */
+let meta: Meta = readMeta() ?? newMeta();
+if (params.get('unlock') === 'all') {
+  meta = { ...newMeta(), embers: 1000, earned: 1000, unlocked: UNLOCKS.map((u) => u.id) };
+}
+
 /**
- * 新開一局。測試用：網址加 ?night=7 可直接從指定夜數開始（例如測首領戰），
- * ?disaster=wolves（undead／wolves／siege）可指定災厄。
+ * 新開一局，可用的出身、建築與災厄由營地的解鎖決定。
+ * 測試用：網址加 ?night=7 可直接從指定夜數開始（例如測首領戰），
+ * ?disaster=wolves（undead／wolves／siege／bloodMoon）可指定災厄，?unlock=all 全部解鎖。
  */
 function newRun(): Run {
-  const r = createRun(Date.now());
+  const { options, disasters } = optionsFor(meta);
+  const seed = Date.now();
+  const r = createRun(seed, 7, disasterFor(seed, disasters), undefined, options);
   const d = params.get('disaster');
   if (DISASTER_LIST.includes(d as never)) r.disaster = d as typeof r.disaster;
   const n = Number(params.get('night'));
@@ -113,7 +163,7 @@ function newRun(): Run {
 const resumedRun = readSave();
 let run: Run = resumedRun ?? newRun();
 let game: Game = startNight(run);
-let mode: Mode = 'day';
+let mode: Mode = 'camp';
 // 這一夜是否已結算進 run（避免重複結算）
 let settled = true;
 // 畫面上顯示的夜數：結算後 run.night 已加一，但結果畫面仍屬於剛打完的那一夜
@@ -184,17 +234,98 @@ function launchNight() {
   updateHud();
 }
 
-/** 重新開一局（回到第 1 天） */
-function restart() {
+/** 從營地（或測試模式下直接）開始新的一局 */
+function startNewRun() {
   clearSave();
   run = newRun();
+  elCamp.hidden = true;
+  elRunUi.hidden = false;
   enterDay();
 }
 
-/** 按下結果畫面的按鈕：局還在進行就進入下一個白天，否則重新開局 */
+/** 「放棄本局」要按兩次，避免誤觸。放棄的局沒有餘燼 */
+let abandonArmed = false;
+let abandonTimer: ReturnType<typeof setTimeout> | undefined;
+function onAbandon() {
+  if (!abandonArmed) {
+    abandonArmed = true;
+    btnRestart.textContent = '再按一次確定放棄';
+    abandonTimer = setTimeout(disarmAbandon, 3000);
+    return;
+  }
+  disarmAbandon();
+  clearSave();
+  if (persist) enterCamp('已放棄上一局，沒有獲得餘燼。');
+  else startNewRun();
+}
+function disarmAbandon() {
+  abandonArmed = false;
+  clearTimeout(abandonTimer);
+  btnRestart.textContent = '放棄本局';
+}
+
+/** 按下結果畫面的按鈕：局還在進行就進入下一個白天，局終則回到營地 */
 function onAgain() {
   if (run.status === 'between') enterDay();
-  else restart();
+  else if (persist) enterCamp(lastRunNote);
+  else startNewRun();
+}
+
+let lastRunNote = '';
+
+/** 營地：顯示餘燼、解鎖清單，並從這裡開始新的一局 */
+function enterCamp(note = '') {
+  mode = 'camp';
+  disarmAbandon();
+  elRunUi.hidden = true;
+  elCamp.hidden = false;
+  elCampNote.hidden = note === '';
+  elCampNote.textContent = note;
+  renderCamp();
+}
+
+function renderCamp() {
+  const { disasters } = optionsFor(meta);
+  const big = document.createElement('div');
+  big.className = 'big';
+  big.textContent = `餘燼 ${meta.embers}`;
+  const l1 = document.createElement('div');
+  l1.textContent = `累計獲得 ${meta.earned}　已玩 ${meta.runs} 局　通關 ${meta.wins} 次　最佳：撐過 ${meta.bestNights} 夜`;
+  const l2 = document.createElement('div');
+  l2.textContent = `新的一局可能遇到的災厄：${disasters.map((d) => DISASTER_INFO[d].label).join('、')}`;
+  elCampStats.replaceChildren(big, l1, l2);
+
+  elUnlocks.replaceChildren(
+    ...UNLOCKS.map((u) => {
+      const owned = isUnlocked(meta, u.id);
+      const reason = buyBlocker(meta, u.id);
+      const card = document.createElement('div');
+      card.className = 'unlock' + (owned ? ' owned' : '');
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = owned ? `✔ ${u.label}` : `${u.label}（${u.cost} 餘燼）`;
+      const desc = document.createElement('div');
+      desc.className = 'desc';
+      desc.append(u.desc);
+      if (!owned && reason) {
+        const r = document.createElement('div');
+        r.className = 'reason';
+        r.textContent = reason;
+        desc.append(r);
+      }
+      const btn = document.createElement('button');
+      btn.textContent = owned ? '已解鎖' : '解鎖';
+      btn.disabled = reason !== undefined;
+      btn.onclick = () => {
+        if (buy(meta, u.id)) {
+          writeMeta();
+          renderCamp();
+        }
+      };
+      card.append(name, desc, btn);
+      return card;
+    }),
+  );
 }
 
 /** 資源與晚餐預告。工作安排改變時也會重算（搜刮平均每人帶回約 2 糧食） */
@@ -339,9 +470,42 @@ function buildEventPanel() {
   btnStartNight.textContent = ok ? '入夜' : '請先處理今日事件';
 }
 
+/** 建築面板：這一局可建造的建築（營地解鎖的），每座只能建一次 */
+function buildBuildingsPanel() {
+  const all = run.options.buildings;
+  elBuildingsSection.hidden = all.length === 0;
+  const todo = buildable(run);
+  elBuildings.replaceChildren(
+    ...all.map((id) => {
+      const info = BUILDING_INFO[id];
+      const built = run.built.includes(id);
+      const card = document.createElement('div');
+      card.className = 'unlock' + (built ? ' owned' : '');
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = built ? `✔ ${info.label}（已建成）` : `${info.label}（木石 ${info.woodCost}）`;
+      const desc = document.createElement('div');
+      desc.className = 'desc';
+      desc.textContent = info.desc;
+      const btn = document.createElement('button');
+      btn.textContent = built ? '已建成' : '建造';
+      btn.disabled = !todo.includes(id) || run.resources.wood < info.woodCost;
+      btn.onclick = () => {
+        if (!constructBuilding(run, id)) return;
+        writeSave();
+        game = startNight(run);
+        buildDayPanel();
+      };
+      card.append(name, desc, btn);
+      return card;
+    }),
+  );
+}
+
 function buildDayPanel() {
   buildEventPanel();
   refreshDayInfo();
+  buildBuildingsPanel();
   buildForecast();
   buildDefensePanel();
   elJobs.replaceChildren(
@@ -455,11 +619,13 @@ btnSpeed.addEventListener('click', () => {
   speed = speed === 1 ? 2 : 1;
   syncButtons();
 });
-$('restart').addEventListener('click', restart);
+btnRestart.addEventListener('click', onAbandon);
+$('startRun').addEventListener('click', startNewRun);
 btnAgain.addEventListener('click', onAgain);
 $('startNight').addEventListener('click', startNightFromDay);
 
 function updateHud() {
+  if (mode === 'camp') return;
   if (mode === 'day') {
     elTime.textContent = `第 ${run.night} / ${run.maxNights} 天　白天`;
     elBell.textContent = `鐘樓 ${run.bellHp} / ${BELL_MAX_HP}`;
@@ -499,15 +665,19 @@ function updateHud() {
       btnAgain.textContent = `進入第 ${run.night} 天`;
     } else {
       clearSave();
-      showEnding(nightNo, earlyDawn);
-      btnAgain.textContent = '重新開局';
+      // 局終獲得餘燼（測試模式不寫入永久存檔，但仍顯示會獲得多少）
+      const gained = persist ? recordRun(meta, run) : embersFor(run).total;
+      writeMeta();
+      lastRunNote = `上一局：撐過 ${embersFor(run).survivedNights} / ${run.maxNights} 夜，獲得餘燼 +${gained}。`;
+      showEnding(nightNo, earlyDawn, gained);
+      btnAgain.textContent = persist ? '回到營地' : '重新開局';
     }
     elOverlay.hidden = false;
   }
 }
 
 /** 局終畫面：結果與整局統計 */
-function showEnding(nightNo: number, earlyDawn: boolean) {
+function showEnding(nightNo: number, earlyDawn: boolean, gained: number) {
   const won = run.status === 'won';
   const title = document.createElement('div');
   title.className = 'title';
@@ -524,6 +694,7 @@ function showEnding(nightNo: number, earlyDawn: boolean) {
     ['陣亡鎮民', names(run.fallen.map((f) => `${f.name}（第 ${f.night} 夜）`))],
     ['累計擊殺', `${run.kills}`],
     ['城防被破壞', `${run.breaches} 處`],
+    ['獲得餘燼', `+${gained}（目前共 ${meta.embers}）`],
   ];
   const list = document.createElement('div');
   list.className = 'stats';
@@ -541,7 +712,7 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (mode === 'night' && !paused) update(game, dt * speed);
-  render(ctx, game, selected, mode === 'day');
+  if (mode !== 'camp') render(ctx, game, selected, mode === 'day');
   if (marker) {
     marker.ttl -= dt;
     if (marker.ttl <= 0) marker = null;
@@ -563,12 +734,22 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 
-if (resumedRun && run.nightStarted) {
-  // 夜晚打到一半關掉頁面：回到這一夜的開頭（敵人相同，指揮要重來）
-  setLog([`已從存檔接續：第 ${run.night} 夜重新開始。`]);
-  launchNight();
-} else {
+if (resumedRun) {
+  // 有進行中的局：直接接續
+  elRunUi.hidden = false;
+  if (run.nightStarted) {
+    // 夜晚打到一半關掉頁面：回到這一夜的開頭（敵人相同，指揮要重來）
+    setLog([`已從存檔接續：第 ${run.night} 夜重新開始。`]);
+    launchNight();
+  } else {
+    enterDay();
+    setLog([`已從存檔接續第 ${run.night} 天。想重打可按「放棄本局」。`]);
+  }
+} else if (!persist) {
+  // 測試模式：略過營地，直接開始
+  elRunUi.hidden = false;
   enterDay();
-  if (resumedRun) setLog([`已從存檔接續第 ${run.night} 天。想重打可按「重新開始」。`]);
+} else {
+  enterCamp();
 }
 requestAnimationFrame(frame);

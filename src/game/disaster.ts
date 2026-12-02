@@ -1,7 +1,10 @@
 // 災厄：每局抽一種，決定敵人的組成與行為。純資料，不依賴其他遊戲模組。
 
-export type Disaster = 'undead' | 'wolves' | 'siege';
-export const DISASTER_LIST: Disaster[] = ['undead', 'wolves', 'siege'];
+export type Disaster = 'undead' | 'wolves' | 'siege' | 'bloodMoon';
+/** 所有災厄（存檔驗證用） */
+export const DISASTER_LIST: Disaster[] = ['undead', 'wolves', 'siege', 'bloodMoon'];
+/** 一開始就會遇到的災厄；血月要在營地解鎖後才會出現 */
+export const BASE_DISASTERS: Disaster[] = ['undead', 'wolves', 'siege'];
 
 export interface BossStats {
   hp: number;
@@ -39,6 +42,23 @@ export interface DisasterInfo {
 }
 
 export const DISASTER_INFO: Record<Disaster, DisasterInfo> = {
+  bloodMoon: {
+    label: '血月',
+    desc: '亡靈與狼人在血月下一同出沒：又快又凶，四面來襲，連攻城槌也混在其中。',
+    enemyName: '血魔',
+    glyph: '魔',
+    color: '#c0306a',
+    bossName: '血月之主',
+    hpMul: 0.85,
+    powerMul: 1.0,
+    speedMul: 1.2,
+    spawnMul: 0.9,
+    aggroMul: 1.3,
+    structMul: 0.8,
+    ramChance: 0.1,
+    northSide: true,
+    boss: { hp: 450, power: 16, range: 1.0, cd: 1.0, speed: 1.2, aggro: 3.0, structMul: 1.5 },
+  },
   undead: {
     label: '亡靈潮',
     desc: '數量眾多、出怪頻繁，但每一隻都很脆弱。',
@@ -96,8 +116,8 @@ export const DISASTER_INFO: Record<Disaster, DisasterInfo> = {
 export const RAM_STATS = { hp: 150, power: 4, range: 0.8, cd: 1.5, speed: 0.55, aggro: 0, structPower: 25 };
 
 /** 由種子決定這一局的災厄（同一個種子永遠相同） */
-export function disasterFor(seed: number): Disaster {
+export function disasterFor(seed: number, pool: Disaster[] = BASE_DISASTERS): Disaster {
   let h = Math.imul(seed | 0, 2246822519) ^ 0x9e3779b9;
   h = Math.imul(h ^ (h >>> 15), 3266489917) >>> 0;
-  return DISASTER_LIST[h % DISASTER_LIST.length];
+  return pool[h % pool.length];
 }

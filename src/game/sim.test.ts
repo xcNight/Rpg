@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISASTER_INFO, DISASTER_LIST, disasterFor } from './disaster';
+import { BASE_DISASTERS, DISASTER_INFO, DISASTER_LIST, Disaster, disasterFor } from './disaster';
 import {
   BARRICADE_HP,
   BELL,
@@ -276,7 +276,7 @@ describe('災厄', () => {
     expect(disasterFor(7)).toBe(disasterFor(7));
     const seen = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) seen.add(disasterFor(seed));
-    expect([...seen].sort()).toEqual([...DISASTER_LIST].sort());
+    expect([...seen].sort()).toEqual([...BASE_DISASTERS].sort()); // 血月要解鎖後才會出現
   });
 
   it('三種災厄的難度設定各有特色', () => {
@@ -373,7 +373,7 @@ describe('災厄', () => {
   });
 
   it('各災厄的首領屬性不同，並以各自的資料生成', () => {
-    const boss = (d: 'undead' | 'wolves' | 'siege') => {
+    const boss = (d: Disaster) => {
       const g = createGame(1, [], 300, undefined, nightConfig(1, 7, 7, d));
       return spawnEnemyAt(g, 0.5, 5.5, 'boss');
     };
@@ -384,3 +384,30 @@ describe('災厄', () => {
     expect(boss('wolves').structPower).toBeLessThan(boss('wolves').power);
   });
 });
+
+describe('血月', () => {
+  it('四面來襲、混有攻城槌，後段夜晚比亡靈潮更快更頻繁', () => {
+    const b = nightConfig(1, 4, 7, 'bloodMoon');
+    const u = nightConfig(1, 4, 7, 'undead');
+    expect(b.sides).toHaveLength(4);
+    expect(b.sides).toContain('north');
+    expect(b.ramChance).toBeGreaterThan(0);
+    expect(b.speedMul).toBeGreaterThan(u.speedMul);
+    expect(b.spawnScale).toBeLessThan(nightConfig(1, 4, 7, 'siege').spawnScale);
+  });
+
+  it('有自己的首領與外觀，且不在一開始的災厄清單裡', () => {
+    expect(DISASTER_INFO.bloodMoon.bossName).toBe('血月之主');
+    expect(DISASTER_INFO.bloodMoon.boss.hp).toBeGreaterThan(DISASTER_INFO.undead.boss.hp);
+    expect(BASE_DISASTERS).not.toContain('bloodMoon');
+    expect(DISASTER_LIST).toContain('bloodMoon');
+  });
+
+  it('血月的一夜可以正常進行到分出勝負', () => {
+    const g = createGame(3, undefined, 300, undefined, nightConfig(3, 7, 7, 'bloodMoon'));
+    update(g, g.nightLength + 1);
+    expect(g.phase).not.toBe('night');
+    expect(g.bossSpawned).toBe(true);
+  });
+});
+

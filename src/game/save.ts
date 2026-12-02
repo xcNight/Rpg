@@ -1,8 +1,9 @@
 // 存檔：把一局（Run）轉成文字，以及讀回時的嚴格驗證。
 // 這裡只處理資料，不碰 localStorage（由 main.ts 負責），方便測試。
+import { BUILDING_LIST } from './buildings';
 import { DISASTER_LIST } from './disaster';
 import { EVENT_LIST, EventId } from './events';
-import { Origin, ORIGIN_INFO, ORIGIN_LIST, TRAIT_INFO } from './people';
+import { BASE_ORIGINS, Origin, ORIGIN_INFO, ORIGIN_LIST, TRAIT_INFO } from './people';
 import { Job, JOB_ORDER, Run } from './run';
 import { BELL, BELL_MAX_HP, VillagerKind, W, H } from './sim';
 
@@ -31,6 +32,22 @@ function validMember(m: unknown): m is Record<string, unknown> & { id: number } 
   if (!isNum(m.hp) || m.hp < 1 || m.hp > m.maxHp) return false;
   if (m.powerMul !== undefined && (!isNum(m.powerMul) || m.powerMul < 1 || m.powerMul > 3)) return false;
   return true;
+}
+
+/** 每局的可用選項：出身與建築都必須是已知且不重複的 */
+function validOptions(o: unknown): boolean {
+  if (!isObj(o) || !Array.isArray(o.origins) || !Array.isArray(o.buildings)) return false;
+  if (o.origins.length < 1 || o.origins.length > ORIGIN_LIST.length || o.buildings.length > BUILDING_LIST.length) return false;
+  if (!uniqueSubset(o.origins, ORIGIN_LIST) || !uniqueSubset(o.buildings, BUILDING_LIST)) return false;
+  // 每個職業至少要有一種出身可抽，否則開局抽不出人
+  return (['militia', 'archer', 'healer'] as VillagerKind[]).every((k) =>
+    (o.origins as Origin[]).some((x) => ORIGIN_INFO[x].kinds.includes(k)),
+  );
+}
+
+/** a 是 b 的子集合且沒有重複 */
+function uniqueSubset(a: unknown, b: readonly unknown[]): boolean {
+  return Array.isArray(a) && new Set(a).size === a.length && a.every((x) => b.includes(x));
 }
 
 /** 驗證今天的事件。沒有事件（null）或舊存檔沒有這個欄位都算合法 */
@@ -66,6 +83,10 @@ export function parseRun(text: string | null): Run | null {
   // 災厄加入前的舊存檔沒有這個欄位，視為亡靈潮；有的話必須是已知的災厄
   if (r.disaster === undefined) r.disaster = 'undead';
   if (!DISASTER_LIST.includes(r.disaster as never)) return null;
+  // 局外成長加入前的舊存檔：只有基礎出身，沒有建築
+  if (r.options === undefined) r.options = { origins: [...BASE_ORIGINS], buildings: [] };
+  if (r.built === undefined) r.built = [];
+  if (!validOptions(r.options) || !uniqueSubset(r.built, (r.options as { buildings: unknown[] }).buildings)) return null;
   if (!isInt(r.maxNights) || r.maxNights < 1 || r.maxNights > 30) return null;
   if (!isInt(r.night) || r.night < 1 || r.night > r.maxNights) return null;
   if (r.status !== 'between') return null;

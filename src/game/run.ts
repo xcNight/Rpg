@@ -1,8 +1,14 @@
 // 一局（Run）：跨越多個夜晚的狀態。夜晚戰鬥由 sim.ts 負責，這裡管名冊、資源與白天的工作結算。
+import {
+  BUILDING_INFO,
+  BuildingId,
+  FORGE_IRON,
+  HERB_GARDEN_HEAL,
+} from './buildings';
 import { Disaster, disasterFor } from './disaster';
 import { DayEvent, EventId, rollEvent } from './events';
 import { makeRng } from './rng';
-import { BAD_TRAITS, GOOD_TRAITS, NAME_POOL, ORIGIN_INFO, ORIGIN_LIST, Origin, Trait, TRAIT_INFO } from './people';
+import { BAD_TRAITS, BASE_ORIGINS, GOOD_TRAITS, NAME_POOL, ORIGIN_INFO, Origin, Trait, TRAIT_INFO } from './people';
 import {
   BARRICADE_HP,
   BELL_MAX_HP,
@@ -30,8 +36,21 @@ export interface Resources {
   iron: number;
 }
 
+/** 這一局可用的選項，開局時由營地的解鎖決定，之後不會改變 */
+export interface RunOptions {
+  /** 名冊與流民可能出現的出身 */
+  origins: Origin[];
+  /** 這一局可以建造的建築 */
+  buildings: BuildingId[];
+}
+
+export const DEFAULT_OPTIONS: RunOptions = { origins: BASE_ORIGINS, buildings: [] };
+
 export interface Run {
   seed: number;
+  options: RunOptions;
+  /** 這一局已經建好的建築 */
+  built: BuildingId[];
   /** 這一局的災厄，開局就決定 */
   disaster: Disaster;
   /** 目前（或即將進行）的第幾夜，從 1 開始 */
@@ -110,6 +129,21 @@ export function barricades(run: Run): number[] {
   return RING.filter((i) => run.defense.tiles[i] === 4);
 }
 
+/** 這一局還能建造的建築（已解鎖且尚未建造） */
+export function buildable(run: Run): BuildingId[] {
+  return run.options.buildings.filter((b) => !run.built.includes(b));
+}
+
+/** 建造一座建築，成功回傳 true（需要已解鎖、尚未建造、木石足夠） */
+export function constructBuilding(run: Run, id: BuildingId): boolean {
+  if (!buildable(run).includes(id)) return false;
+  const cost = BUILDING_INFO[id].woodCost;
+  if (run.resources.wood < cost) return false;
+  run.resources.wood -= cost;
+  run.built.push(id);
+  return true;
+}
+
 /** 在缺口放路障，成功回傳 true（需要是缺口且木石足夠） */
 export function placeBarricade(run: Run, i: number): boolean {
   if (!RING.includes(i) || run.defense.tiles[i] !== 0) return false;
@@ -155,12 +189,12 @@ function shuffle<T>(list: T[], rng: () => number): T[] {
  * 依種子抽出這一局的鎮民。戰鬥職業的組成固定，名字、出身與特質是隨機的：
  * 6 位鎮民裡 3 位好特質、3 位壞特質，不重複。同一個種子永遠得到同一批人。
  */
-export function makeRoster(seed: number): RosterEntry[] {
+export function makeRoster(seed: number, pool: Origin[] = BASE_ORIGINS): RosterEntry[] {
   const rng = makeRng(seed ^ 0x51ed270b);
   const names = shuffle(NAME_POOL, rng);
   const traits = shuffle([...shuffle(GOOD_TRAITS, rng).slice(0, 3), ...shuffle(BAD_TRAITS, rng).slice(0, 3)], rng);
   return SLOT_KINDS.map((kind, i) => {
-    const origins = ORIGIN_LIST.filter((o) => ORIGIN_INFO[o].kinds.includes(kind));
+    const origins = pool.filter((o) => ORIGIN_INFO[o].kinds.includes(kind));
     const origin: Origin = origins[Math.floor(rng() * origins.length)];
     const trait: Trait = traits[i];
     const maxHp = Math.round(VILLAGER_STATS[kind].hp * (TRAIT_INFO[trait].hpMul ?? 1));
@@ -172,19 +206,23 @@ export function createRun(
   seed: number,
   maxNights = 7,
   disaster: Disaster = disasterFor(seed),
-  roster: RosterEntry[] = makeRoster(seed),
+  roster?: RosterEntry[],
+  options: RunOptions = DEFAULT_OPTIONS,
 ): Run {
+  const members = roster ?? makeRoster(seed, options.origins);
   return {
     seed,
+    options: { origins: [...options.origins], buildings: [...options.buildings] },
+    built: [],
     disaster,
     night: 1,
     maxNights,
-    roster: roster.map((r) => ({ ...r })),
+    roster: members.map((r) => ({ ...r })),
     resources: { wood: 4, food: 8, iron: 0 },
     bellHp: BELL_MAX_HP,
     defense: createDefense(),
     placedToday: [],
-    jobs: Object.fromEntries(roster.map((r) => [r.id, 'rest' as Job])),
+    jobs: Object.fromEntries(members.map((r) => [r.id, 'rest' as Job])),
     status: 'between',
     nightStarted: false,
     event: null,
@@ -206,6 +244,12 @@ export function resolveDay(run: Run): string[] {
   /** 勤勞與懶散對白天工作效果的影響 */
   const workMul = (r: RosterEntry) => TRAIT_INFO[r.trait].workMul ?? 1;
 
+  // 鐵料工坊：每天早上先產出，當天的訓練就能用
+  if (run.built.includes('forge')) {
+    run.resources.iron += FORGE_IRON;
+    report.push(`鐵料工坊產出了 ${FORGE_IRON} 鐵料`);
+  }
+
   for (const r of workers('scavenge')) {
     const m = workMul(r);
     let wood = Math.round((1 + Math.floor(rng() * 3)) * m);
@@ -221,7 +265,8 @@ export function resolveDay(run: Run): string[] {
     run.resources.food += food;
     run.resources.iron += iron;
     let line = `${r.name} 搜刮：木石 +${wood}、糧食 +${food}、鐵料 +${iron}`;
-    if (rng() < SCAVENGE_INJURY_CHANCE * (r.origin === 'thief' ? 0.5 : 1)) {
+    const injuryRoll = rng();
+    if (r.origin !== 'scout' && injuryRoll < SCAVENGE_INJURY_CHANCE * (r.origin === 'thief' ? 0.5 : 1)) {
       r.hp = Math.max(1, r.hp - SCAVENGE_INJURY);
       line += `，途中受傷（-${SCAVENGE_INJURY}）`;
     }
@@ -229,7 +274,8 @@ export function resolveDay(run: Run): string[] {
   }
 
   for (const r of workers('build')) {
-    if (run.resources.wood < BUILD_WOOD_COST) {
+    const cost = r.origin === 'carpenter' ? BUILD_WOOD_COST - 1 : BUILD_WOOD_COST;
+    if (run.resources.wood < cost) {
       report.push(`${r.name} 想修築，但木石不足`);
       continue;
     }
@@ -238,7 +284,7 @@ export function resolveDay(run: Run): string[] {
       report.push(`${r.name} 想修築，但沒有需要修的地方`);
       continue;
     }
-    run.resources.wood -= BUILD_WOOD_COST;
+    run.resources.wood -= cost;
     const repair = Math.round(BUILD_REPAIR * workMul(r) * (r.origin === 'smith' ? 1.5 : 1));
     const gain = Math.min(repair, target.max - target.hp);
     if (target.index === null) run.bellHp += gain;
@@ -248,7 +294,11 @@ export function resolveDay(run: Run): string[] {
 
   for (const r of workers('train')) {
     const extra = r.origin === 'guard' ? GUARD_TRAIN_EXTRA : 0;
-    if (run.resources.iron >= TRAIN_IRON_COST) {
+    if (r.origin === 'mercenary') {
+      // 傭兵自備裝備，訓練不耗鐵料也有完整加成
+      r.powerMul = Math.max(r.powerMul ?? 1, TRAIN_BONUS + extra);
+      report.push(`${r.name} 訓練：自備裝備，下一夜戰鬥力 +${Math.round((r.powerMul - 1) * 100)}%`);
+    } else if (run.resources.iron >= TRAIN_IRON_COST) {
       run.resources.iron -= TRAIN_IRON_COST;
       r.powerMul = Math.max(r.powerMul ?? 1, TRAIN_BONUS + extra);
       report.push(`${r.name} 訓練：耗鐵料 ${TRAIN_IRON_COST}，下一夜戰鬥力 +${Math.round((r.powerMul - 1) * 100)}%`);
@@ -259,26 +309,38 @@ export function resolveDay(run: Run): string[] {
   }
 
   for (const r of workers('heal')) {
-    // 照料傷勢比例最重的「其他」鎮民
-    let target: RosterEntry | null = null;
-    for (const o of run.roster) {
-      if (o.id === r.id || o.hp >= o.maxHp) continue;
-      if (!target || o.hp / o.maxHp < target.hp / target.maxHp) target = o;
-    }
-    if (!target) {
+    // 照料傷勢比例最重的「其他」鎮民；草藥師一次照料兩位，每位只有 70% 的效果
+    const wounded = run.roster
+      .filter((o) => o.id !== r.id && o.hp < o.maxHp)
+      .sort((x, y) => x.hp / x.maxHp - y.hp / y.maxHp);
+    if (wounded.length === 0) {
       report.push(`${r.name} 想治療，但沒有人受傷`);
       continue;
     }
-    const amount = Math.round(HEAL_AMOUNT * workMul(r) * (r.origin === 'nun' ? 1.5 : 1));
-    const gain = Math.min(amount, target.maxHp - target.hp);
-    target.hp += gain;
-    report.push(`${r.name} 治療 ${target.name}：+${gain}`);
+    const two = r.origin === 'herbalist';
+    const amount = Math.round(HEAL_AMOUNT * workMul(r) * (r.origin === 'nun' ? 1.5 : 1) * (two ? 0.7 : 1));
+    for (const target of wounded.slice(0, two ? 2 : 1)) {
+      const gain = Math.min(amount, target.maxHp - target.hp);
+      target.hp += gain;
+      report.push(`${r.name} 治療 ${target.name}：+${gain}`);
+    }
   }
 
   for (const r of workers('rest')) {
     const gain = Math.min(Math.ceil(r.maxHp * REST_RATIO), r.maxHp - r.hp);
     r.hp += gain;
     if (gain > 0) report.push(`${r.name} 休息：+${gain}`);
+  }
+
+  // 藥草園：全員回復
+  if (run.built.includes('herbGarden')) {
+    let healed = 0;
+    for (const r of run.roster) {
+      const gain = Math.min(HERB_GARDEN_HEAL, r.maxHp - r.hp);
+      r.hp += gain;
+      healed += gain;
+    }
+    if (healed > 0) report.push(`藥草園：全員回復血量（共 ${healed} 點）`);
   }
 
   // 晚餐：每人 1 份糧食，不夠的話隨機挑缺口人數挨餓
@@ -311,7 +373,11 @@ export function forecast(run: Run): NightConfig {
 
 /** 以目前名冊建立當夜的戰鬥。每夜的亂數種子不同，但整局可重現 */
 export function startNight(run: Run): Game {
-  return createGame(run.seed + run.night * 7919, run.roster, run.bellHp, run.defense, forecast(run));
+  const g = createGame(run.seed + run.night * 7919, run.roster, run.bellHp, run.defense, forecast(run));
+  if (run.built.includes('watchtower')) {
+    for (const v of g.villagers) if (v.kind === 'archer') v.rangeBonus += 1;
+  }
+  return g;
 }
 
 /**

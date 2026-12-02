@@ -106,6 +106,23 @@
       #day { margin-top: 8px; }
       #dayInfo { font-size: 15px; margin-bottom: 8px; }
       h2.sec { font-size: 15px; margin: 14px 0 6px; }
+      #runUi[hidden], #camp[hidden], #campNote[hidden], #buildingsSection[hidden] { display: none; }
+      #campStats { font-size: 16px; line-height: 1.8; margin-bottom: 8px; }
+      #campStats .big { font-size: 22px; font-weight: 700; }
+      #campNote {
+        margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 1.6;
+        border: 1px solid var(--btn-border); background: var(--btn);
+      }
+      #unlocks, #buildings { display: grid; gap: 8px; margin-bottom: 12px; }
+      .unlock {
+        display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center;
+        padding: 8px 12px; border: 1px solid var(--btn-border); border-radius: 8px; background: var(--btn);
+      }
+      .unlock .name { font-weight: 600; }
+      .unlock .desc { grid-column: 1; font-size: 13px; color: var(--muted); line-height: 1.5; }
+      .unlock button { grid-column: 2; grid-row: 1 / span 2; min-width: 6.5em; }
+      .unlock.owned { opacity: 0.7; }
+      .unlock .reason { color: var(--warn); }
       #event[hidden] { display: none; }
       #event {
         margin-bottom: 10px; padding: 10px 12px; border-radius: 8px; line-height: 1.6;
@@ -157,6 +174,15 @@
   <body>
     <main>
       <h1>最後一夜</h1>
+      <section id="camp" hidden>
+        <div id="campStats"></div>
+        <div id="campNote" hidden></div>
+        <h2 class="sec">解鎖</h2>
+        <p class="note">用餘燼解鎖新的選項：只會增加變化，不會直接讓你變強。</p>
+        <div id="unlocks"></div>
+        <button id="startRun" class="primary">開始新的一局</button>
+      </section>
+      <div id="runUi" hidden>
       <div class="hud">
         <span id="time"></span>
         <span id="bell"></span>
@@ -165,7 +191,7 @@
         <div class="btns">
           <button id="pause"></button>
           <button id="speed"></button>
-          <button id="restart">重新開始</button>
+          <button id="restart">放棄本局</button>
         </div>
       </div>
       <div class="stage">
@@ -182,6 +208,10 @@
         <div id="forecast"></div>
         <h2 class="sec">工作</h2>
         <div id="jobs"></div>
+        <div id="buildingsSection" hidden>
+          <h2 class="sec">建築</h2>
+          <div id="buildings"></div>
+        </div>
         <h2 class="sec">城防</h2>
         <p class="note">畫面上的黃色虛線框是缺口。今晚敵人從哪幾側來，看上方預告與畫面上的紅色區域。封堵後敵人得花時間破壞路障，但也可能在外面聚成一群再一起衝進來；留缺口則會被引到固定的路線上。</p>
         <div id="defense"></div>
@@ -189,6 +219,7 @@
         <button id="startNight" class="primary">入夜</button>
       </section>
       <div id="roster"></div>
+      </div>
       <details class="howto">
         <summary>怎麼玩？</summary>
         <ul>
@@ -198,6 +229,7 @@
           <li><b>夜晚</b>：即時戰鬥，鎮民會自動攻擊射程內的敵人。點選鎮民（或按數字鍵），再點地面下令移動；可隨時暫停。</li>
           <li><b>災厄</b>：每局隨機一種（亡靈潮、狼人群、圍城軍），敵人的來襲方向與強度會在白天預告。</li>
           <li><b>陣亡是永久的</b>：死去的鎮民不會回來。進度會自動存檔，關掉頁面可接著玩。</li>
+          <li><b>營地</b>：每局結束會獲得「餘燼」，用來解鎖新出身、新建築與更難的災厄。只增加變化，不會直接變強。</li>
         </ul>
       </details>
       <p class="help">

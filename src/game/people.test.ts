@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRun, foodNeeded, makeRoster, resolveDay, Run } from './run';
-import { BAD_TRAITS, GOOD_TRAITS, ORIGIN_INFO, ORIGIN_LIST, TRAIT_INFO } from './people';
+import { BAD_TRAITS, BASE_ORIGINS, GOOD_TRAITS, ORIGIN_INFO, TRAIT_INFO } from './people';
 import { parseRun, serializeRun } from './save';
 import {
   createGame,
@@ -60,7 +60,7 @@ describe('隨機名冊', () => {
         traits.add(m.trait);
       }
     }
-    expect([...origins].sort()).toEqual([...ORIGIN_LIST].sort());
+    expect([...origins].sort()).toEqual([...BASE_ORIGINS].sort()); // 其餘四種要解鎖後才會出現
     expect([...traits].sort()).toEqual([...GOOD_TRAITS, ...BAD_TRAITS].sort());
   });
 
