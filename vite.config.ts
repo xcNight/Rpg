@@ -7,6 +7,8 @@ export default defineConfig({
   build: {
     // 不產生共用的預載程式片段，讓每一頁都只有一支腳本，才能合併成單一檔案
     modulePreload: { polyfill: false },
+    // 自製美術圖直接內嵌進程式，單一 HTML 檔才帶得走（見 docs/lord-art.md）
+    assetsInlineLimit: 8 * 1024 * 1024,
     rollupOptions: {
       input: { main: 'index.html', lord: 'lord/index.html' },
     },

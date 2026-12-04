@@ -258,3 +258,31 @@ export function stockCap(item: ItemId, shopLv: number): number {
 export function craftYield(item: ItemId, shopLv: number): number {
   return item === 'potion' ? shopLv : 1;
 }
+
+/** 魔物的英文代號：美術圖的檔名用這個（見 docs/lord-art.md） */
+export const MONSTER_SLUG: Record<string, string> = {
+  哥布林: 'goblin',
+  洞穴蝙蝠: 'bat',
+  大老鼠: 'rat',
+  哥布林頭目: 'goblin_chief',
+  野狼: 'wolf',
+  毒蘑菇人: 'mushroom',
+  森林盜匪: 'bandit',
+  霧中巨熊: 'mist_bear',
+  礦坑蜘蛛: 'spider',
+  石像鬼: 'gargoyle',
+  狗頭人: 'kobold',
+  鐵甲蜈蚣: 'iron_centipede',
+  骷髏兵: 'skeleton',
+  食屍鬼: 'ghoul',
+  怨靈: 'wraith',
+  墓穴巫妖: 'lich',
+  鷹身女妖: 'harpy',
+  幼龍: 'drake',
+  岩石巨人: 'rock_golem',
+  赤鱗飛龍: 'red_wyvern',
+  深淵惡魔: 'demon',
+  影之騎士: 'shadow_knight',
+  虛空觸手: 'void_tentacle',
+  深淵之主: 'abyss_lord',
+};

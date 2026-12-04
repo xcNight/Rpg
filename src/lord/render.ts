@@ -1,7 +1,8 @@
 // 《邊境領主》的繪製：城鎮、練怪區、地城戰場、行軍畫面。只讀取狀態，不改任何東西。
 // 全部用程式畫（不需要圖檔）。世界座標以像素為單位（一格 TILE），由鏡頭決定縮放與位置。
-import { BUILDING_INFO, BuildingId, ClassId, DUNGEONS, FIELD_LIST, FieldId, FIELDS, ITEM_LIST, RECIPES } from './game/data';
+import { BUILDING_INFO, BuildingId, ClassId, DUNGEONS, FIELD_LIST, FieldId, FIELDS, ITEM_LIST, MONSTER_SLUG, RECIPES } from './game/data';
 import { Game, maxHp } from './game/state';
+import { art, artVersion, drawAnchored, drawFrame, drawTile, frames, unitArtBase, variant } from './art';
 import { DAY_SECONDS, dungeonScene, Live, SceneKey, travelSeconds } from './game/sim';
 import {
   ARENA_H,
@@ -147,14 +148,44 @@ function dirtPath(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   for (let i = 0; i < 3; i++) ctx.fillRect(px + 2 + Math.floor(hash(x, y, i + 30) * 11), py + 2 + Math.floor(hash(x, y, i + 40) * 11), 2, 1);
 }
 
+/** 地面一格：有自製圖就用圖，否則用程式畫的草地 */
+function groundTile(ctx: CanvasRenderingContext2D, key: string, x: number, y: number, base: string, dark: string, light: string): void {
+  const a = art(key);
+  if (a) drawTile(ctx, a, hash(x, y, 1) * 97, x * TILE, y * TILE);
+  else grassTile(ctx, x, y, base, dark, light);
+}
+function pathTile(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  const a = art('tiles/dirt');
+  if (a) drawTile(ctx, a, hash(x, y, 2) * 97, x * TILE, y * TILE);
+  else dirtPath(ctx, x, y);
+}
+/** 樹：px 是中心、py 是樹冠中心（程式畫的樹的樹幹底部在 py + 7） */
+function treeAt(ctx: CanvasRenderingContext2D, keys: string[], px: number, py: number, seed: number, colors: [string, string, string]): void {
+  for (const k of keys) {
+    const a = variant(k, seed);
+    if (a) return drawAnchored(ctx, a, px, py + 8);
+  }
+  tree(ctx, px, py, ...colors);
+}
+function flowerAt(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, seed: number): void {
+  const a = variant('tiles/flower', seed);
+  if (a) drawAnchored(ctx, a, x, y + 2);
+  else flower(ctx, x, y, color);
+}
+function rockAt(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, seed: number): void {
+  const a = variant('tiles/rock', seed);
+  if (a) drawAnchored(ctx, a, x, y + size * 0.6);
+  else rock(ctx, x, y, size, '#77736b', '#9a958b');
+}
+
 function townGround(): HTMLCanvasElement {
   const [c, ctx] = canvasOf(TOWN_W * TILE, TOWN_H * TILE);
   for (let y = 0; y < TOWN_H; y++)
     for (let x = 0; x < TOWN_W; x++) {
-      if (inTown(x, y)) grassTile(ctx, x, y, '#7cab5a', '#6b994c', '#8fbd69');
-      else grassTile(ctx, x, y, '#3f6e3a', '#365f32', '#4c7d44');
+      if (inTown(x, y)) groundTile(ctx, 'tiles/grass', x, y, '#7cab5a', '#6b994c', '#8fbd69');
+      else groundTile(ctx, 'tiles/grass_wild', x, y, '#3f6e3a', '#365f32', '#4c7d44');
     }
-  for (const e of Object.values(EXITS)) for (const t of e.path) dirtPath(ctx, t.x, t.y);
+  for (const e of Object.values(EXITS)) for (const t of e.path) pathTile(ctx, t.x, t.y);
   // 城牆般的矮石籬（出口留空）
   const exitAt = (x: number, y: number) => isExitPath(x, y);
   ctx.fillStyle = '#8e8a80';
@@ -173,12 +204,12 @@ function townGround(): HTMLCanvasElement {
       const near = x >= 4 && x <= 25 && y >= 2 && y <= 19;
       const r = hash(x, y, 7);
       if (!near && r < 0.32 && !Object.values(EXITS).some((e) => e.path.some((t) => Math.abs(t.x - x) + Math.abs(t.y - y) <= 1)))
-        tree(ctx, x * TILE + 8 + (hash(x, y, 3) - 0.5) * 5, y * TILE + 8, '#1f4a2a', '#2c6236', '#3d7a43');
-      else if (r > 0.9) flower(ctx, x * TILE + 4 + hash(x, y, 4) * 8, y * TILE + 4 + hash(x, y, 5) * 8, '#e8a3d8');
+        treeAt(ctx, ['tiles/tree'], x * TILE + 8 + (hash(x, y, 3) - 0.5) * 5, y * TILE + 8, hash(x, y, 8) * 97, ['#1f4a2a', '#2c6236', '#3d7a43']);
+      else if (r > 0.9) flowerAt(ctx, x * TILE + 4 + hash(x, y, 4) * 8, y * TILE + 4 + hash(x, y, 5) * 8, '#e8a3d8', hash(x, y, 6) * 97);
     }
   // 城內的小花
   for (let y = 3; y <= 18; y++)
-    for (let x = 5; x <= 24; x++) if (hash(x, y, 9) > 0.93) flower(ctx, x * TILE + 3 + hash(x, y, 4) * 10, y * TILE + 3 + hash(x, y, 5) * 10, ['#f5f0ff', '#ffd1e8', '#ffe27a'][Math.floor(hash(x, y, 6) * 3)]);
+    for (let x = 5; x <= 24; x++) if (hash(x, y, 9) > 0.93) flowerAt(ctx, x * TILE + 3 + hash(x, y, 4) * 10, y * TILE + 3 + hash(x, y, 5) * 10, ['#f5f0ff', '#ffd1e8', '#ffe27a'][Math.floor(hash(x, y, 6) * 3)], hash(x, y, 7) * 97);
   return c;
 }
 
@@ -192,9 +223,10 @@ function fieldGround(f: FieldId): HTMLCanvasElement {
   const s = FIELD_STYLE[f];
   const [c, ctx] = canvasOf(FIELD_W * TILE, FIELD_H * TILE);
   const fi = FIELD_LIST.indexOf(f);
-  for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < FIELD_W; x++) grassTile(ctx, x, y, s.base, s.dark, s.light);
-  // 泥土地塊：用幾個圓疊出不規則的形狀
-  for (let i = 0; i < 9; i++) {
+  const custom = !!art(`tiles/${f}`);
+  for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < FIELD_W; x++) groundTile(ctx, `tiles/${f}`, x, y, s.base, s.dark, s.light);
+  // 泥土地塊：用幾個圓疊出不規則的形狀（有自製地面圖時就不畫）
+  for (let i = 0; i < (custom ? 0 : 9); i++) {
     const cx = (2 + hash(i, fi, 1) * (FIELD_W - 4)) * TILE;
     const cy = (2 + hash(i, fi, 2) * (FIELD_H - 4)) * TILE;
     for (let k = 0; k < 6; k++) {
@@ -209,16 +241,16 @@ function fieldGround(f: FieldId): HTMLCanvasElement {
   const dir = FIELDS[f].exit;
   for (let k = 0; k < 4; k++) {
     const t = dir === 'east' ? { x: ent.x + k, y: ent.y } : dir === 'west' ? { x: ent.x - k, y: ent.y } : { x: ent.x, y: ent.y - k };
-    dirtPath(ctx, t.x, t.y);
+    pathTile(ctx, t.x, t.y);
   }
   for (let y = 0; y < FIELD_H; y++)
     for (let x = 0; x < FIELD_W; x++) {
       const edge = x < 1 || y < 1 || x >= FIELD_W - 1 || y >= FIELD_H - 1;
       const r = hash(x, y, 11 + fi);
       if (Math.abs(x - ent.x) + Math.abs(y - ent.y) <= 4) continue;
-      if ((edge && r < 0.7) || r < s.trees * 0.25) tree(ctx, x * TILE + 8, y * TILE + 8, ...s.tree);
-      else if (r > 1 - s.rocks) rock(ctx, x * TILE + 8, y * TILE + 9, 3 + hash(x, y, 2) * 3, '#77736b', '#9a958b');
-      else if (r > 0.9) flower(ctx, x * TILE + 4 + hash(x, y, 4) * 8, y * TILE + 4 + hash(x, y, 5) * 8, ['#d9a3ff', '#ff9ec7', '#ffffff'][Math.floor(hash(x, y, 6) * 3)]);
+      if ((edge && r < 0.7) || r < s.trees * 0.25) treeAt(ctx, f === 'forest' ? ['tiles/tree_forest', 'tiles/tree'] : ['tiles/tree'], x * TILE + 8, y * TILE + 8, hash(x, y, 8) * 97, s.tree);
+      else if (r > 1 - s.rocks) rockAt(ctx, x * TILE + 8, y * TILE + 9, 3 + hash(x, y, 2) * 3, hash(x, y, 9) * 97);
+      else if (r > 0.9) flowerAt(ctx, x * TILE + 4 + hash(x, y, 4) * 8, y * TILE + 4 + hash(x, y, 5) * 8, ['#d9a3ff', '#ff9ec7', '#ffffff'][Math.floor(hash(x, y, 6) * 3)], hash(x, y, 7) * 97);
     }
   return c;
 }
@@ -235,8 +267,14 @@ const DUNGEON_STYLE = [
 function dungeonGround(d: number): HTMLCanvasElement {
   const s = DUNGEON_STYLE[d];
   const [c, ctx] = canvasOf(ARENA_W * TILE, ARENA_H * TILE);
+  const floorArt = art(`tiles/dungeon${d}_floor`);
+  const wallArt = art(`tiles/dungeon${d}_wall`);
   for (let y = 0; y < ARENA_H; y++)
     for (let x = 0; x < ARENA_W; x++) {
+      if (floorArt) {
+        drawTile(ctx, floorArt, hash(x, y, d) * 97, x * TILE, y * TILE);
+        continue;
+      }
       ctx.fillStyle = (x + y) % 2 ? s.floor : s.floor2;
       ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
       ctx.fillStyle = 'rgba(0,0,0,0.18)';
@@ -248,6 +286,10 @@ function dungeonGround(d: number): HTMLCanvasElement {
       }
     }
   // 上方的磚牆
+  if (wallArt) {
+    for (let x = 0; x < ARENA_W; x++) drawTile(ctx, wallArt, x, x * TILE, 0, TILE, TILE * 1.5);
+    return c;
+  }
   ctx.fillStyle = s.wall;
   ctx.fillRect(0, 0, ARENA_W * TILE, TILE * 1.5);
   ctx.fillStyle = 'rgba(255,255,255,0.07)';
@@ -255,7 +297,12 @@ function dungeonGround(d: number): HTMLCanvasElement {
   return c;
 }
 
+let cacheVersion = -1;
 function ground(key: string, make: () => HTMLCanvasElement): HTMLCanvasElement {
+  if (artVersion() !== cacheVersion) {
+    cache.clear();
+    cacheVersion = artVersion();
+  }
   let c = cache.get(key);
   if (!c) {
     c = make();
@@ -312,10 +359,21 @@ function drawBuilding(ctx: CanvasRenderingContext2D, b: Placed, dark: number, ho
   const set = new Set(cells.map((c) => tileIndex(c.x, c.y)));
   const has = (x: number, y: number) => set.has(tileIndex(x, y));
   const fresh = b.building > 0 && b.lv === 1;
+  const shape = shapeOf(b.id);
+  // 自製圖：施工中用 {代號}_build，沒有就用共用的 construction（拉伸到佔地大小）；完工後用等級圖或通用圖
+  const ownBuild = fresh ? art(`buildings/${b.id}_build`) : null;
+  const sharedBuild = fresh && !ownBuild ? art('buildings/construction') : null;
+  const custom = fresh ? ownBuild : (art(`buildings/${b.id}_lv${b.lv}`) ?? art(`buildings/${b.id}`));
   // 影子
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
   for (const c of cells) if (!has(c.x, c.y + 1)) ctx.fillRect(c.x * TILE + 3, (c.y + 1) * TILE - 1, TILE, 4);
-  if (fresh) {
+  if (custom) {
+    // 圖片左下角對齊佔地的左下角
+    const h = custom.img.height / custom.scale;
+    ctx.drawImage(custom.img, b.x * TILE, (b.y + shape.h) * TILE - h, custom.img.width / custom.scale, h);
+  } else if (sharedBuild) {
+    ctx.drawImage(sharedBuild.img, b.x * TILE, b.y * TILE, shape.w * TILE, shape.h * TILE);
+  } else if (fresh) {
     for (const c of cells) {
       ctx.fillStyle = '#a5845a';
       ctx.fillRect(c.x * TILE, c.y * TILE + 4, TILE, TILE - 4);
@@ -434,7 +492,7 @@ function drawBuilding(ctx: CanvasRenderingContext2D, b: Placed, dark: number, ho
   ctx.font = '9px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(BUILDING_INFO[b.id].icon, cx, cy);
+  if (!custom && !sharedBuild) ctx.fillText(BUILDING_INFO[b.id].icon, cx, cy);
   ctx.textBaseline = 'alphabetic';
   // 等級
   if (!fresh)
@@ -472,7 +530,34 @@ const BODY: Record<ClassId, [string, string]> = {
 };
 const HAIR = ['#3b2a1a', '#7a4a1f', '#d9b25a', '#2a2a2a', '#a33b20', '#cfcfcf'];
 
-function drawPerson(ctx: CanvasRenderingContext2D, x: number, y: number, cls: ClassId, id: number, face: number, t: number, moving: boolean, swing: boolean, downed: boolean): void {
+/** 攻擊動畫的長度（秒） */
+const ATTACK_ANIM = 0.3;
+
+/** 角色或魔物的自製動畫：依狀態挑動作與畫面。回傳 false 代表沒有圖 */
+function drawAnimated(ctx: CanvasRenderingContext2D, prefix: string, x: number, y: number, face: number, t: number, seed: number, moving: boolean, swingAge: number, downed: boolean): boolean {
+  const idle = art(`${prefix}_idle`);
+  if (!idle) return false;
+  const flip = face < 0;
+  if (downed) {
+    const down = art(`${prefix}_down`);
+    if (down) drawFrame(ctx, down, 0, x, y, flip);
+    else drawFrame(ctx, idle, 0, x, y, flip, true);
+    return true;
+  }
+  const attack = art(`${prefix}_attack`);
+  if (attack && swingAge < ATTACK_ANIM) {
+    drawFrame(ctx, attack, Math.floor((swingAge / ATTACK_ANIM) * frames(attack)), x, y, flip);
+    return true;
+  }
+  const walk = art(`${prefix}_walk`);
+  if (walk && moving) drawFrame(ctx, walk, Math.floor(t * 8 + seed), x, y, flip);
+  else drawFrame(ctx, idle, Math.floor(t * 2 + seed), x, y, flip);
+  return true;
+}
+
+function drawPerson(ctx: CanvasRenderingContext2D, x: number, y: number, cls: ClassId, id: number, face: number, t: number, moving: boolean, swing: boolean, downed: boolean, swingAge = 9): void {
+  const base = unitArtBase(cls, id);
+  if (base && drawAnimated(ctx, `units/${base}`, x, y, face, t, id, moving, swingAge, downed)) return;
   if (downed) {
     // 躺在地上
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -582,7 +667,21 @@ function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, rat
 
 const MON_COLOR = ['#6aa63f', '#8a6a3f', '#7a7f88', '#7c4fa0', '#b23a3a', '#4a2a6a'];
 
+/** 魔物上一格畫面的位置，用來判斷有沒有在動、面向哪邊 */
+const monsterLast = new WeakMap<object, { x: number; y: number; face: number }>();
+
 function drawMonster(ctx: CanvasRenderingContext2D, m: Live['monsters'][number], t: number): void {
+  const slug = MONSTER_SLUG[m.name];
+  if (slug && art(`monsters/${slug}_idle`)) {
+    const last = monsterLast.get(m) ?? { x: m.x, y: m.y, face: -1 };
+    const dx = m.x - last.x;
+    const moving = Math.hypot(dx, m.y - last.y) > 0.05;
+    const face = Math.abs(dx) > 0.05 ? Math.sign(dx) : last.face;
+    monsterLast.set(m, { x: m.x, y: m.y, face });
+    drawAnimated(ctx, `monsters/${slug}`, m.x, m.y, face, t, m.id, moving, t - m.swing, false);
+    bar(ctx, m.x, m.y + 3, m.boss ? 22 : 14, m.hp / m.maxHp, '#e5a33d');
+    return;
+  }
   const tier = Math.min(MON_COLOR.length - 1, Math.floor((m.rank - 1) / 3));
   const k = m.boss ? 1.7 : 1;
   const lunge = t - m.swing < 0.15 ? 2 : 0;
@@ -666,7 +765,11 @@ export function drawScene(ctx: CanvasRenderingContext2D, g: Game, live: Live, o:
 
   if (scene === 'town') {
     const cob = cobbleTile();
-    for (const r of g.roads) ctx.drawImage(cob, (r % TOWN_W) * TILE, Math.floor(r / TOWN_W) * TILE);
+    const roadArt = art('tiles/road');
+    for (const r of g.roads) {
+      if (roadArt) drawTile(ctx, roadArt, hash(r, 3) * 97, (r % TOWN_W) * TILE, Math.floor(r / TOWN_W) * TILE);
+      else ctx.drawImage(cob, (r % TOWN_W) * TILE, Math.floor(r / TOWN_W) * TILE);
+    }
     if (o.roadMode) {
       ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 0.5;
@@ -681,12 +784,16 @@ export function drawScene(ctx: CanvasRenderingContext2D, g: Game, live: Live, o:
     for (const [, at, text] of signs) {
       const sx = at.x * TILE + 8;
       const sy = at.y * TILE + 12;
-      ctx.fillStyle = '#5b3a1e';
-      ctx.fillRect(sx - 1, sy - 10, 2, 11);
-      ctx.fillStyle = '#9a7246';
-      ctx.fillRect(sx - 6, sy - 12, 12, 6);
-      ctx.fillStyle = '#7a5530';
-      ctx.fillRect(sx - 6, sy - 7, 12, 1);
+      const signArt = art('tiles/sign');
+      if (signArt) drawAnchored(ctx, signArt, sx, sy + 1);
+      else {
+        ctx.fillStyle = '#5b3a1e';
+        ctx.fillRect(sx - 1, sy - 10, 2, 11);
+        ctx.fillStyle = '#9a7246';
+        ctx.fillRect(sx - 6, sy - 12, 12, 6);
+        ctx.fillStyle = '#7a5530';
+        ctx.fillRect(sx - 6, sy - 7, 12, 1);
+      }
       labels.push({ x: sx, y: sy - 14, text, color: '#fff2cc' });
     }
   } else if (scene.startsWith('field')) {
@@ -736,7 +843,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, g: Game, live: Live, o:
           ctx.stroke();
         }
         const inDungeon = scene.startsWith('dungeon');
-        drawPerson(ctx, u.x, u.y, u.cls, u.id, u.face, t, u.path.length > 0 || (u.goal.type === 'hunt' || u.goal.type === 'fight') && t - u.swing > 0.3, t - u.swing < 0.18, inDungeon && u.downed);
+        drawPerson(ctx, u.x, u.y, u.cls, u.id, u.face, t, u.path.length > 0 || (u.goal.type === 'hunt' || u.goal.type === 'fight') && t - u.swing > 0.3, t - u.swing < 0.18, inDungeon && u.downed, t - u.swing);
         if (a && (a.hp < maxHp(a) || scene !== 'town')) bar(ctx, u.x, u.y + 3, 14, a.hp / maxHp(a), '#5fd16f');
         if (a) {
           const name = a.id === 0 ? '領主' : a.name;
