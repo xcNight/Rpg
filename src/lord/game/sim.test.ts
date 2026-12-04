@@ -134,7 +134,7 @@ describe('遠征', () => {
     expect(g.cleared).toBe(1);
     expect(g.reports).toHaveLength(1);
     expect(g.reports[0].lines.some((l) => l.startsWith('── 第 3 層'))).toBe(true);
-    expect(g.mats).toBeGreaterThan(0);
+    expect(Object.values(g.items).reduce((a, b) => a + (b ?? 0), 0)).toBeGreaterThan(0);
     // 回來的人從南門走進來
     run(g, 0.2, live);
     const lordUnit = live.units.find((u) => u.id === LORD_ID)!;

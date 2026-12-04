@@ -9,7 +9,10 @@ import {
   MAX_BUILDING_LEVEL,
   POTION_PRICE,
   ROAD_COST,
+  gearItem,
+  RECIPES,
 } from './data';
+import { stockOf, takeStock } from './economy';
 import { inTown, occupancy, Placed, placedCells, tileIndex, whyNotPlace } from './world';
 import {
   addLog,
@@ -43,7 +46,7 @@ export function whyNotAfford(g: Game, id: BuildingId): string | null {
   if (g.fame < b.fame) return `需要聲望 ${b.fame}`;
   const c = buildCost(id, 1);
   if (g.gold < c.gold) return '金幣不足';
-  if (g.mats < c.mats) return '素材不足';
+  if ((g.items.ore ?? 0) < c.mats) return '礦石不足';
   return null;
 }
 
@@ -51,7 +54,7 @@ export function build(g: Game, id: BuildingId, x: number, y: number): Placed | n
   if (whyNotBuild(g, id, x, y)) return null;
   const c = buildCost(id, 1);
   g.gold -= c.gold;
-  g.mats -= c.mats;
+  g.items.ore = (g.items.ore ?? 0) - c.mats;
   const p: Placed = { uid: g.nextUid++, id, x, y, lv: 1, building: c.days };
   g.buildings.push(p);
   // 蓋在路上的話，那幾格的路就拆掉
@@ -71,7 +74,7 @@ export function whyNotUpgrade(g: Game, uid: number): string | null {
   if (b.lv >= MAX_BUILDING_LEVEL) return '已經是最高等級';
   const c = buildCost(b.id, b.lv + 1);
   if (g.gold < c.gold) return '金幣不足';
-  if (g.mats < c.mats) return '素材不足';
+  if ((g.items.ore ?? 0) < c.mats) return '礦石不足';
   return null;
 }
 
@@ -80,7 +83,7 @@ export function upgrade(g: Game, uid: number): void {
   const b = byUid(g, uid)!;
   const c = buildCost(b.id, b.lv + 1);
   g.gold -= c.gold;
-  g.mats -= c.mats;
+  g.items.ore = (g.items.ore ?? 0) - c.mats;
   b.lv++;
   b.building = c.days;
   addLog(g, `開始把${BUILDING_INFO[b.id].name}升到 ${b.lv} 級（${c.days} 天，期間照常營業）。`);
@@ -187,7 +190,7 @@ export function send(g: Game, dungeon: number, ids: number[]): Expedition | null
     left: [],
     potions: {},
     gold: 0,
-    mats: 0,
+    items: {},
     kills: 0,
     dead: [],
     ko: [],
@@ -201,17 +204,24 @@ export function send(g: Game, dungeon: number, ids: number[]): Expedition | null
   return e;
 }
 
-/** 集合完畢、出發的瞬間：買藥水。領主的藥水由金庫出，其他人自掏腰包（錢流回領主） */
+/** 集合完畢、出發的瞬間：從藥鋪的庫存買藥水（每人最多藥鋪等級瓶）。
+ * 領主的藥水直接拿，其他人自掏腰包（錢流回領主）；庫存不夠就少帶 */
 export function provision(g: Game, e: Expedition): void {
-  const shop = levelOf(g, 'apothecary');
+  const max = levelOf(g, 'apothecary');
   let earned = 0;
   for (const id of e.party) {
-    e.potions[id] = shop;
+    e.potions[id] = 0;
     const m = g.members.find((x) => x.id === id);
-    if (!m || m.id === LORD_ID || shop === 0) continue;
-    const pay = Math.min(m.gold, POTION_PRICE * shop);
-    m.gold -= pay;
-    earned += pay;
+    if (!m) continue;
+    for (let i = 0; i < max && stockOf(g, 'potion') > 0; i++) {
+      if (m.id !== LORD_ID) {
+        if (m.gold < POTION_PRICE) break;
+        m.gold -= POTION_PRICE;
+        earned += POTION_PRICE;
+      }
+      takeStock(g, 'potion');
+      e.potions[id]++;
+    }
   }
   g.gold += earned;
   g.stats.income += earned;
@@ -246,6 +256,7 @@ export function whyNotLordGear(g: Game, kind: 'weapon' | 'armor'): string | null
   if (shop === 0) return kind === 'weapon' ? '需要武器店' : '需要防具店';
   if (l[kind] >= GEAR_MAX) return '已經是最好的裝備';
   if (l[kind] >= shop * 2) return '升級商店才能打造更好的';
+  if (stockOf(g, gearItem(kind, l[kind] + 1)) === 0) return `${RECIPES[gearItem(kind, l[kind] + 1)].name}缺貨`;
   if (g.gold < gearPrice(l[kind] + 1)) return '金幣不足';
   return null;
 }
@@ -254,6 +265,7 @@ export function lordGear(g: Game, kind: 'weapon' | 'armor'): void {
   if (whyNotLordGear(g, kind)) return;
   const l = lord(g);
   g.gold -= gearPrice(l[kind] + 1);
+  takeStock(g, gearItem(kind, l[kind] + 1));
   l[kind]++;
   addLog(g, `領主換上了 +${l[kind]} 的${kind === 'weapon' ? '武器' : '防具'}。`);
 }

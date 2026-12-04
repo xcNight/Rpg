@@ -1,6 +1,6 @@
 // 《邊境領主》的繪製：城鎮、練怪區、地城戰場、行軍畫面。只讀取狀態，不改任何東西。
 // 全部用程式畫（不需要圖檔）。世界座標以像素為單位（一格 TILE），由鏡頭決定縮放與位置。
-import { BUILDING_INFO, BuildingId, ClassId, DUNGEONS, FIELD_LIST, FieldId, FIELDS } from './game/data';
+import { BUILDING_INFO, BuildingId, ClassId, DUNGEONS, FIELD_LIST, FieldId, FIELDS, ITEM_LIST, RECIPES } from './game/data';
 import { Game, maxHp } from './game/state';
 import { DAY_SECONDS, dungeonScene, Live, SceneKey, travelSeconds } from './game/sim';
 import {
@@ -714,6 +714,13 @@ export function drawScene(ctx: CanvasRenderingContext2D, g: Game, live: Live, o:
     for (const b of g.buildings) {
       const s = shapeOf(b.id);
       ds.push({ y: (b.y + s.h) * TILE - 1, draw: () => drawBuilding(ctx, b, dark, b.uid === o.hoverUid) });
+      // 商店：生產中或缺貨
+      if ((b.id === 'weapon' || b.id === 'armor' || b.id === 'apothecary') && !(b.building > 0 && b.lv === 1)) {
+        const making = g.craft[b.id];
+        const empty = ITEM_LIST.every((i) => RECIPES[i].shop !== b.id || (g.stock[i] ?? 0) === 0);
+        const text = making ? `⚒ ${RECIPES[making.item].name}` : empty ? '缺貨' : '';
+        if (text) labels.push({ x: (b.x + s.w / 2) * TILE, y: b.y * TILE - 6, text, color: making ? '#d8f0ff' : '#ff9e8a' });
+      }
     }
   for (const u of live.units) {
     if (u.scene !== scene || u.goal.type === 'inside') continue;

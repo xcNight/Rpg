@@ -54,7 +54,7 @@ export type BuildingId = 'guild' | 'tavern' | 'inn' | 'weapon' | 'armor' | 'apot
 export interface BuildingInfo {
   name: string;
   icon: string;
-  /** 建造（一級）的價格；升到 L 級的價格為 base × L */
+  /** 建造（一級）的價格；升到 L 級的價格為 base × L。mats 是礦石 */
   gold: number;
   mats: number;
   days: number;
@@ -107,19 +107,19 @@ export interface DungeonInfo {
   floors: number;
   /** 單程行軍要幾秒（一天是 24 秒） */
   travel: number;
-  /** 每層的素材 */
-  mats: number;
+  /** 這裡的魔物會掉的素材 */
+  drops: MatId[];
   monsters: string[];
   boss: string;
 }
 
 export const DUNGEONS: DungeonInfo[] = [
-  { name: '哥布林洞窟', rank: 1, floors: 3, travel: 8, mats: 1, monsters: ['哥布林', '洞穴蝙蝠', '大老鼠'], boss: '哥布林頭目' },
-  { name: '迷霧森林', rank: 3, floors: 4, travel: 12, mats: 1, monsters: ['野狼', '毒蘑菇人', '森林盜匪'], boss: '霧中巨熊' },
-  { name: '廢棄礦坑', rank: 6, floors: 4, travel: 16, mats: 2, monsters: ['礦坑蜘蛛', '石像鬼', '狗頭人'], boss: '鐵甲蜈蚣' },
-  { name: '亡者墓穴', rank: 9, floors: 5, travel: 20, mats: 2, monsters: ['骷髏兵', '食屍鬼', '怨靈'], boss: '墓穴巫妖' },
-  { name: '飛龍斷崖', rank: 12, floors: 5, travel: 26, mats: 3, monsters: ['鷹身女妖', '幼龍', '岩石巨人'], boss: '赤鱗飛龍' },
-  { name: '深淵之門', rank: 15, floors: 6, travel: 32, mats: 3, monsters: ['深淵惡魔', '影之騎士', '虛空觸手'], boss: '深淵之主' },
+  { name: '哥布林洞窟', rank: 1, floors: 3, travel: 8, drops: ['ore', 'ore', 'hide'], monsters: ['哥布林', '洞穴蝙蝠', '大老鼠'], boss: '哥布林頭目' },
+  { name: '迷霧森林', rank: 3, floors: 4, travel: 12, drops: ['hide', 'herb', 'ore'], monsters: ['野狼', '毒蘑菇人', '森林盜匪'], boss: '霧中巨熊' },
+  { name: '廢棄礦坑', rank: 6, floors: 4, travel: 16, drops: ['ore', 'ore', 'bone'], monsters: ['礦坑蜘蛛', '石像鬼', '狗頭人'], boss: '鐵甲蜈蚣' },
+  { name: '亡者墓穴', rank: 9, floors: 5, travel: 20, drops: ['bone', 'herb', 'ore'], monsters: ['骷髏兵', '食屍鬼', '怨靈'], boss: '墓穴巫妖' },
+  { name: '飛龍斷崖', rank: 12, floors: 5, travel: 26, drops: ['hide', 'ore', 'crystal'], monsters: ['鷹身女妖', '幼龍', '岩石巨人'], boss: '赤鱗飛龍' },
+  { name: '深淵之門', rank: 15, floors: 6, travel: 32, drops: ['crystal', 'bone', 'ore', 'hide'], monsters: ['深淵惡魔', '影之騎士', '虛空觸手'], boss: '深淵之主' },
 ];
 
 export interface MonsterStats {
@@ -187,11 +187,12 @@ export interface FieldInfo {
   /** 魔物強度：從 min 開始，隨天數成長到 max */
   min: number;
   max: number;
+  drops: MatId[];
 }
 export const FIELDS: Record<FieldId, FieldInfo> = {
-  meadow: { name: '東邊草原', icon: '🌾', exit: 'east', fame: 0, min: 1, max: 4 },
-  forest: { name: '北方森林', icon: '🌲', exit: 'north', fame: 40, min: 4, max: 8 },
-  wastes: { name: '西側荒地', icon: '🪨', exit: 'west', fame: 120, min: 8, max: 13 },
+  meadow: { name: '東邊草原', icon: '🌾', exit: 'east', fame: 0, min: 1, max: 4, drops: ['herb', 'hide', 'ore'] },
+  forest: { name: '北方森林', icon: '🌲', exit: 'north', fame: 40, min: 4, max: 8, drops: ['herb', 'hide', 'ore', 'bone'] },
+  wastes: { name: '西側荒地', icon: '🪨', exit: 'west', fame: 120, min: 8, max: 13, drops: ['ore', 'bone', 'crystal', 'hide'] },
 };
 export const FIELD_LIST = Object.keys(FIELDS) as FieldId[];
 export function fieldRank(f: FieldId, day: number): number {
@@ -205,3 +206,55 @@ export const NAMES = [
   '烏爾', '薇拉', '威爾', '珊卓', '雷恩', '艾莉絲', '布蘭', '柯拉', '德瑞克', '伊芙',
   '加文', '海莉', '洛克', '米拉', '諾亞', '歐菲', '派克', '瑞秋', '席恩', '提雅',
 ];
+
+// ── 素材 ──
+export type MatId = 'ore' | 'hide' | 'herb' | 'bone' | 'crystal';
+export const MAT_LIST: MatId[] = ['ore', 'hide', 'herb', 'bone', 'crystal'];
+export const MATS: Record<MatId, { name: string; icon: string; /** 給商人與委託參考的價值 */ value: number }> = {
+  ore: { name: '礦石', icon: '🪨', value: 12 },
+  hide: { name: '獸皮', icon: '🐾', value: 10 },
+  herb: { name: '藥草', icon: '🌿', value: 8 },
+  bone: { name: '骨頭', icon: '🦴', value: 16 },
+  crystal: { name: '魔晶', icon: '💎', value: 45 },
+};
+export type Bag = Partial<Record<MatId, number>>;
+
+// ── 生產：商店用素材做出商品，冒險者只能買有庫存的 ──
+export type ShopId = 'weapon' | 'armor' | 'apothecary';
+export const SHOP_LIST: ShopId[] = ['weapon', 'armor', 'apothecary'];
+export type ItemId = 'weapon1' | 'weapon2' | 'weapon3' | 'armor1' | 'armor2' | 'armor3' | 'potion';
+export const ITEM_LIST: ItemId[] = ['weapon1', 'weapon2', 'weapon3', 'armor1', 'armor2', 'armor3', 'potion'];
+export interface Recipe {
+  name: string;
+  icon: string;
+  shop: ShopId;
+  /** 需要的商店等級 */
+  lv: number;
+  cost: Bag;
+  /** 做一次要幾秒（商店每升一級快 25%） */
+  time: number;
+}
+export const RECIPES: Record<ItemId, Recipe> = {
+  weapon1: { name: '鐵製武器', icon: '🗡️', shop: 'weapon', lv: 1, cost: { ore: 2 }, time: 8 },
+  weapon2: { name: '精鋼武器', icon: '⚔️', shop: 'weapon', lv: 2, cost: { ore: 3, bone: 1 }, time: 14 },
+  weapon3: { name: '魔晶武器', icon: '🔱', shop: 'weapon', lv: 3, cost: { ore: 4, crystal: 1 }, time: 20 },
+  armor1: { name: '皮甲', icon: '🦺', shop: 'armor', lv: 1, cost: { hide: 2 }, time: 8 },
+  armor2: { name: '鎖子甲', icon: '🛡️', shop: 'armor', lv: 2, cost: { hide: 2, bone: 1 }, time: 14 },
+  armor3: { name: '魔紋鎧', icon: '🥋', shop: 'armor', lv: 3, cost: { hide: 2, crystal: 1 }, time: 20 },
+  potion: { name: '藥水', icon: '🧪', shop: 'apothecary', lv: 1, cost: { herb: 1 }, time: 5 },
+};
+/** 裝備 +n 用的是第幾階商品（+1、+2 是第 1 階） */
+export function gearTier(n: number): 1 | 2 | 3 {
+  return Math.min(3, Math.ceil(n / 2)) as 1 | 2 | 3;
+}
+export function gearItem(kind: 'weapon' | 'armor', n: number): ItemId {
+  return `${kind}${gearTier(n)}` as ItemId;
+}
+/** 每種商品最多囤多少（依商店等級） */
+export function stockCap(item: ItemId, shopLv: number): number {
+  return item === 'potion' ? 4 + 4 * shopLv : 2 + shopLv;
+}
+/** 藥鋪等級越高，一次做越多瓶 */
+export function craftYield(item: ItemId, shopLv: number): number {
+  return item === 'potion' ? shopLv : 1;
+}

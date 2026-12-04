@@ -1,5 +1,6 @@
 // 存檔：序列化與讀回時的驗證。只處理字串，不碰 localStorage（由 main.ts 負責），方便測試。
-import { BUILDING_LIST, BuildingId, CLASS_INFO, DUNGEONS, GEAR_MAX, MAX_BUILDING_LEVEL, MAX_LEVEL } from './data';
+import { BUILDING_LIST, BuildingId, CLASS_INFO, DUNGEONS, GEAR_MAX, ITEM_LIST, MAT_LIST, MAX_BUILDING_LEVEL, MAX_LEVEL, SHOP_LIST } from './data';
+import { EVENT_LIST } from './events';
 import { inTown, occupancy, placedCells, TOWN_H, TOWN_W } from './world';
 import { Adventurer, Game, LORD_ID } from './state';
 
@@ -41,6 +42,17 @@ function validAdv(a: unknown): a is Adventurer {
   );
 }
 
+function validBag(b: unknown, keys: readonly string[]): boolean {
+  return isObj(b) && Object.entries(b).every(([k, n]) => keys.includes(k) && isInt(n) && n >= 0);
+}
+
+function validQuest(q: unknown): boolean {
+  if (!isObj(q)) return false;
+  if (!isInt(q.id) || !['hunt', 'collect', 'craft', 'dungeon'].includes(q.kind as string) || typeof q.target !== 'string') return false;
+  if (!isInt(q.count) || q.count < 1 || !isInt(q.progress) || !isNum(q.gold) || !isNum(q.fame) || !isInt(q.deadline)) return false;
+  return typeof q.accepted === 'boolean' && validBag(q.reward, MAT_LIST);
+}
+
 /** 讀回存檔；任何不對勁都回傳 null，讓呼叫端開新局 */
 export function deserialize(text: string): Game | null {
   let g: unknown;
@@ -49,13 +61,31 @@ export function deserialize(text: string): Game | null {
   } catch {
     return null;
   }
-  if (!isObj(g) || g.v !== 2) return null;
+  if (!isObj(g)) return null;
+  // v2（素材只有一種）→ v3：原本的素材變成礦石，其他新欄位補空的
+  if (g.v === 2) {
+    g.items = isNum(g.mats) ? { ore: Math.floor(g.mats) } : {};
+    delete g.mats;
+    Object.assign(g, { stock: {}, craft: {}, craftOff: [], quests: [], event: null, v: 3 });
+    if (Array.isArray(g.expeditions))
+      for (const e of g.expeditions) {
+        if (!isObj(e)) continue;
+        e.items = isNum(e.mats) ? { ore: Math.floor(e.mats) } : {};
+        delete e.mats;
+      }
+  }
+  if (g.v !== 3) return null;
+  if (!validBag(g.items, MAT_LIST) || !validBag(g.stock, ITEM_LIST)) return null;
+  if (!isObj(g.craft) || !Object.entries(g.craft).every(([k, c]) => SHOP_LIST.includes(k as never) && isObj(c) && ITEM_LIST.includes(c.item as never) && isNum(c.t))) return null;
+  if (!Array.isArray(g.craftOff) || !g.craftOff.every((x) => SHOP_LIST.includes(x as never))) return null;
+  if (!Array.isArray(g.quests) || !g.quests.every(validQuest)) return null;
+  if (g.event !== null && !(isObj(g.event) && EVENT_LIST.includes(g.event.id as never) && isInt(g.event.day) && Array.isArray(g.event.who) && g.event.who.every(isInt))) return null;
   // 即時版之前的存檔沒有這兩個欄位
   if (g.time === undefined) g.time = 0;
   if (g.ledger === undefined) g.ledger = { shop: 0, hunt: 0 };
   if (!isNum(g.time) || g.time < 0 || !isObj(g.ledger) || !isNum(g.ledger.shop) || !isNum(g.ledger.hunt)) return null;
   for (const k of ['seed', 'rng', 'day', 'nextId', 'cleared', 'lordOutUntil', 'unread']) if (!isInt(g[k])) return null;
-  for (const k of ['gold', 'mats', 'fame']) if (!isNum(g[k]) || (g[k] as number) < 0) return null;
+  for (const k of ['gold', 'fame']) if (!isNum(g[k]) || (g[k] as number) < 0) return null;
   if ((g.day as number) < 1 || (g.cleared as number) < 0 || (g.cleared as number) > DUNGEONS.length) return null;
 
   if (!isInt(g.nextUid) || !Array.isArray(g.buildings) || !Array.isArray(g.roads)) return null;
@@ -85,7 +115,7 @@ export function deserialize(text: string): Game | null {
     if (!Array.isArray(e.party) || !e.party.every((id) => isInt(id))) return null;
     for (const k of ['left', 'dead', 'ko']) if (!Array.isArray(e[k]) || !(e[k] as unknown[]).every(isInt)) return null;
     if (!isObj(e.potions) || !Object.values(e.potions).every(isInt)) return null;
-    if (!isNum(e.gold) || !isNum(e.mats) || !isInt(e.kills) || !isInt(e.floorsCleared) || !isInt(e.departedDay) || !isStrArr(e.lines)) return null;
+    if (!isNum(e.gold) || !validBag(e.items, MAT_LIST) || !isInt(e.kills) || !isInt(e.floorsCleared) || !isInt(e.departedDay) || !isStrArr(e.lines)) return null;
     if (e.result !== null && !['cleared', 'retreat', 'wiped'].includes(e.result as string)) return null;
   }
   if (!['rest', 'patrol', 'oversee', 'recruit', 'train'].includes(g.lordAction as string)) return null;

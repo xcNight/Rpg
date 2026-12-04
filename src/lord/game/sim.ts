@@ -16,8 +16,13 @@ import {
   gearCap,
   gearPrice,
   monsterStats,
+  Bag,
+  gearItem,
+  MATS,
 } from './data';
 import { BASE_HEAL, endDay } from './day';
+import { bagText, canSellGear, dungeonDrops, DUNGEON_DROP, FIELD_DROP, fieldDrops, rollDrop, stepCraft, takeStock } from './economy';
+import { onDungeonClear, onFieldKill } from './quests';
 import {
   addLog,
   Adventurer,
@@ -33,6 +38,7 @@ import {
   lordAvailable,
   maxHp,
   rand,
+  give,
 } from './state';
 import {
   ARENA_H,
@@ -61,7 +67,7 @@ export const STEP = 0.1;
 /** 公會抽成：地城戰利品金幣有多少交給領主，其餘由存活的隊員平分 */
 export const GUILD_CUT = 0.5;
 /** 地城裡倒下的人在該層結束時的死亡率 */
-export const DOWN_DEATH = 0.3;
+export const DOWN_DEATH = 0.25;
 /** 全滅時，沒人能把倒下的人拖回來 */
 export const WIPE_DEATH = 0.55;
 export const LORD_KO_DAYS = 3;
@@ -370,7 +376,7 @@ function decideTown(g: Game, live: Live, u: Unit): void {
   }
   for (const k of m.weapon <= m.armor ? (['weapon', 'armor'] as const) : (['armor', 'weapon'] as const)) {
     const shop = levelOf(g, k);
-    if (shop > 0 && m[k] < gearCap(shop) && m.gold >= gearPrice(m[k] + 1) && go(k)) return;
+    if (shop > 0 && m[k] < gearCap(shop) && m.gold >= gearPrice(m[k] + 1) && canSellGear(g, k, m[k] + 1) && go(k)) return;
   }
   const options: [() => boolean, number][] = [
     [toField, hpRatio > 0.65 ? 4 : 0],
@@ -474,8 +480,9 @@ function enter(g: Game, live: Live, u: Unit, m: Adventurer, b: Placed): void {
     case 'weapon':
     case 'armor': {
       const k = b.id;
-      if (m[k] < Math.min(GEAR_MAX, gearCap(lv)) && m.gold >= gearPrice(m[k] + 1)) {
+      if (m[k] < Math.min(GEAR_MAX, gearCap(lv)) && m.gold >= gearPrice(m[k] + 1) && canSellGear(g, k, m[k] + 1)) {
         const p = gearPrice(m[k] + 1);
+        takeStock(g, gearItem(k, m[k] + 1));
         m.gold -= p;
         m[k]++;
         income(p);
@@ -745,6 +752,18 @@ function killMonster(g: Game, live: Live, mon: Monster, killer: Unit, km: Advent
     }
     if (mon.boss) e.lines.push(`${label(km)}給了${mon.name}最後一擊！`);
     fx(live, mon.scene, mon.x, mon.y - 12, `+${Math.round(mon.gold)}💰`, '#f0c674');
+    // 素材：一般魔物有機率掉，首領多掉兩份
+    const table = dungeonDrops(e.dungeon);
+    const got: Bag = {};
+    const drop = rollDrop(g, table, mon.boss ? 1 : DUNGEON_DROP);
+    if (drop) give(got, { [drop]: 1 });
+    if (mon.boss) {
+      give(got, { [table[Math.floor(rand(g) * table.length)]]: 1 });
+      // 第三個地城起，首領必掉魔晶
+      give(got, e.dungeon >= 2 ? { crystal: 1 } : { [table[Math.floor(rand(g) * table.length)]]: 1 });
+    }
+    give(e.items, got);
+    if (Object.keys(got).length > 0) fx(live, mon.scene, mon.x, mon.y - 24, bagText(got), '#d8f0ff');
     return;
   }
   // 城外：一半歸領主，一半由出手的人平分
@@ -759,6 +778,13 @@ function killMonster(g: Game, live: Live, mon: Monster, killer: Unit, km: Advent
   for (const m of share) m.gold += each;
   for (const m of helpers) giveXp(g, live, mon.scene, m, mon.xp, mon);
   fx(live, mon.scene, mon.x, mon.y - 12, `+${cut}💰`, '#f0c674');
+  const f = mon.scene.slice(6) as FieldId;
+  const drop = rollDrop(g, fieldDrops(f), FIELD_DROP);
+  if (drop) {
+    give(g.items, { [drop]: 1 });
+    fx(live, mon.scene, mon.x, mon.y - 24, `+${MATS[drop].icon}`, '#d8f0ff');
+  }
+  onFieldKill(g, f);
 }
 
 function stepMonsters(g: Game, live: Live, dt: number): void {
@@ -1012,8 +1038,12 @@ function endFloor(g: Game, live: Live, e: Expedition, wiped: boolean): void {
   }
   e.lines.push(`勝利（${Math.round(e.t)} 秒）。`);
   e.floorsCleared = e.floor;
+  // 每打完一層撿到一份素材，有盜賊時兩份
   const rogue = e.party.some((id) => member(g, id)?.cls === 'rogue');
-  e.mats += d.mats * (rogue ? 1.25 : 1);
+  for (let i = 0; i < (rogue ? 2 : 1); i++) {
+    const drop = rollDrop(g, d.drops, 1);
+    if (drop) give(e.items, { [drop]: 1 });
+  }
   const priestUp = units.some((u) => u.cls === 'priest' && !u.downed);
   for (const u of units) {
     if (!u.downed) continue;
@@ -1062,21 +1092,21 @@ function finish(g: Game, live: Live, e: Expedition): void {
   g.expeditions = g.expeditions.filter((x) => x !== e);
   live.wasAway = new Set([...live.wasAway, ...e.party]);
   const gold = Math.round(e.gold);
-  const mats = Math.floor(e.mats);
   const lordGold = Math.round(gold * GUILD_CUT);
   const survivors = e.party.map((id) => member(g, id)).filter((m): m is Adventurer => !!m && m.id !== LORD_ID);
   const each = survivors.length > 0 ? Math.floor((gold - lordGold) / survivors.length) : 0;
   for (const m of survivors) m.gold += each;
   g.gold += lordGold;
-  g.mats += mats;
+  give(g.items, e.items);
   g.stats.income += lordGold;
-  const extra: string[] = [`戰利品：金幣 ${gold}（公會抽成 ${lordGold}）、素材 ${mats}。`];
+  const extra: string[] = [`戰利品：金幣 ${gold}（公會抽成 ${lordGold}）${bagText(e.items) ? `、素材 ${bagText(e.items)}` : ''}。`];
   if (e.party.includes(LORD_ID) && e.ko.includes(LORD_ID)) {
     g.lordOutUntil = g.day + LORD_KO_DAYS - 1;
     extra.push(`領主在地城中倒下，需要休養 ${LORD_KO_DAYS} 天。`);
   }
   let fame = 0;
   if (e.result === 'cleared') {
+    onDungeonClear(g, e.dungeon);
     fame = e.dungeon === g.cleared ? firstClearFame(e.dungeon) : 2 + e.dungeon;
     if (e.dungeon === g.cleared) {
       g.cleared++;
@@ -1119,6 +1149,7 @@ export function step(g: Game, live: Live, dt: number): boolean {
   }
 
   stepMonsters(g, live, dt);
+  stepCraft(g, dt);
   for (const e of [...g.expeditions]) stepExpedition(g, live, e, dt);
   live.units = live.units.filter((u) => {
     if (u.scene === 'town') return stepTownUnit(g, live, u, dt);

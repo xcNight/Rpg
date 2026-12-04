@@ -3,6 +3,8 @@ import { build, MAX_PARTY, recruit, send, setLordAction, upgrade, whyNotAfford, 
 import { BuildingId, buildCost, DUNGEONS } from './data';
 import { busyIds, capacity, Game, hiredCount, LORD_ID, lordAvailable, maxHp, newGame } from './state';
 import { Live, makeLive, runDay } from './sim';
+import { chooseEvent, EVENTS, whyNotChoose } from './events';
+import { acceptQuest, deliverQuest, whyNotAccept, whyNotDeliver } from './quests';
 import { doorOf, placedCells, tileIndex, Tile, TOWN } from './world';
 
 const BUILD_ORDER: BuildingId[] = ['tavern', 'house', 'house', 'weapon', 'armor', 'inn', 'house', 'apothecary', 'training', 'house', 'temple', 'house'];
@@ -10,6 +12,18 @@ const RESERVE = 120;
 
 /** 早上做完決定，然後讓城鎮即時跑完一天 */
 export function botDay(g: Game, live: Live): void {
+  // 事件：有閒錢就選第一個能選的，否則選最後一個（通常是拒絕）
+  if (g.event) {
+    const n = EVENTS[g.event.id].choices.length;
+    const order = g.gold > 400 ? [...Array(n).keys()] : [...Array(n).keys()].reverse();
+    for (const i of order) if (whyNotChoose(g, i) === null) {
+      chooseEvent(g, i);
+      break;
+    }
+  }
+  // 委託：有空位就接，能交就交
+  for (const q of g.quests) if (!q.accepted && whyNotAccept(g, q.id) === null && q.kind !== 'craft') acceptQuest(g, q.id);
+  for (const q of [...g.quests]) if (q.accepted && whyNotDeliver(g, q.id) === null) deliverQuest(g, q.id);
   // 建造：依序蓋，錢夠才蓋，保留薪水
   for (const id of BUILD_ORDER) {
     const have = g.buildings.filter((b) => b.id === id).length;

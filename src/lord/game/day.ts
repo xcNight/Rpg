@@ -1,5 +1,7 @@
 // 結束一天：施工、稅收與薪水、冒險者來訪。鎮上生活與遠征都在即時模擬裡（sim.ts）。
 import { RECRUIT_POSTER } from './actions';
+import { EVENTS, rollEvent } from './events';
+import { dailyQuests } from './quests';
 import {
   BUILDING_INFO,
   CLASS_INFO,
@@ -106,6 +108,11 @@ export function endDay(g: Game): void {
     g.visitors.push({ ...a, until: g.day + VISITOR_STAY - 1, fee: 25 * lv + 15 });
     log.push(`🍺 ${a.name}（${CLASS_INFO[a.cls].name} ${lv} 級）來到鎮上，想加入公會。`);
   }
+
+  // ── 委託與事件 ──
+  dailyQuests(g, log);
+  const ev = rollEvent(g);
+  if (ev) log.push(`❗ ${EVENTS[ev.id].title}：需要你決定怎麼處理。`);
 
   if (!g.over && g.day > YEAR_DAYS) {
     g.over = { won: false, day: YEAR_DAYS };

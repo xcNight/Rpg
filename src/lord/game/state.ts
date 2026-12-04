@@ -10,6 +10,9 @@ import {
   NAMES,
   WEAPON_ATK,
   xpToNext,
+  Bag,
+  ItemId,
+  ShopId,
 } from './data';
 import { Placed, startingRoads } from './world';
 
@@ -55,7 +58,8 @@ export interface Expedition {
   /** 每人身上的藥水 */
   potions: Record<string, number>;
   gold: number;
-  mats: number;
+  /** 帶回來的素材 */
+  items: Bag;
   kills: number;
   /** 這趟陣亡的人（已經從名冊移除） */
   dead: number[];
@@ -68,6 +72,31 @@ export interface Expedition {
   departedDay: number;
 }
 
+export type QuestKind = 'hunt' | 'collect' | 'craft' | 'dungeon';
+export interface Quest {
+  id: number;
+  kind: QuestKind;
+  /** 練怪區、素材、商品或地城（索引的字串） */
+  target: string;
+  count: number;
+  progress: number;
+  gold: number;
+  fame: number;
+  /** 額外的素材獎勵 */
+  reward: Bag;
+  /** 最後一天（含） */
+  deadline: number;
+  accepted: boolean;
+}
+
+export type EventId = 'merchant' | 'bard' | 'scholar' | 'vein' | 'traveler' | 'storm' | 'festival' | 'quarrel';
+export interface GameEvent {
+  id: EventId;
+  day: number;
+  /** 跟這個事件有關的人（例如爭吵的兩位） */
+  who: number[];
+}
+
 export type LordAction = 'rest' | 'patrol' | 'oversee' | 'recruit' | 'train';
 
 export interface Report {
@@ -78,7 +107,7 @@ export interface Report {
 }
 
 export interface Game {
-  v: 2;
+  v: 3;
   seed: number;
   rng: number;
   day: number;
@@ -87,8 +116,18 @@ export interface Game {
   /** 今天到目前為止的收入，結束一天時結算進日誌 */
   ledger: { shop: number; hunt: number };
   gold: number;
-  mats: number;
   fame: number;
+  /** 倉庫裡的素材 */
+  items: Bag;
+  /** 商店做好、等著賣的商品 */
+  stock: Partial<Record<ItemId, number>>;
+  /** 每間商店正在做的東西（t 是已經做了幾秒） */
+  craft: Partial<Record<ShopId, { item: ItemId; t: number }>>;
+  /** 暫停生產的商店 */
+  craftOff: ShopId[];
+  quests: Quest[];
+  /** 正在等玩家選擇的事件 */
+  event: GameEvent | null;
   nextId: number;
   nextUid: number;
   /** 城鎮裡的建築（自由擺放，形狀見 BUILDING_INFO.shape） */
@@ -184,15 +223,20 @@ export function makeAdventurer(g: Game, cls: ClassId, lv: number): Adventurer {
 
 export function newGame(seed: number): Game {
   const g: Game = {
-    v: 2,
+    v: 3,
     seed,
     rng: seed,
     day: 1,
     time: 0,
     ledger: { shop: 0, hunt: 0 },
     gold: 400,
-    mats: 0,
     fame: 0,
+    items: {},
+    stock: {},
+    craft: {},
+    craftOff: [],
+    quests: [],
+    event: null,
     nextId: 1,
     nextUid: 2,
     // 公會在城鎮中央，門口對著大街
@@ -256,4 +300,15 @@ export function hiredCount(g: Game): number {
 }
 export function capacity(g: Game): number {
   return guildCapacity(Math.max(1, levelOf(g, 'guild')));
+}
+
+// ── 素材 ──
+export function have(g: Game, bag: Bag): boolean {
+  return Object.entries(bag).every(([k, n]) => (g.items[k as keyof Bag] ?? 0) >= (n ?? 0));
+}
+export function take(g: Game, bag: Bag): void {
+  for (const [k, n] of Object.entries(bag)) g.items[k as keyof Bag] = (g.items[k as keyof Bag] ?? 0) - (n ?? 0);
+}
+export function give(target: Bag, bag: Bag): void {
+  for (const [k, n] of Object.entries(bag)) target[k as keyof Bag] = (target[k as keyof Bag] ?? 0) + (n ?? 0);
 }

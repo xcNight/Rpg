@@ -91,7 +91,7 @@ describe('建造', () => {
   it('升級期間以原等級運作，完工後才變強', () => {
     const g = newGame(1);
     g.gold = 5000;
-    g.mats = 100;
+    g.items.ore = 100;
     const uid = guildOf(g).uid;
     upgrade(g, uid);
     expect(whyNotUpgrade(g, uid)).toBe('施工中');
@@ -229,10 +229,12 @@ describe('領主', () => {
     expect(whyNotLordGear(g, 'weapon')).toBe('需要武器店');
     g.fame = 100;
     g.gold = 2000;
-    g.mats = 10;
+    g.items.ore = 10;
     const s = spot(g, 'weapon');
     build(g, 'weapon', s.x, s.y);
     skipDays(g, 2);
+    expect(whyNotLordGear(g, 'weapon')).toContain('缺貨');
+    g.stock.weapon1 = 2;
     lordGear(g, 'weapon');
     lordGear(g, 'weapon');
     expect(lord(g).weapon).toBe(2);
@@ -278,6 +280,8 @@ describe('存檔', () => {
     expect(bad((o) => (o.buildings as unknown[]).push({ uid: 9, id: 'house', x: 12, y: 8, lv: 1, building: 0 }))).toBeNull();
     expect(bad((o) => (o.lordAction = 'sleep'))).toBeNull();
     expect(bad((o) => (o.v = 1))).toBeNull();
+    expect(bad((o) => (o.items = { gold: 3 }))).toBeNull();
+    expect(bad((o) => (o.stock = { sword: 1 }))).toBeNull();
     expect(bad(() => {})).not.toBeNull();
   });
 });

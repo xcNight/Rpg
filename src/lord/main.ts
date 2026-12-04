@@ -37,10 +37,23 @@ import {
   gearPrice,
   MAX_BUILDING_LEVEL,
   ROAD_COST,
+  craftYield,
+  ITEM_LIST,
+  ItemId,
+  MAT_LIST,
+  MatId,
+  MATS,
+  RECIPES,
+  SHOP_LIST,
+  ShopId,
+  stockCap,
   xpToNext,
   YEAR_DAYS,
 } from './game/data';
 import { salary } from './game/day';
+import { bagText, craftTime, nextCraft, stockOf, toggleCraft } from './game/economy';
+import { chooseEvent, EVENTS, whyNotChoose } from './game/events';
+import { abandonQuest, acceptQuest, ACTIVE_MAX, deliverQuest, FAIL_FAME, questClient, questTitle, whyNotAccept, whyNotDeliver } from './game/quests';
 import { deserialize, SAVE_KEY, serialize } from './game/save';
 import { DAY_SECONDS, dungeonScene, fieldScene, Live, makeLive, SceneKey, step, STEP, travelSeconds } from './game/sim';
 import {
@@ -57,21 +70,24 @@ import {
   LordAction,
   lordAvailable,
   maxHp,
+  levelOf,
   newGame,
   power,
+  Quest,
 } from './game/state';
 import { EXITS, fieldEntrance, inTown, occupancy, shapeOf, TILE, Tile, tileIndex, TOWN_W, whyNotPlace } from './game/world';
 import { Camera, drawScene, drawTravel, Ghost, SIGN_AT, sceneSize } from './render';
 
-type Panel = 'build' | 'quest' | 'guild' | 'lord' | 'log';
+type Panel = 'build' | 'quest' | 'board' | 'guild' | 'store' | 'lord';
 const NAV: [Panel, string, string][] = [
   ['build', '🔨', '建設'],
   ['quest', '⚔️', '地城'],
+  ['board', '📋', '委託'],
   ['guild', '🛡️', '冒險者'],
+  ['store', '📦', '倉庫'],
   ['lord', '👑', '領主'],
-  ['log', '📜', '日誌'],
 ];
-const PANEL_TITLE: Record<Panel, string> = { build: '建設', quest: '地城與出征', guild: '冒險者公會', lord: '領主', log: '日誌' };
+const PANEL_TITLE: Record<Panel, string> = { build: '建設', quest: '地城與出征', board: '委託告示板', guild: '冒險者公會', store: '倉庫與生產', lord: '領主' };
 const SPEEDS = [0, 1, 2, 4];
 const PIP_KEY = 'adventurer-lord.pip';
 
@@ -120,7 +136,9 @@ let speed = 1;
 let scene: SceneKey = 'town';
 const cams = new Map<SceneKey, Camera>();
 let panel: Panel | null = null;
-let modal: null | { kind: 'building'; uid: number } | { kind: 'unit'; id: number } | { kind: 'over' } = null;
+let modal: null | { kind: 'building'; uid: number } | { kind: 'unit'; id: number } | { kind: 'over' } | { kind: 'event' } = null;
+/** 事件選完後顯示的結果 */
+let eventResult: { title: string; text: string } | null = null;
 let placing: null | { id: BuildingId; x: number; y: number } = null;
 let roadMode = false;
 let questDungeon = Math.min(g.cleared, DUNGEONS.length - 1);
@@ -264,7 +282,7 @@ function viewBuild(): string {
       const s = shapeOf(id);
       return `<div class="card opt"><span class="name">${info.icon} ${info.name} <span class="sub">${s.w}×${s.h}${s.cells.length < s.w * s.h ? '（異形）' : ''}</span></span>
         <span class="desc">${info.desc(1)}</span>
-        <span class="desc">${c.gold} 金幣${c.mats ? `・${c.mats} 素材` : ''}・${c.days} 天・維護 ${info.upkeep}／天${why ? `・<span class="warn">${why}</span>` : ''}</span>
+        <span class="desc">${c.gold} 金幣${c.mats ? `・🪨${c.mats} 礦石` : ''}・${c.days} 天・維護 ${info.upkeep}／天${why ? `・<span class="warn">${why}</span>` : ''}</span>
         <button data-act="place" data-id="${id}" ${why ? 'disabled' : ''}>放置</button></div>`;
     })
     .join('');
@@ -401,8 +419,94 @@ function viewLord(): string {
       <li><b>出征</b>：編好隊伍後，隊員先在公會集合，再一起出發。戰鬥小視窗會即時顯示行軍與地城戰鬥。地城裡的陣亡是永久的；領主不會死，但會昏迷休養。</li>
       <li>右上角可以暫停或 2×／4× 倍速，電腦可按空白鍵暫停。進度自動存在這台裝置的瀏覽器裡。</li>
     </ul></details>
+    <h3 class="sec">最近發生的事</h3>
+    ${viewLog()}
     <h3 class="sec">其他</h3>
     <button class="danger" data-act="newGame">${confirming === 'newGame' ? '確定放棄這一局、重新開始？' : '重新開始一局'}</button>`;
+}
+
+function boardNew(): number {
+  return g.quests.filter((q) => !q.accepted).length;
+}
+
+function questProgress(q: Quest): string {
+  if (q.kind === 'hunt') return `${q.progress}／${q.count}`;
+  if (q.kind === 'collect') return `倉庫有 ${g.items[q.target as MatId] ?? 0}／${q.count}`;
+  if (q.kind === 'craft') return `庫存 ${stockOf(g, q.target as ItemId)}／${q.count}`;
+  return '攻破即完成';
+}
+
+function questCard(q: Quest): string {
+  const reward = `💰${q.gold}・⭐${q.fame}${bagText(q.reward) ? `・${bagText(q.reward)}` : ''}`;
+  const left = q.deadline - g.day + 1;
+  const deliver = q.kind === 'collect' || q.kind === 'craft';
+  const whyD = deliver ? whyNotDeliver(g, q.id) : null;
+  const whyA = whyNotAccept(g, q.id);
+  const key = `abandon:${q.id}`;
+  return `<div class="card"><div class="top"><span class="name">${esc(questTitle(q))}</span></div>
+    <div class="sub">委託人：${questClient(q)}・報酬 ${reward}・<span class="${left <= 2 ? 'warn' : ''}">剩 ${left} 天</span></div>
+    ${q.accepted ? `<div class="sub">進度：${questProgress(q)}</div>` : ''}
+    <div class="row"><span class="right"></span>
+      ${q.accepted
+        ? `${deliver ? `<button class="primary" data-act="deliver" data-id="${q.id}" ${whyD ? 'disabled' : ''}>交付</button>` : ''}
+           <button class="danger" data-act="abandon" data-id="${q.id}">${confirming === key ? `確定放棄？（聲望 −${FAIL_FAME}）` : '放棄'}</button>`
+        : `${whyA ? `<span class="sub warn">${whyA}</span>` : ''}<button data-act="accept" data-id="${q.id}" ${whyA ? 'disabled' : ''}>接受</button>`}
+    </div></div>`;
+}
+
+function viewBoard(): string {
+  const mine = g.quests.filter((q) => q.accepted);
+  const board = g.quests.filter((q) => !q.accepted);
+  return `<p class="note">接受委託後要在期限內完成；收集與製作委託要從倉庫交付，討伐與地城委託完成時自動領獎。接了沒做完會扣聲望 ${FAIL_FAME}。</p>
+    <h3 class="sec">進行中（${mine.length}／${ACTIVE_MAX}）</h3><div class="cards">${mine.map(questCard).join('') || '<p class="note">還沒接任何委託。</p>'}</div>
+    <h3 class="sec">告示板</h3><div class="cards">${board.map(questCard).join('') || '<p class="note">告示板上暫時沒有新委託，過幾天再來看看。</p>'}</div>`;
+}
+
+function viewStore(): string {
+  const mats = MAT_LIST.map((m) => `<div class="card"><span class="name">${MATS[m].icon} ${MATS[m].name}</span> <b style="float:right">${g.items[m] ?? 0}</b></div>`).join('');
+  const shops = SHOP_LIST.map((sh) => {
+    const lv = levelOf(g, sh);
+    const info = BUILDING_INFO[sh];
+    if (lv === 0) return `<div class="card dim"><div class="name">${info.icon} ${info.name}</div><div class="sub">還沒蓋（或還在施工）。</div></div>`;
+    const c = g.craft[sh];
+    const off = g.craftOff.includes(sh);
+    const items = ITEM_LIST.filter((i) => RECIPES[i].shop === sh)
+      .map((i) => {
+        const r = RECIPES[i];
+        const locked = r.lv > lv;
+        return `<div class="sub">${r.icon} ${r.name}：${locked ? `需要 ${r.lv} 級商店` : `庫存 <b>${stockOf(g, i)}</b>／${stockCap(i, lv)}`}・材料 ${bagText(r.cost)}${i === 'potion' && lv > 1 ? `（一次做 ${craftYield(i, lv)} 瓶）` : ''}</div>`;
+      })
+      .join('');
+    const status = off
+      ? '<span class="warn">暫停生產</span>'
+      : c
+        ? `⚒ 正在做${RECIPES[c.item].name}（${Math.round((c.t / craftTime(c.item, lv)) * 100)}%）`
+        : nextCraft(g, sh)
+          ? '準備開工'
+          : '<span class="warn">缺少素材或庫存已滿</span>';
+    return `<div class="card"><div class="top"><span class="name">${info.icon} ${info.name}（${lv} 級）</span><span class="right sub">${status}</span></div>
+      ${items}
+      <div class="row"><span class="right"></span><button data-act="toggleCraft" data-s="${sh}">${off ? '恢復生產' : '暫停生產'}</button></div></div>`;
+  }).join('');
+  return `<p class="note">冒險者打倒魔物會帶回素材。商店會自動用素材生產商品，冒險者只能買有庫存的東西；出征的藥水也從藥鋪庫存拿。礦石同時是蓋建築的材料，不夠時可以暫停武器店的生產。</p>
+    <h3 class="sec">素材</h3><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))">${mats}</div>
+    <h3 class="sec">商店與庫存</h3><div class="cards">${shops}</div>`;
+}
+
+function eventHtml(): string {
+  if (eventResult) {
+    return `<h3>${eventResult.title}</h3><p>${esc(eventResult.text)}</p><div class="actions"><button class="primary" data-act="eventDone">繼續</button></div>`;
+  }
+  if (!g.event) return '';
+  const def = EVENTS[g.event.id];
+  const choices = def.choices
+    .map((c, i) => {
+      const why = whyNotChoose(g, i);
+      return `<button class="card" data-act="choose" data-i="${i}" ${why ? 'disabled' : ''}><div class="name">${c.label}</div>${why ? `<div class="sub warn">${why}</div>` : ''}</button>`;
+    })
+    .join('');
+  return `<h3>${def.title}</h3><p>${esc(def.text(g, g.event))}</p>
+    <p class="note">💰 ${g.gold}・${bagText(g.items) || '倉庫是空的'}</p><div class="cards">${choices}</div>`;
 }
 
 function viewLog(): string {
@@ -420,7 +524,8 @@ function buildingHtml(uid: number): string {
   return `<h3>${info.icon} ${info.name}（${b.lv} 級）</h3>
     <p>${b.building > 0 ? `🔨 施工中，還要 ${b.building} 天。` : ''}${info.desc(b.building > 0 && b.lv > 1 ? b.lv - 1 : b.lv)}</p>
     <p class="note">維護費 ${info.upkeep * b.lv}／天</p>
-    ${next ? `<p>升到 ${b.lv + 1} 級：${info.desc(b.lv + 1)}<br><span class="note">${next.gold} 金幣${next.mats ? `・${next.mats} 素材` : ''}・${next.days} 天</span>${why ? `<br><span class="warn">${why}</span>` : ''}</p>` : '<p class="note">已經是最高等級。</p>'}
+    ${b.id === 'weapon' || b.id === 'armor' || b.id === 'apothecary' ? `<p class="note">${ITEM_LIST.filter((i) => RECIPES[i].shop === b.id).map((i) => `${RECIPES[i].icon}${RECIPES[i].name} 庫存 ${stockOf(g, i)}`).join('・')}<br>生產與庫存詳見「📦 倉庫」。</p>` : ''}
+    ${next ? `<p>升到 ${b.lv + 1} 級：${info.desc(b.lv + 1)}<br><span class="note">${next.gold} 金幣${next.mats ? `・🪨${next.mats} 礦石` : ''}・${next.days} 天</span>${why ? `<br><span class="warn">${why}</span>` : ''}</p>` : '<p class="note">已經是最高等級。</p>'}
     <div class="actions">
       ${next ? `<button class="primary" data-act="upgrade" data-uid="${uid}" ${why ? 'disabled' : ''}>升級</button>` : ''}
       ${whyNotDemolish(g, uid) ? '' : `<button class="danger" data-act="demolish" data-uid="${uid}">${confirming === key ? '確定拆除？（不退費）' : '拆除'}</button>`}
@@ -471,7 +576,7 @@ function renderUi(force = false): void {
   setHtml(
     $('hud'),
     `<div class="row"><span>📅 <b>${dateLabel(Math.min(g.day, YEAR_DAYS))}</b> ${g.over ? '' : `${hour}:00`}</span>${g.over ? '' : `<span class="rem">剩 ${remain} 天</span>`}</div>
-    <div class="row"><span class="gold">💰 <b>${g.gold}</b></span><span>🪨 <b>${g.mats}</b></span><span>⭐ <b>${g.fame}</b></span></div><div class="clock"><i id="clockBar"></i></div>`,
+    <div class="row"><span class="gold">💰 <b>${g.gold}</b></span><span title="礦石">🪨 <b>${g.items.ore ?? 0}</b></span><span>⭐ <b>${g.fame}</b></span></div><div class="clock"><i id="clockBar"></i></div>`,
   );
   setHtml(
     $('speed'),
@@ -504,7 +609,7 @@ function renderUi(force = false): void {
     $('nav'),
     NAV.map(
       ([p, icon, name]) =>
-        `<button class="${panel === p ? 'on' : ''}" data-act="nav" data-p="${p}"><span class="i">${icon}</span>${name}${p === 'quest' && g.unread > 0 ? `<span class="badge">${g.unread}</span>` : ''}</button>`,
+        `<button class="${panel === p ? 'on' : ''}" data-act="nav" data-p="${p}"><span class="i">${icon}</span>${name}${p === 'quest' && g.unread > 0 ? `<span class="badge">${g.unread}</span>` : ''}${p === 'board' && boardNew() > 0 ? `<span class="badge">${boardNew()}</span>` : ''}</button>`,
     ).join(''),
   );
   // 擺放／鋪路的提示列
@@ -528,12 +633,12 @@ function renderUi(force = false): void {
   if (panel) {
     $('panel').hidden = false;
     setHtml($('panelTitle'), PANEL_TITLE[panel]);
-    setHtml($('view'), { build: viewBuild, quest: viewQuest, guild: viewGuild, lord: viewLord, log: viewLog }[panel]());
+    setHtml($('view'), { build: viewBuild, quest: viewQuest, board: viewBoard, guild: viewGuild, store: viewStore, lord: viewLord }[panel]());
   } else $('panel').hidden = true;
   // 對話框
   if (modal) {
-    const html = modal.kind === 'building' ? buildingHtml(modal.uid) : modal.kind === 'unit' ? unitHtml(modal.id) : overHtml();
-    setHtml($('sheet'), html + (modal.kind === 'over' ? '' : `<div class="actions"><button data-act="close">關閉</button></div>`));
+    const html = modal.kind === 'building' ? buildingHtml(modal.uid) : modal.kind === 'unit' ? unitHtml(modal.id) : modal.kind === 'event' ? eventHtml() : overHtml();
+    setHtml($('sheet'), html + (modal.kind === 'over' || modal.kind === 'event' ? '' : `<div class="actions"><button data-act="close">關閉</button></div>`));
     $('modal').hidden = false;
   } else $('modal').hidden = true;
   renderPipFrame();
@@ -605,6 +710,10 @@ function frame(now: number): void {
     // 正在看的地城打完了，回到城鎮
     if (scene.startsWith('dungeon') && !g.expeditions.some((e) => dungeonScene(e) === scene && e.phase === 'fight')) setScene('town');
     if (newDay || g.over) save();
+    if (g.event && !modal) {
+      modal = { kind: 'event' };
+      renderUi(true);
+    }
     if (g.over && !modal) {
       modal = { kind: 'over' };
       renderUi(true);
@@ -880,6 +989,7 @@ document.addEventListener('pointerup', () => setTimeout(() => (pointerInUi = fal
 
 document.addEventListener('click', (ev) => {
   if (ev.target === $('modal')) {
+    if (modal?.kind === 'event') return;
     modal = null;
     selected = null;
     renderUi(true);
@@ -1031,6 +1141,29 @@ document.addEventListener('click', (ev) => {
     case 'report':
       openReport = openReport === num('i') ? -1 : num('i');
       break;
+    case 'accept':
+      acceptQuest(g, num('id'));
+      break;
+    case 'deliver':
+      deliverQuest(g, num('id'));
+      break;
+    case 'abandon':
+      if (wasConfirming === `abandon:${num('id')}`) abandonQuest(g, num('id'));
+      else confirming = `abandon:${num('id')}`;
+      break;
+    case 'toggleCraft':
+      toggleCraft(g, el.dataset.s as ShopId);
+      break;
+    case 'choose': {
+      const title = g.event ? EVENTS[g.event.id].title : '';
+      const text = chooseEvent(g, num('i'));
+      if (text) eventResult = { title, text };
+      break;
+    }
+    case 'eventDone':
+      eventResult = null;
+      modal = null;
+      break;
     case 'lordAction':
       setLordAction(g, el.dataset.a as LordAction);
       break;
@@ -1054,7 +1187,7 @@ document.addEventListener('keydown', (e) => {
     if (placing || roadMode) {
       placing = null;
       roadMode = false;
-    } else if (modal) modal = null;
+    } else if (modal && modal.kind !== 'event') modal = null;
     else panel = null;
     renderUi(true);
   }
@@ -1086,5 +1219,6 @@ function startNew(): void {
 
 resize();
 if (g.over) modal = { kind: 'over' };
+else if (g.event) modal = { kind: 'event' };
 renderUi(true);
 requestAnimationFrame(frame);
