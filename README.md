@@ -3,7 +3,7 @@
 這個專案裡有兩款西方奇幻瀏覽器遊戲，手機與電腦皆可玩：
 
 - **最後一夜**（首頁 `/`）：Roguelike 守城遊戲，帶領一座邊境小鎮撐過七個夜晚。設計見 [docs/design.md](docs/design.md)。
-- **邊境領主**（`/lord/`）：領地經營＋冒險者公會。蓋建築、收稅、招募冒險者、派隊伍攻略地城，領主也能親自出征。設計見 [docs/lord-design.md](docs/lord-design.md)。
+- **邊境領主**（手機 App 版開發中，見 [unity/README.md](unity/README.md)；網頁原型在 `/lord/`）：領地經營＋冒險者公會。蓋建築、收稅、招募冒險者、派隊伍攻略地城，領主也能親自出征。設計見 [docs/lord-design.md](docs/lord-design.md)。
 
 ## 邊境領主的玩法
 

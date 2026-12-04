@@ -107,7 +107,15 @@
 - 遠征途中重新整理：進度（階段、層數、戰利品、陣亡）都在存檔裡；戰場上的位置不存，讀回後重開目前這一層。
 - 六個地城：哥布林洞窟 → 迷霧森林 → 廢棄礦坑 → 亡者墓穴 → 飛龍斷崖 → 深淵之門。
 
-## 技術架構
+## 平台：改為 Unity 手機 App
+
+最終目標是手機 App（先做 Android），改用 **Unity 6** 開發，專案在 `unity/`（說明見 [unity/README.md](../unity/README.md)）。
+
+- 核心邏輯已移植成不依賴 Unity 的 C#（`unity/Assets/BorderLord/Core/`），行為和網頁版一致，有 NUnit 單元測試，也能在 `tools/CoreTests/` 用 .NET 測試。
+- 網頁版保留為原型與對照，之後的玩法調整以 Unity 版為主。
+- 美術清單（[lord-art.md](lord-art.md)）兩個版本共用。
+
+## 技術架構（網頁原型）
 
 與《最後一夜》共用同一個專案設定（TypeScript、Vite、Vitest），程式完全分開：
 

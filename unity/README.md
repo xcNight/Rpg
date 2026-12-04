@@ -1,0 +1,69 @@
+# 邊境領主（Unity 版）
+
+《邊境領主》的手機 App 版本，使用 Unity 6 開發，先做 Android。網頁版（`../lord/`、`../src/lord/`）保留為原型與對照。
+
+## 目前進度
+
+| 階段 | 內容 | 狀態 |
+|---|---|---|
+| 1 | 專案骨架；核心邏輯移植成 C#（資料、地圖與尋路、即時模擬、地城戰鬥、生產、委託、事件、存檔、平衡機器人）；單元測試 | ✅ 完成 |
+| 2 | 畫面與操作：鏡頭拖曳縮放、地圖與人物、底部導覽與面板、戰鬥小視窗、中文字型、依美術清單讀取自製圖 | 下一步 |
+| 3 | Android 打包設定、實機測試 | 之後 |
+
+核心邏輯和網頁版的行為一致：同一套亂數演算法與四捨五入規則；機器人 40 局的通關率 55%（網頁版 57.5%），陣亡、攻破地城數都在隨機誤差內。
+
+## 開啟專案
+
+1. 安裝 **Unity Hub**，再從 Hub 安裝 **Unity 6 LTS**（6000.0 系列），勾選 **Android Build Support**（含 OpenJDK 與 Android SDK & NDK）。
+2. Unity Hub →「Add」→「Add project from disk」→ 選這個 `unity/` 資料夾。
+3. 第一次開啟時：
+   - 如果 Hub 說找不到 `ProjectSettings/ProjectVersion.txt` 裡的版本，選你安裝的 Unity 6 版本開啟即可。
+   - Unity 會自動下載 `Packages/manifest.json` 列出的套件（Newtonsoft JSON、Test Framework 等），並產生其他設定檔。
+4. 執行測試：選單 **Window → General → Test Runner** → **EditMode** → **Run All**。應該全部通過。
+
+目前還沒有遊戲畫面（階段 2 才做），開啟後場景是空的，這是正常的。
+
+## 資料夾結構
+
+```
+unity/
+├── Assets/BorderLord/
+│   ├── Core/     核心邏輯（純 C#，不依賴 UnityEngine，組件 BorderLord.Core）
+│   └── Tests/    單元測試（NUnit，只在編輯器裡，組件 BorderLord.Tests）
+├── Packages/manifest.json
+└── ProjectSettings/ProjectVersion.txt
+```
+
+`Core` 的主要檔案：
+
+| 檔案 | 內容 |
+|---|---|
+| `Data.cs` | 職業、建築、地城、素材、配方、練怪區等所有數值 |
+| `State.cs` | 一局的狀態、亂數、冒險者數值、升級 |
+| `World.cs` | 城鎮地圖、建築形狀、擺放規則、出口、尋路 |
+| `Actions.cs` | 玩家操作（建造、鋪路、招募、出征、領主行動） |
+| `Day.cs` | 每日結算（施工、稅收、薪水、來訪、委託、事件） |
+| `Sim.cs` | 即時模擬：城鎮、練怪區、地城三種場景，共用戰鬥與遠征流程 |
+| `Economy.cs`、`Quests.cs`、`Events.cs` | 生產與掉落、委託、隨機事件 |
+| `Save.cs` | 存檔（JSON）與讀檔驗證 |
+| `Bot.cs` | 平衡用的自動遊玩機器人，也提供「找位置蓋房子」 |
+
+## 在 Unity 以外測試核心邏輯
+
+`../tools/CoreTests/` 是一個 .NET 測試專案，直接編譯 `Core` 與 `Tests` 的程式碼，不需要開 Unity：
+
+```bash
+cd tools/CoreTests && dotnet test
+```
+
+40 局的平衡模擬比較久，要手動指定：
+
+```bash
+cd tools/CoreTests && dotnet test --filter "FullyQualifiedName~平衡模擬_40局" --logger "console;verbosity=detailed"
+```
+
+測試專案把 C# 版本鎖在 9.0（Unity 6 支援的版本），避免寫出 Unity 編譯不過的語法。
+
+## 美術
+
+美術規格見 `../docs/lord-art.md`，Unity 版沿用同一份清單（PNG、透明背景、一格 16×16 或 `@2x` 的 32×32、檔名與資料夾結構相同）。階段 2 會做讀取機制，有圖用圖、沒圖用程式產生的佔位圖形。

@@ -1,0 +1,99 @@
+// 存檔：序列化與讀回時的驗證。只處理字串，不碰檔案系統（由 Unity 端負責寫到手機），方便測試。
+// 任何不對勁都回傳 null，讓呼叫端開新局。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace BorderLord.Core
+{
+    public static class Save
+    {
+        static readonly JsonSerializerSettings settings = new JsonSerializerSettings
+        {
+            NullValueHandling = NullValueHandling.Include,
+            MissingMemberHandling = MissingMemberHandling.Ignore,
+            FloatFormatHandling = FloatFormatHandling.String,
+        };
+
+        public static string Serialize(Game g) => JsonConvert.SerializeObject(g, settings);
+
+        public static Game Deserialize(string text)
+        {
+            Game g;
+            try
+            {
+                g = JsonConvert.DeserializeObject<Game>(text, settings);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+            try
+            {
+                return Valid(g) ? g : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        static bool Finite(double x) => !double.IsNaN(x) && !double.IsInfinity(x);
+        static bool ValidBag(Dictionary<string, int> b, IEnumerable<string> keys) => b != null && b.All(kv => keys.Contains(kv.Key) && kv.Value >= 0);
+
+        static bool ValidAdv(Adventurer a) =>
+            a != null && a.Name != null && a.Name.Length <= 20 && a.Cls != null && Data.Classes.ContainsKey(a.Cls) &&
+            a.Lv >= 1 && a.Lv <= Data.MaxLevel && a.Xp >= 0 && Finite(a.Hp) && a.Hp >= 0 && a.Gold >= 0 &&
+            a.Weapon >= 0 && a.Weapon <= Data.GearMax && a.Armor >= 0 && a.Armor <= Data.GearMax;
+
+        static readonly string[] phases = { Phase.Gather, Phase.Depart, Phase.Out, Phase.Fight, Phase.Back };
+        static readonly string[] results = { null, "cleared", "retreat", "wiped" };
+        static readonly string[] questKinds = { Quests.Hunt, Quests.Collect, Quests.CraftKind, Quests.DungeonKind };
+
+        static bool Valid(Game g)
+        {
+            if (g == null || g.V != Game.Version) return false;
+            if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
+            if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;
+            if (g.Ledger == null || g.Stats == null || g.Log == null || g.Reports == null || g.Dead == null) return false;
+            if (!ValidBag(g.Items, Data.MatList) || !ValidBag(g.Stock, Data.ItemList)) return false;
+            if (g.Crafting == null || !g.Crafting.All(kv => Data.ShopList.Contains(kv.Key) && kv.Value != null && Data.ItemList.Contains(kv.Value.Item) && Finite(kv.Value.T))) return false;
+            if (g.CraftOff == null || !g.CraftOff.All(s => Data.ShopList.Contains(s))) return false;
+            if (!Actions.LordActions.ContainsKey(g.LordAction ?? "")) return false;
+
+            // 建築：種類正確、在城鎮裡、不重疊、只有一間公會
+            if (g.Buildings == null || g.Roads == null) return false;
+            var uids = new HashSet<int>();
+            foreach (var b in g.Buildings)
+            {
+                if (b == null || b.Id == null || !Data.Buildings.ContainsKey(b.Id) || !uids.Add(b.Uid)) return false;
+                if (b.Lv < 1 || b.Lv > Data.MaxBuildingLevel || b.Building < 0) return false;
+                if (World.PlacedCells(b.Id, b.X, b.Y).cells.Any(c => !World.InTown(c.X, c.Y))) return false;
+            }
+            int cellCount = g.Buildings.Sum(b => World.PlacedCells(b.Id, b.X, b.Y).cells.Count);
+            if (World.Occupancy(g.Buildings).Count(v => v != 0) != cellCount) return false;
+            if (g.Buildings.Count(b => b.Id == Data.Guild) != 1) return false;
+            if (!g.Roads.All(r => r >= 0 && r < World.TownW * World.TownH)) return false;
+
+            // 冒險者：資料合理、ID 不重複、一定有領主
+            if (g.Members == null || g.Visitors == null || !g.Members.All(ValidAdv) || !g.Visitors.All(ValidAdv)) return false;
+            var ids = new HashSet<int>(g.Members.Select(m => m.Id));
+            if (ids.Count != g.Members.Count || !ids.Contains(G.LordId)) return false;
+
+            // 遠征
+            if (g.Expeditions == null) return false;
+            foreach (var e in g.Expeditions)
+            {
+                if (e == null || e.Dungeon < 0 || e.Dungeon >= Data.Dungeons.Length || !phases.Contains(e.Phase) || !results.Contains(e.Result)) return false;
+                if (e.Party == null || e.Left == null || e.Dead == null || e.Ko == null || e.Potions == null || e.Lines == null) return false;
+                if (!Finite(e.T) || !Finite(e.Gold) || !ValidBag(e.Items, Data.MatList)) return false;
+            }
+            // 委託與事件
+            if (g.Quests == null || !g.Quests.All(q => q != null && questKinds.Contains(q.Kind) && q.Target != null && q.Count >= 1 && ValidBag(q.Reward, Data.MatList))) return false;
+            if (g.Event != null && (g.Event.Id == null || !Events.Defs.ContainsKey(g.Event.Id) || g.Event.Who == null)) return false;
+            if (g.Event?.Id == "quarrel" && g.Event.Who.Count < 2) return false;
+            return true;
+        }
+    }
+}
