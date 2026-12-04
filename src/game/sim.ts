@@ -3,6 +3,7 @@
 
 import { Disaster, DISASTER_INFO, RAM_STATS } from './disaster';
 import { Origin, Trait, TRAIT_INFO } from './people';
+import type { SfxName } from './sfx';
 
 export const W = 20;
 export const H = 15;
@@ -131,6 +132,8 @@ export interface Game {
   breaches: number;
   cfg: NightConfig;
   bossSpawned: boolean;
+  /** 這一幀發生的音效事件，由畫面層取走並播放（沒人取走時最多保留 256 個，不會無限增長） */
+  sfx: SfxName[];
 }
 
 export const BELL: Point = { x: 10, y: 7 };
@@ -432,6 +435,7 @@ export function createGame(
     breaches: 0,
     cfg,
     bossSpawned: false,
+    sfx: [],
   };
 }
 
@@ -570,6 +574,10 @@ function spawnEnemy(g: Game): void {
   spawnEnemyAt(g, p.x, p.y, ram ? 'ram' : 'grunt');
 }
 
+function emit(g: Game, name: SfxName): void {
+  if (g.sfx.length < 256) g.sfx.push(name);
+}
+
 function updateVillager(g: Game, v: Villager, dt: number): void {
   const st = VILLAGER_STATS[v.kind];
   const speed = st.speed * v.speedMul;
@@ -618,6 +626,7 @@ function updateVillager(g: Game, v: Villager, dt: number): void {
       target.hp = Math.min(target.maxHp, target.hp + st.power * v.powerMul);
       v.cd = st.cd;
       g.effects.push({ kind: 'heal', x1: v.x, y1: v.y, x2: target.x, y2: target.y, ttl: 0.3 });
+      emit(g, 'heal');
     }
     return;
   }
@@ -633,9 +642,11 @@ function updateVillager(g: Game, v: Villager, dt: number): void {
       y2: foe.y,
       ttl: 0.15,
     });
+    emit(g, v.kind === 'archer' ? 'shot' : 'slash');
     if (foe.hp <= 0) {
       foe.alive = false;
       g.kills++;
+      emit(g, 'kill');
     }
   }
 }
@@ -645,6 +656,7 @@ const FLEE_TIME = 6;
 const FLEE_TRIGGER_RADIUS = 4;
 function killVillager(g: Game, v: Villager): void {
   v.alive = false;
+  emit(g, 'villagerDeath');
   for (const u of g.villagers) {
     if (u.alive && TRAIT_INFO[u.trait].timid && dist(u, v) <= FLEE_TRIGGER_RADIUS) u.fleeTimer = FLEE_TIME;
   }
@@ -662,6 +674,7 @@ function updateEnemy(g: Game, e: Enemy, dt: number): void {
         prey.hp -= e.power;
         e.cd = e.cdMax;
         g.effects.push({ kind: 'hit', x1: e.x, y1: e.y, x2: prey.x, y2: prey.y, ttl: 0.15 });
+        emit(g, 'hurt');
         if (prey.hp <= 0) killVillager(g, prey);
       }
       return;
@@ -677,6 +690,7 @@ function updateEnemy(g: Game, e: Enemy, dt: number): void {
       g.bellHp = Math.max(0, g.bellHp - e.power);
       e.cd = e.cdMax;
       g.effects.push({ kind: 'hit', x1: e.x, y1: e.y, x2: BELL.x + 0.5, y2: BELL.y + 0.5, ttl: 0.15 });
+      emit(g, 'bellHit');
     }
     return;
   }
@@ -716,11 +730,13 @@ function updateEnemy(g: Game, e: Enemy, dt: number): void {
 function attackStructure(g: Game, e: Enemy, i: number): void {
   e.cd = e.cdMax;
   g.structHp[i] -= e.structPower;
+  emit(g, 'wallHit');
   g.effects.push({ kind: 'hit', x1: e.x, y1: e.y, x2: (i % W) + 0.5, y2: Math.floor(i / W) + 0.5, ttl: 0.15 });
   if (g.structHp[i] <= 0) {
     g.structHp[i] = 0;
     g.tiles[i] = 0;
     g.breaches++;
+    emit(g, 'breach');
     rebuildFlow(g);
   }
 }
@@ -741,6 +757,7 @@ function tick(g: Game, dt: number): void {
     g.bossSpawned = true;
     const p = edgePoint(g);
     spawnEnemyAt(g, p.x, p.y, 'boss');
+    emit(g, 'boss');
   }
 
   for (const v of g.villagers) if (v.alive) updateVillager(g, v, dt);

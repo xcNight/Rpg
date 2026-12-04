@@ -6,6 +6,7 @@ import {
   BOSS_SPAWN_TIME,
   createDefense,
   createGame,
+  DEFAULT_ROSTER,
   findPath,
   nightConfig,
   NEUTRAL_CONFIG,
@@ -408,6 +409,92 @@ describe('血月', () => {
     update(g, g.nightLength + 1);
     expect(g.phase).not.toBe('night');
     expect(g.bossSpawned).toBe(true);
+  });
+});
+
+describe('音效事件', () => {
+  const quiet = (roster = DEFAULT_ROSTER) => {
+    const g = createGame(1, roster);
+    g.spawnTimer = 1000;
+    return g;
+  };
+
+  it('民兵砍擊與弓手射擊各發出對應的音效，擊倒敵人時發出 kill', () => {
+    const slash = quiet();
+    const m = slash.villagers[0];
+    const foe = spawnEnemyAt(slash, m.x + 0.5, m.y);
+    foe.cd = 99;
+    foe.hp = 1;
+    update(slash, 0.1);
+    expect(slash.sfx).toContain('slash');
+    expect(slash.sfx).toContain('kill');
+
+    const shot = quiet();
+    const a = shot.villagers[2]; // 弓手
+    const foe2 = spawnEnemyAt(shot, a.x + 3, a.y);
+    foe2.cd = 99;
+    update(shot, 0.1);
+    expect(shot.sfx).toContain('shot');
+    expect(shot.sfx).not.toContain('slash');
+  });
+
+  it('醫者治療時發出 heal', () => {
+    const g = quiet();
+    const healer = g.villagers[3];
+    const hurt = g.villagers[0];
+    hurt.hp = 50;
+    hurt.x = healer.x + 1;
+    hurt.y = healer.y;
+    update(g, 0.1);
+    expect(g.sfx).toContain('heal');
+  });
+
+  it('鎮民受傷發出 hurt，陣亡發出 villagerDeath', () => {
+    const g = quiet();
+    const v = g.villagers[0];
+    v.hp = 1;
+    const e = spawnEnemyAt(g, v.x, v.y);
+    e.power = 50;
+    e.cd = 0;
+    update(g, 0.1);
+    expect(g.sfx).toContain('hurt');
+    expect(g.sfx).toContain('villagerDeath');
+  });
+
+  it('敵人攻擊城牆發出 wallHit，打穿發出 breach', () => {
+    const d = createDefense();
+    for (const i of GATES) {
+      d.tiles[i] = 4;
+      d.hp[i] = 1;
+    }
+    const g = createGame(1, [], 300, d);
+    g.spawnTimer = 1000;
+    spawnEnemyAt(g, 4.5, 7.5);
+    update(g, 3);
+    expect(g.sfx).toContain('wallHit');
+    expect(g.sfx).toContain('breach');
+  });
+
+  it('敵人攻擊鐘樓發出 bellHit', () => {
+    const g = createGame(1, [], 300);
+    g.spawnTimer = 1000;
+    spawnEnemyAt(g, BELL.x - 0.5, BELL.y + 0.5);
+    update(g, 0.2);
+    expect(g.sfx).toContain('bellHit');
+  });
+
+  it('首領現身發出 boss', () => {
+    const g = createGame(2, [], 300, undefined, nightConfig(2, 7, 7, 'undead'));
+    g.spawnTimer = 1000;
+    update(g, BOSS_SPAWN_TIME + 1);
+    expect(g.sfx).toContain('boss');
+  });
+
+  it('沒有人取走音效事件時，最多保留 256 個，不會無限增長', () => {
+    const g = createGame(3);
+    update(g, 90);
+    expect(g.sfx.length).toBeLessThanOrEqual(256);
+    expect(g.sfx.length).toBeGreaterThan(50); // 一夜下來確實發生很多事
   });
 });
 

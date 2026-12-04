@@ -1,6 +1,6 @@
 # 最後一夜
 
-西方奇幻 Roguelike 守城遊戲，像素風，在瀏覽器遊玩，手機與電腦皆可。美術全部由程式生成，沒有外部素材。帶領一座邊境小鎮撐過七個夜晚。
+西方奇幻 Roguelike 守城遊戲，像素風加 8-bit 音效，在瀏覽器遊玩，手機與電腦皆可。美術與音效全部由程式生成，沒有外部素材。帶領一座邊境小鎮撐過七個夜晚。
 
 完整設計與開發紀錄請見 [docs/design.md](docs/design.md)。
 
@@ -38,12 +38,14 @@ npm run dev
 
 - `?night=7`：直接從第 7 夜（首領戰）開始
 - `?disaster=bloodMoon`：指定災厄（`undead`、`wolves`、`siege`、`bloodMoon`）
+- `?sfxtest`：把音效量測函式掛到 `window.__audioTest`，供自動化測試離線渲染檢查波形
 - `?unlock=all`：在記憶體中解鎖全部內容（不寫入存檔），方便測試新出身與建築
 
 ## 程式結構
 
 - `src/game/`：純遊戲邏輯，不依賴畫面，以固定時間步長推進，使用可重現的亂數種子，皆有單元測試
   - `sim.ts` 夜戰、`run.ts` 一局與白天工作、`events.ts` 每日事件、`people.ts` 出身與特質、`disaster.ts` 災厄、`buildings.ts` 建築、`meta.ts` 餘燼與解鎖、`save.ts` 存檔
+- `src/audio.ts`：音效引擎（Web Audio 即時合成）；`src/game/sfx.ts`：音效配方
 - `src/art.ts`：像素美術資料（16×16 精靈圖與調色盤）；`src/pixel.ts`：像素繪圖工具；`src/render.ts`：畫面繪製
 - `src/render.ts`：只讀取狀態並繪製
 - `src/main.ts`：輸入、遊戲迴圈與介面

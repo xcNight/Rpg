@@ -32,6 +32,7 @@ import {
   W,
   WALL_HP,
 } from './game/sim';
+import { ensureAudio, isMuted, measure, play, setMuted, SFX_NAMES } from './audio';
 import { circle, color, fitCanvas } from './pixel';
 import { render, renderCampScene, TILE } from './render';
 import { BUILDING_INFO } from './game/buildings';
@@ -69,6 +70,35 @@ function refit() {
   if (campStage.clientWidth > 0) fitCanvas(campArt, campStage, 12, 640);
 }
 window.addEventListener('resize', refit);
+
+// ── 音效 ──
+// 瀏覽器規定要使用者互動之後才能發聲：第一次點擊或按鍵時建立音訊環境
+window.addEventListener('pointerdown', ensureAudio, { capture: true });
+window.addEventListener('keydown', ensureAudio, { capture: true });
+// 一般按鈕的點擊聲；自己有專屬音效的按鈕標上 data-silent，避免兩個聲音疊在一起
+document.addEventListener(
+  'click',
+  (ev) => {
+    const b = (ev.target as HTMLElement | null)?.closest('button');
+    if (b && !b.disabled && !b.dataset.silent && b.id !== 'mute') play('click');
+  },
+  { capture: true },
+);
+const btnMute = document.getElementById('mute') as HTMLButtonElement;
+function syncMute() {
+  btnMute.textContent = isMuted() ? '音效：關' : '音效：開';
+  btnMute.setAttribute('aria-pressed', String(!isMuted()));
+}
+btnMute.addEventListener('click', () => {
+  setMuted(!isMuted());
+  syncMute();
+  play('click'); // 打開時回個聲，讓人知道有聲音
+});
+syncMute();
+// 測試用：?sfxtest 時把量測函式掛到 window，讓自動化測試離線渲染每個音效並檢查波形
+if (new URLSearchParams(location.search).has('sfxtest')) {
+  (window as unknown as Record<string, unknown>).__audioTest = { measure, names: SFX_NAMES };
+}
 
 const $ = (id: string) => document.getElementById(id)!;
 const elTime = $('time');
@@ -228,6 +258,7 @@ function startNightFromDay() {
   setLog([`第 ${run.night} 天的工作：`, ...eventLines, ...(report.length ? report : ['今天沒有特別的事。'])]);
   run.nightStarted = true;
   writeSave();
+  play('nightStart');
   launchNight();
 }
 
@@ -331,8 +362,10 @@ function renderCamp() {
       const btn = document.createElement('button');
       btn.textContent = owned ? '已解鎖' : '解鎖';
       btn.disabled = reason !== undefined;
+      btn.dataset.silent = '1';
       btn.onclick = () => {
         if (buy(meta, u.id)) {
+          play('unlock');
           writeMeta();
           renderCamp();
         }
@@ -402,8 +435,10 @@ function buildDefensePanel() {
     const b = document.createElement('button');
     b.textContent = text;
     b.disabled = disabled;
+    b.dataset.silent = '1';
     b.onclick = () => {
       onclick();
+      play('build');
       writeSave();
       // 重建預覽畫面與面板，讓木石與地圖立刻反映
       game = startNight(run);
@@ -468,8 +503,10 @@ function buildEventPanel() {
       sub.className = c.enabled ? 'hint' : 'reason';
       sub.textContent = c.enabled ? c.hint : c.reason ?? '';
       if (sub.textContent) b.append(sub);
+      b.dataset.silent = '1';
       b.onclick = () => {
         if (resolveEvent(run, i) === null) return;
+        play('coin');
         writeSave();
         // 名冊或資源可能改變：重建預覽與整個白天面板
         game = startNight(run);
@@ -505,8 +542,10 @@ function buildBuildingsPanel() {
       const btn = document.createElement('button');
       btn.textContent = built ? '已建成' : '建造';
       btn.disabled = !todo.includes(id) || run.resources.wood < info.woodCost;
+      btn.dataset.silent = '1';
       btn.onclick = () => {
         if (!constructBuilding(run, id)) return;
+        play('build');
         writeSave();
         game = startNight(run);
         buildDayPanel();
@@ -606,10 +645,14 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (hit) {
     // 再點一次已選取的鎮民：取消選取
     selected = hit.id === selected ? null : hit.id;
+    if (selected !== null) play('select');
   } else if (selected !== null) {
     const tx = Math.floor(x);
     const ty = Math.floor(y);
-    if (orderMove(game, selected, tx, ty)) marker = { x: tx + 0.5, y: ty + 0.5, ttl: 0.6 };
+    if (orderMove(game, selected, tx, ty)) {
+      marker = { x: tx + 0.5, y: ty + 0.5, ttl: 0.6 };
+      play('order');
+    }
   }
 });
 
@@ -635,6 +678,7 @@ btnSpeed.addEventListener('click', () => {
   syncButtons();
 });
 btnRestart.addEventListener('click', onAbandon);
+btnStartNight.dataset.silent = '1';
 $('startRun').addEventListener('click', startNewRun);
 btnAgain.addEventListener('click', onAgain);
 $('startNight').addEventListener('click', startNightFromDay);
@@ -670,6 +714,7 @@ function updateHud() {
     const died = game.villagers.filter((v) => !v.alive).map((v) => v.name);
     const earlyDawn = game.bossSpawned && game.time < game.nightLength;
     settleNight(run, game);
+    play(run.status === 'lost' ? 'lose' : run.status === 'won' ? 'win' : 'dawn');
     if (run.status === 'between') {
       // 夜晚一結束就存下一天，在結算畫面重新整理也不能把這一夜重打一次
       writeSave();
@@ -727,6 +772,11 @@ function frame(now: number) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (mode === 'night' && !paused) update(game, dt * speed);
+  // 取走這一幀發生的音效事件並播放（白天預覽與營地沒有戰鬥，直接清掉）
+  if (game.sfx.length > 0) {
+    if (mode === 'night') for (const n of game.sfx) play(n);
+    game.sfx.length = 0;
+  }
   if (mode !== 'camp') render(ctx, game, selected, mode === 'day');
   if (mode === 'camp') renderCampScene(campCtx, now);
   if (marker) {

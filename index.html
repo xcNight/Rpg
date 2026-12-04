@@ -179,6 +179,8 @@
 
       /* ───── 像素風外觀：直角、粗框線、硬陰影、按下時下沉 ───── */
       h1 { font-size: 28px; letter-spacing: 6px; text-shadow: 3px 3px 0 var(--btn-border); margin: 6px 0 12px; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .top #mute { min-height: 36px; padding: 0 10px; font-size: 14px; white-space: nowrap; }
       h2.sec { letter-spacing: 2px; text-transform: none; border-bottom: 2px solid var(--fg); padding-bottom: 3px; }
       button {
         border: 2px solid var(--fg); border-radius: 0; margin-bottom: 3px;
@@ -204,7 +206,10 @@
   </head>
   <body>
     <main>
-      <h1>最後一夜</h1>
+      <div class="top">
+        <h1>最後一夜</h1>
+        <button id="mute" type="button"></button>
+      </div>
       <section id="camp" hidden>
         <div class="stage"><div class="frame"><canvas id="campArt" width="160" height="64"></canvas></div></div>
         <div id="campStats"></div>
