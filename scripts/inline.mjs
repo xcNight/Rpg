@@ -13,7 +13,8 @@ for (const p of pages) {
   if (!m) throw new Error(`${p.html} 找不到建置後的 script 標籤`);
   if (/<link rel="modulepreload"/.test(html)) throw new Error(`${p.html} 還有其他程式片段，無法合併成單一檔案`);
   const js = readFileSync(new URL(m[1], new URL(p.base, `file://${process.cwd()}/`)), 'utf8').replace(/<\/script/gi, '<\\/script');
-  const out = html.replace(m[0], '').replace('</body>', `<script type="module">${js}</script>\n</body>`);
+  // 用函式當替換值：程式碼裡的 $&、$' 等字元不能被當成特殊替換符號
+  const out = html.replace(m[0], '').replace('</body>', () => `<script type="module">${js}</script>\n</body>`);
   writeFileSync(p.out, out);
   console.log(`已輸出 ${p.out}（${(out.length / 1024).toFixed(1)} KB）`);
 }
