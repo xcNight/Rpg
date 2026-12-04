@@ -32,7 +32,8 @@ import {
   W,
   WALL_HP,
 } from './game/sim';
-import { render, TILE } from './render';
+import { circle, color, fitCanvas } from './pixel';
+import { render, renderCampScene, TILE } from './render';
 import { BUILDING_INFO } from './game/buildings';
 import { DISASTER_INFO, DISASTER_LIST, disasterFor } from './game/disaster';
 import {
@@ -56,6 +57,18 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 canvas.width = W * TILE;
 canvas.height = H * TILE;
+ctx.imageSmoothingEnabled = false;
+const campArt = document.getElementById('campArt') as HTMLCanvasElement;
+const campCtx = campArt.getContext('2d')!;
+
+/** 依目前容器寬度，把畫布放大成整數倍（框線與陰影共留 12 像素）。切換畫面或視窗大小改變時要重算 */
+function refit() {
+  const stage = canvas.closest('.stage') as HTMLElement;
+  if (stage.clientWidth > 0) fitCanvas(canvas, stage, 12);
+  const campStage = campArt.closest('.stage') as HTMLElement;
+  if (campStage.clientWidth > 0) fitCanvas(campArt, campStage, 12, 640);
+}
+window.addEventListener('resize', refit);
 
 const $ = (id: string) => document.getElementById(id)!;
 const elTime = $('time');
@@ -240,6 +253,7 @@ function startNewRun() {
   run = newRun();
   elCamp.hidden = true;
   elRunUi.hidden = false;
+  refit();
   enterDay();
 }
 
@@ -281,6 +295,7 @@ function enterCamp(note = '') {
   elCamp.hidden = false;
   elCampNote.hidden = note === '';
   elCampNote.textContent = note;
+  refit();
   renderCamp();
 }
 
@@ -713,17 +728,14 @@ function frame(now: number) {
   last = now;
   if (mode === 'night' && !paused) update(game, dt * speed);
   if (mode !== 'camp') render(ctx, game, selected, mode === 'day');
+  if (mode === 'camp') renderCampScene(campCtx, now);
   if (marker) {
     marker.ttl -= dt;
     if (marker.ttl <= 0) marker = null;
     else {
+      // 點擊目的地：像素圓圈向外擴散
       const k = marker.ttl / 0.6;
-      ctx.strokeStyle = `rgba(255,255,255,${k})`;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(marker.x * TILE, marker.y * TILE, 8 + (1 - k) * 14, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.lineWidth = 1;
+      circle(ctx, marker.x * TILE, marker.y * TILE, 2 + (1 - k) * 6, color('w'));
     }
   }
   hudTimer -= dt;
@@ -737,6 +749,7 @@ function frame(now: number) {
 if (resumedRun) {
   // 有進行中的局：直接接續
   elRunUi.hidden = false;
+  refit();
   if (run.nightStarted) {
     // 夜晚打到一半關掉頁面：回到這一夜的開頭（敵人相同，指揮要重來）
     setLog([`已從存檔接續：第 ${run.night} 夜重新開始。`]);
@@ -748,6 +761,7 @@ if (resumedRun) {
 } else if (!persist) {
   // 測試模式：略過營地，直接開始
   elRunUi.hidden = false;
+  refit();
   enterDay();
 } else {
   enterCamp();
