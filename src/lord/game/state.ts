@@ -4,8 +4,6 @@ import {
   BuildingId,
   CLASS_INFO,
   ClassId,
-  GRID_H,
-  GRID_W,
   guildCapacity,
   HIRE_CLASSES,
   MAX_LEVEL,
@@ -13,6 +11,7 @@ import {
   WEAPON_ATK,
   xpToNext,
 } from './data';
+import { Placed, startingRoads } from './world';
 
 export interface Adventurer {
   id: number;
@@ -29,12 +28,6 @@ export interface Adventurer {
   joined: number;
 }
 
-export interface Building {
-  id: BuildingId;
-  lv: number;
-  /** 還要幾天才蓋好（升級中也算）；0 代表可以使用 */
-  building: number;
-}
 
 export interface Visitor extends Adventurer {
   /** 會待到第幾天（含） */
@@ -42,13 +35,37 @@ export interface Visitor extends Adventurer {
   fee: number;
 }
 
+/**
+ * 遠征的階段：
+ * gather 在公會門口集合 → depart 一起走出南門 → out 行軍 → fight 逐層即時戰鬥 → back 回程，從南門走回來
+ */
+export type ExpPhase = 'gather' | 'depart' | 'out' | 'fight' | 'back';
+
 export interface Expedition {
+  id: number;
   dungeon: number;
   party: number[];
-  departed: number;
-  returns: number;
-  /** 出發時就算好的結果，回來時才套用 */
-  result: import('./combat').ExpeditionResult;
+  phase: ExpPhase;
+  /** 這個階段已經過了幾秒 */
+  t: number;
+  /** 正在打第幾層（從 1 起算，0 是還沒開打） */
+  floor: number;
+  /** 出發階段已經走出城門的人 */
+  left: number[];
+  /** 每人身上的藥水 */
+  potions: Record<string, number>;
+  gold: number;
+  mats: number;
+  kills: number;
+  /** 這趟陣亡的人（已經從名冊移除） */
+  dead: number[];
+  /** 這趟曾經倒下的人（領主倒下要昏迷休養） */
+  ko: number[];
+  /** 打完（擊敗該層所有敵人）的層數 */
+  floorsCleared: number;
+  lines: string[];
+  result: null | 'cleared' | 'retreat' | 'wiped';
+  departedDay: number;
 }
 
 export type LordAction = 'rest' | 'patrol' | 'oversee' | 'recruit' | 'train';
@@ -61,7 +78,7 @@ export interface Report {
 }
 
 export interface Game {
-  v: 1;
+  v: 2;
   seed: number;
   rng: number;
   day: number;
@@ -73,8 +90,11 @@ export interface Game {
   mats: number;
   fame: number;
   nextId: number;
-  /** GRID_W × GRID_H 的格子，null 是空地 */
-  grid: (Building | null)[];
+  nextUid: number;
+  /** 城鎮裡的建築（自由擺放，形狀見 BUILDING_INFO.shape） */
+  buildings: Placed[];
+  /** 道路格子（tileIndex） */
+  roads: number[];
   members: Adventurer[];
   visitors: Visitor[];
   expeditions: Expedition[];
@@ -164,7 +184,7 @@ export function makeAdventurer(g: Game, cls: ClassId, lv: number): Adventurer {
 
 export function newGame(seed: number): Game {
   const g: Game = {
-    v: 1,
+    v: 2,
     seed,
     rng: seed,
     day: 1,
@@ -174,7 +194,10 @@ export function newGame(seed: number): Game {
     mats: 0,
     fame: 0,
     nextId: 1,
-    grid: Array(GRID_W * GRID_H).fill(null),
+    nextUid: 2,
+    // 公會在城鎮中央，門口對著大街
+    buildings: [{ uid: 1, id: 'guild', x: 12, y: 8, lv: 1, building: 0 }],
+    roads: startingRoads(),
     members: [],
     visitors: [],
     expeditions: [],
@@ -188,8 +211,6 @@ export function newGame(seed: number): Game {
     stats: { expeditions: 0, kills: 0, income: 0 },
     over: null,
   };
-  // 公會在正中間
-  g.grid[Math.floor(GRID_H / 2) * GRID_W + Math.floor(GRID_W / 2) - 1] = { id: 'guild', lv: 1, building: 0 };
   const lord: Adventurer = { id: LORD_ID, name: '你', cls: 'lord', lv: 1, xp: 0, hp: 0, gold: 0, weapon: 0, armor: 0, joined: 1 };
   lord.hp = maxHp(lord);
   g.members.push(lord);
@@ -201,8 +222,8 @@ export function newGame(seed: number): Game {
 }
 
 // ── 查詢 ──
-export function buildings(g: Game, id: BuildingId): Building[] {
-  return g.grid.filter((b): b is Building => b !== null && b.id === id);
+export function buildings(g: Game, id: BuildingId): Placed[] {
+  return g.buildings.filter((b) => b.id === id);
 }
 /** 已經可以使用的最高等級（蓋好的）；升級中的建築仍以原等級運作 */
 export function levelOf(g: Game, id: BuildingId): number {
@@ -210,8 +231,13 @@ export function levelOf(g: Game, id: BuildingId): number {
   for (const b of buildings(g, id)) best = Math.max(best, b.building > 0 ? b.lv - 1 : b.lv);
   return best;
 }
-export function awayIds(g: Game): Set<number> {
+/** 已經編進遠征隊的人（含還在集合中的） */
+export function busyIds(g: Game): Set<number> {
   return new Set(g.expeditions.flatMap((e) => e.party));
+}
+/** 已經離開城鎮的遠征隊員（集合中的人還在鎮上） */
+export function awayIds(g: Game): Set<number> {
+  return new Set(g.expeditions.filter((e) => e.phase !== 'gather').flatMap((e) => e.party));
 }
 /** 留在鎮上（沒有出征）的成員，含領主 */
 export function inTown(g: Game): Adventurer[] {
@@ -222,7 +248,7 @@ export function lord(g: Game): Adventurer {
   return g.members.find((m) => m.id === LORD_ID)!;
 }
 export function lordAvailable(g: Game): boolean {
-  return !awayIds(g).has(LORD_ID) && g.lordOutUntil < g.day;
+  return !busyIds(g).has(LORD_ID) && g.lordOutUntil < g.day;
 }
 /** 公會成員（不含領主）人數與上限 */
 export function hiredCount(g: Game): number {

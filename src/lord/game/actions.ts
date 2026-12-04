@@ -1,5 +1,4 @@
 // 玩家在白天可以做的事。每個操作都有對應的 why* 檢查：回傳 null 代表可以做，否則是不能做的原因（給介面顯示）。
-import { simulateExpedition } from './combat';
 import {
   BUILDING_INFO,
   BuildingId,
@@ -9,11 +8,14 @@ import {
   gearPrice,
   MAX_BUILDING_LEVEL,
   POTION_PRICE,
+  ROAD_COST,
 } from './data';
+import { inTown, occupancy, Placed, placedCells, tileIndex, whyNotPlace } from './world';
 import {
   addLog,
-  awayIds,
+  busyIds,
   buildings,
+  Expedition,
   capacity,
   Game,
   hiredCount,
@@ -21,17 +23,22 @@ import {
   lord,
   LORD_ID,
   LordAction,
-  lordAvailable,
-  rand,
 } from './state';
 
 export const MAX_PARTY = 4;
 
 // ── 建造 ──
-export function whyNotBuild(g: Game, cell: number, id: BuildingId): string | null {
+/** 能不能在 (x, y) 蓋（x, y 是建築形狀的左上角） */
+export function whyNotBuild(g: Game, id: BuildingId, x: number, y: number): string | null {
+  const why = whyNotAfford(g, id);
+  if (why) return why;
+  return whyNotPlace(g.buildings, id, x, y);
+}
+
+/** 不看位置，只看錢、聲望與數量（給建築清單用） */
+export function whyNotAfford(g: Game, id: BuildingId): string | null {
   const b = BUILDING_INFO[id];
   if (g.over) return '這一局已經結束';
-  if (g.grid[cell] !== null) return '這塊地已經有建築';
   if (buildings(g, id).length >= b.limit) return b.limit === 1 ? '只能蓋一棟' : `最多 ${b.limit} 棟`;
   if (g.fame < b.fame) return `需要聲望 ${b.fame}`;
   const c = buildCost(id, 1);
@@ -40,19 +47,26 @@ export function whyNotBuild(g: Game, cell: number, id: BuildingId): string | nul
   return null;
 }
 
-export function build(g: Game, cell: number, id: BuildingId): void {
-  if (whyNotBuild(g, cell, id)) return;
+export function build(g: Game, id: BuildingId, x: number, y: number): Placed | null {
+  if (whyNotBuild(g, id, x, y)) return null;
   const c = buildCost(id, 1);
   g.gold -= c.gold;
   g.mats -= c.mats;
-  g.grid[cell] = { id, lv: 1, building: c.days };
+  const p: Placed = { uid: g.nextUid++, id, x, y, lv: 1, building: c.days };
+  g.buildings.push(p);
+  // 蓋在路上的話，那幾格的路就拆掉
+  const under = new Set(placedCells(id, x, y).cells.map((t) => tileIndex(t.x, t.y)));
+  g.roads = g.roads.filter((r) => !under.has(r));
   addLog(g, `開始建造${BUILDING_INFO[id].name}（${c.days} 天後完工）。`);
+  return p;
 }
 
-export function whyNotUpgrade(g: Game, cell: number): string | null {
-  const b = g.grid[cell];
+const byUid = (g: Game, uid: number) => g.buildings.find((b) => b.uid === uid);
+
+export function whyNotUpgrade(g: Game, uid: number): string | null {
+  const b = byUid(g, uid);
   if (g.over) return '這一局已經結束';
-  if (!b) return '這裡是空地';
+  if (!b) return '沒有這棟建築';
   if (b.building > 0) return '施工中';
   if (b.lv >= MAX_BUILDING_LEVEL) return '已經是最高等級';
   const c = buildCost(b.id, b.lv + 1);
@@ -61,9 +75,9 @@ export function whyNotUpgrade(g: Game, cell: number): string | null {
   return null;
 }
 
-export function upgrade(g: Game, cell: number): void {
-  if (whyNotUpgrade(g, cell)) return;
-  const b = g.grid[cell]!;
+export function upgrade(g: Game, uid: number): void {
+  if (whyNotUpgrade(g, uid)) return;
+  const b = byUid(g, uid)!;
   const c = buildCost(b.id, b.lv + 1);
   g.gold -= c.gold;
   g.mats -= c.mats;
@@ -72,18 +86,39 @@ export function upgrade(g: Game, cell: number): void {
   addLog(g, `開始把${BUILDING_INFO[b.id].name}升到 ${b.lv} 級（${c.days} 天，期間照常營業）。`);
 }
 
-export function whyNotDemolish(g: Game, cell: number): string | null {
-  const b = g.grid[cell];
-  if (!b) return '這裡是空地';
+export function whyNotDemolish(g: Game, uid: number): string | null {
+  const b = byUid(g, uid);
+  if (!b) return '沒有這棟建築';
   if (b.id === 'guild') return '公會不能拆';
   return null;
 }
 
 /** 拆除不退費 */
-export function demolish(g: Game, cell: number): void {
-  if (whyNotDemolish(g, cell)) return;
-  addLog(g, `拆除了${BUILDING_INFO[g.grid[cell]!.id].name}。`);
-  g.grid[cell] = null;
+export function demolish(g: Game, uid: number): void {
+  if (whyNotDemolish(g, uid)) return;
+  addLog(g, `拆除了${BUILDING_INFO[byUid(g, uid)!.id].name}。`);
+  g.buildings = g.buildings.filter((b) => b.uid !== uid);
+}
+
+// ── 道路 ──
+export function whyNotRoad(g: Game, x: number, y: number): string | null {
+  if (!inTown(x, y)) return '只能鋪在城鎮裡';
+  if (occupancy(g.buildings)[tileIndex(x, y)] !== 0) return '這裡有建築';
+  if (!g.roads.includes(tileIndex(x, y)) && g.gold < ROAD_COST) return '金幣不足';
+  return null;
+}
+
+/** 鋪路或拆路（拆路不退費）。回傳這格現在是不是路 */
+export function toggleRoad(g: Game, x: number, y: number): boolean {
+  const i = tileIndex(x, y);
+  if (whyNotRoad(g, x, y)) return g.roads.includes(i);
+  if (g.roads.includes(i)) {
+    g.roads = g.roads.filter((r) => r !== i);
+    return false;
+  }
+  g.gold -= ROAD_COST;
+  g.roads.push(i);
+  return true;
 }
 
 // ── 公會 ──
@@ -109,7 +144,7 @@ export function recruit(g: Game, visitorId: number): void {
 
 export function whyNotDismiss(g: Game, id: number): string | null {
   if (id === LORD_ID) return '領主不能解雇自己';
-  if (awayIds(g).has(id)) return '正在出征';
+  if (busyIds(g).has(id)) return '已經編進出征隊伍';
   if (!g.members.some((m) => m.id === id)) return '不是公會成員';
   return null;
 }
@@ -129,40 +164,65 @@ export function whyNotSend(g: Game, dungeon: number, ids: number[]): string | nu
   if (ids.length === 0) return '至少選一位隊員';
   if (ids.length > MAX_PARTY) return `一隊最多 ${MAX_PARTY} 人`;
   if (new Set(ids).size !== ids.length) return '隊員重複';
-  const away = awayIds(g);
+  const busy = busyIds(g);
   for (const id of ids) {
     const m = g.members.find((x) => x.id === id);
     if (!m) return '有人不是公會成員';
-    if (away.has(id)) return `${m.name}正在出征`;
-    if (id === LORD_ID && !lordAvailable(g)) return '領主昏迷中，需要休養';
+    if (busy.has(id)) return `${m.id === LORD_ID ? '領主' : m.name}已經編進別的隊伍`;
+    if (id === LORD_ID && g.lordOutUntil >= g.day) return '領主昏迷中，需要休養';
   }
   return null;
 }
 
-export function send(g: Game, dungeon: number, ids: number[]): void {
-  if (whyNotSend(g, dungeon, ids)) return;
-  const party = ids.map((id) => g.members.find((m) => m.id === id)!);
-  // 有藥鋪時每人自動買藥水；領主的藥水由金庫出，其他人自掏腰包（錢流回領主）
+/** 編好隊伍：隊員先到公會門口集合，到齊後才一起出發（即時進行，見 sim.ts） */
+export function send(g: Game, dungeon: number, ids: number[]): Expedition | null {
+  if (whyNotSend(g, dungeon, ids)) return null;
+  const e: Expedition = {
+    id: g.nextUid++,
+    dungeon,
+    party: [...ids],
+    phase: 'gather',
+    t: 0,
+    floor: 0,
+    left: [],
+    potions: {},
+    gold: 0,
+    mats: 0,
+    kills: 0,
+    dead: [],
+    ko: [],
+    floorsCleared: 0,
+    lines: [],
+    result: null,
+    departedDay: g.day,
+  };
+  g.expeditions.push(e);
+  addLog(g, `前往${DUNGEONS[dungeon].name}的隊伍在公會門口集合。`);
+  return e;
+}
+
+/** 集合完畢、出發的瞬間：買藥水。領主的藥水由金庫出，其他人自掏腰包（錢流回領主） */
+export function provision(g: Game, e: Expedition): void {
   const shop = levelOf(g, 'apothecary');
-  let potionsEach = 0;
-  if (shop > 0) {
-    potionsEach = shop;
-    let earned = 0;
-    for (const m of party) {
-      const cost = POTION_PRICE * shop;
-      if (m.id === LORD_ID) continue;
-      const pay = Math.min(m.gold, cost);
-      m.gold -= pay;
-      earned += pay;
-    }
-    g.gold += earned;
-    g.stats.income += earned;
+  let earned = 0;
+  for (const id of e.party) {
+    e.potions[id] = shop;
+    const m = g.members.find((x) => x.id === id);
+    if (!m || m.id === LORD_ID || shop === 0) continue;
+    const pay = Math.min(m.gold, POTION_PRICE * shop);
+    m.gold -= pay;
+    earned += pay;
   }
-  const d = DUNGEONS[dungeon];
-  const result = simulateExpedition({ dungeon, party, potionsEach, templeLv: levelOf(g, 'temple'), rnd: () => rand(g) });
-  g.expeditions.push({ dungeon, party: [...ids], departed: g.day, returns: g.day + d.days, result });
+  g.gold += earned;
+  g.stats.income += earned;
+  g.ledger.shop += earned;
   g.stats.expeditions++;
-  addLog(g, `隊伍出發前往${d.name}，預計 ${d.days} 天後回來。`);
+  e.departedDay = g.day;
+}
+
+/** 取消還在集合中的隊伍 */
+export function cancelGather(g: Game, id: number): void {
+  g.expeditions = g.expeditions.filter((e) => !(e.id === id && e.phase === 'gather'));
 }
 
 // ── 領主 ──

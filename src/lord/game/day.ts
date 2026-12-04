@@ -1,10 +1,8 @@
-// 結束一天：施工、鎮上生活、稅收與薪水、遠征隊歸來、冒險者來訪。
+// 結束一天：施工、稅收與薪水、冒險者來訪。鎮上生活與遠征都在即時模擬裡（sim.ts）。
 import { RECRUIT_POSTER } from './actions';
 import {
   BUILDING_INFO,
   CLASS_INFO,
-  DUNGEONS,
-  firstClearFame,
   HIRE_CLASSES,
   houseTax,
   YEAR_DAYS,
@@ -14,7 +12,6 @@ import {
   addLog,
   Adventurer,
   awayIds,
-  Expedition,
   Game,
   gainXp,
   levelOf,
@@ -22,7 +19,6 @@ import {
   LORD_ID,
   lordAvailable,
   makeAdventurer,
-  maxHp,
   pick,
   rand,
   randInt,
@@ -46,8 +42,8 @@ export function endDay(g: Game): void {
   let income = 0;
 
   // ── 施工 ──
-  for (const b of g.grid) {
-    if (!b || b.building === 0) continue;
+  for (const b of g.buildings) {
+    if (b.building === 0) continue;
     b.building = Math.max(0, b.building - (act === 'oversee' ? 2 : 1));
     if (b.building === 0) log.push(`🔨 ${BUILDING_INFO[b.id].name}${b.lv > 1 ? `升到 ${b.lv} 級` : '完工'}了。`);
   }
@@ -63,14 +59,14 @@ export function endDay(g: Game): void {
 
   // ── 稅收 ──
   let tax = 0;
-  for (const b of g.grid) if (b && b.id === 'house') tax += houseTax(b.building > 0 ? b.lv - 1 : b.lv);
+  for (const b of g.buildings) if (b.id === 'house') tax += houseTax(b.building > 0 ? b.lv - 1 : b.lv);
   g.gold += tax;
   g.stats.income += tax;
   income = shopIncome + huntIncome + tax;
 
   // ── 維護費與薪水 ──
   let upkeep = 0;
-  for (const b of g.grid) if (b) upkeep += BUILDING_INFO[b.id].upkeep * b.lv;
+  for (const b of g.buildings) upkeep += BUILDING_INFO[b.id].upkeep * b.lv;
   g.gold = Math.max(0, g.gold - upkeep);
   const unpaid: Adventurer[] = [];
   let paid = 0;
@@ -100,10 +96,6 @@ export function endDay(g: Game): void {
   // ── 進入新的一天 ──
   g.day++;
 
-  // ── 遠征隊歸來 ──
-  for (const e of g.expeditions.filter((x) => x.returns <= g.day)) returnHome(g, e, log);
-  g.expeditions = g.expeditions.filter((x) => x.returns > g.day);
-
   // ── 冒險者來訪 ──
   g.visitors = g.visitors.filter((v) => v.until >= g.day);
   const chance = Math.min(0.9, 0.2 + 0.2 * tavern + g.fame / 300);
@@ -125,53 +117,4 @@ export function endDay(g: Game): void {
 function gainLog(m: Adventurer, xp: number, log: string[]): void {
   const ups = gainXp(m, xp);
   if (ups > 0) log.push(`⬆️ ${m.id === LORD_ID ? '領主' : m.name}升到 ${m.lv} 級。`);
-}
-
-function returnHome(g: Game, e: Expedition, log: string[]): void {
-  const r = e.result;
-  const d = DUNGEONS[e.dungeon];
-  const extra: string[] = [];
-  for (const o of r.members) {
-    const m = g.members.find((x) => x.id === o.id);
-    if (!m) continue;
-    if (o.died) {
-      g.members = g.members.filter((x) => x !== m);
-      g.dead.push({ name: m.name, cls: m.cls, lv: m.lv, day: g.day, where: d.name });
-      continue;
-    }
-    m.hp = Math.min(maxHp(m), o.hp);
-    m.gold += o.gold;
-    const ups = gainXp(m, o.xp);
-    if (ups > 0) extra.push(`⬆️ ${m.id === LORD_ID ? '領主' : m.name}升到 ${m.lv} 級。`);
-    if (m.id === LORD_ID && o.downed) {
-      g.lordOutUntil = g.day + LORD_KO_DAYS - 1;
-      extra.push(`領主在地城中倒下，需要休養 ${LORD_KO_DAYS} 天。`);
-    }
-  }
-  g.gold += r.lordGold;
-  g.mats += r.mats;
-  g.stats.kills += r.kills;
-  g.stats.income += r.lordGold;
-  let fame = 0;
-  if (r.cleared) {
-    fame = e.dungeon === g.cleared ? firstClearFame(e.dungeon) : 2 + e.dungeon;
-    if (e.dungeon === g.cleared) {
-      g.cleared++;
-      extra.push(e.dungeon + 1 < DUNGEONS.length ? `🗺️ 新的地城開放了：${DUNGEONS[e.dungeon + 1].name}。` : '');
-    }
-  } else fame = r.floors > 0 ? 1 : 0;
-  g.fame += fame;
-  if (fame > 0) extra.push(`聲望 +${fame}。`);
-
-  const deaths = r.members.filter((o) => o.died).length;
-  const title = r.cleared ? `攻破${d.name}` : r.wiped ? `${d.name}：全隊潰敗` : r.retreated ? `${d.name}：中途撤退` : d.name;
-  g.reports.unshift({ day: g.day, title, lines: [...r.lines, ...extra.filter(Boolean)], good: r.cleared && deaths === 0 });
-  g.reports = g.reports.slice(0, 30);
-  g.unread++;
-  log.push(`⚔️ 遠征隊從${d.name}回來了：${r.cleared ? '攻破！' : r.wiped ? '全隊潰敗。' : `打到第 ${r.floors} 層。`}${deaths > 0 ? `陣亡 ${deaths} 人。` : ''}`);
-
-  if (r.cleared && e.dungeon === DUNGEONS.length - 1 && !g.over) {
-    g.over = { won: true, day: g.day };
-    log.push('🎉 深淵之主倒下了，邊境迎來了和平！');
-  }
 }

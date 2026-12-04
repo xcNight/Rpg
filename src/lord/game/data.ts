@@ -64,21 +64,23 @@ export interface BuildingInfo {
   limit: number;
   /** 需要多少聲望才能建造 */
   fame: number;
+  /** 形狀：'#' 是建築佔的格子，'D' 是門口（必須在建築外、可以走） */
+  shape: string[];
   desc: (lv: number) => string;
 }
 
 export const MAX_BUILDING_LEVEL = 3;
 
 export const BUILDING_INFO: Record<BuildingId, BuildingInfo> = {
-  guild: { name: '冒險者公會', icon: '🏰', gold: 300, mats: 6, days: 3, upkeep: 0, limit: 1, fame: 0, desc: (l) => `成員上限 ${guildCapacity(l)} 人` },
-  tavern: { name: '酒館', icon: '🍺', gold: 120, mats: 0, days: 2, upkeep: 2, limit: 1, fame: 0, desc: (l) => `來訪冒險者變多；留在鎮上的冒險者每天花 ${3 * l} 金幣` },
-  house: { name: '民宅', icon: '🏠', gold: 80, mats: 0, days: 1, upkeep: 0, limit: 12, fame: 0, desc: (l) => `每天稅收 ${houseTax(l)} 金幣` },
-  inn: { name: '旅店', icon: '🛏️', gold: 180, mats: 0, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `鎮上冒險者回血 +${10 * l}%／天；每人每天付 ${3 * l} 金幣` },
-  weapon: { name: '武器店', icon: '⚔️', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買武器，最高 +${gearCap(l)}` },
-  armor: { name: '防具店', icon: '🥋', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買防具，最高 +${gearCap(l)}` },
-  apothecary: { name: '藥鋪', icon: '⚗️', gold: 160, mats: 1, days: 2, upkeep: 2, limit: 1, fame: 20, desc: (l) => `出征時每人自動買 ${l} 瓶藥水（每瓶 ${POTION_PRICE} 金幣）` },
-  training: { name: '訓練場', icon: '🎯', gold: 260, mats: 4, days: 3, upkeep: 4, limit: 1, fame: 30, desc: (l) => `留在鎮上的冒險者每天得到 ${8 * l} 點經驗` },
-  temple: { name: '神殿', icon: '⛪', gold: 380, mats: 8, days: 4, upkeep: 5, limit: 1, fame: 60, desc: (l) => `鎮上回血 +${10 * l}%／天；地城中倒下的人死亡率 −${7 * l}%` },
+  guild: { shape: ['###', '###', '###', '.D.'], name: '冒險者公會', icon: '🏰', gold: 300, mats: 6, days: 3, upkeep: 0, limit: 1, fame: 0, desc: (l) => `成員上限 ${guildCapacity(l)} 人` },
+  tavern: { shape: ['##', '##', 'D.'], name: '酒館', icon: '🍺', gold: 120, mats: 0, days: 2, upkeep: 2, limit: 1, fame: 0, desc: (l) => `來訪冒險者變多；冒險者每次進來喝酒花 ${2 * l} 金幣` },
+  house: { shape: ['#', 'D'], name: '民宅', icon: '🏠', gold: 80, mats: 0, days: 1, upkeep: 0, limit: 12, fame: 0, desc: (l) => `每天稅收 ${houseTax(l)} 金幣` },
+  inn: { shape: ['###', '###', '.D.'], name: '旅店', icon: '🛏️', gold: 180, mats: 0, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `受傷的冒險者入住回血 ${15 + 10 * l}%，每次付 ${3 * l} 金幣` },
+  weapon: { shape: ['##', '##', '.D'], name: '武器店', icon: '⚔️', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買武器，最高 +${gearCap(l)}` },
+  armor: { shape: ['##', '##', 'D.'], name: '防具店', icon: '🥋', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買防具，最高 +${gearCap(l)}` },
+  apothecary: { shape: ['#', '#', 'D'], name: '藥鋪', icon: '⚗️', gold: 160, mats: 1, days: 2, upkeep: 2, limit: 1, fame: 20, desc: (l) => `出征時每人自動買 ${l} 瓶藥水（每瓶 ${POTION_PRICE} 金幣）` },
+  training: { shape: ['###', '##.', 'D..'], name: '訓練場', icon: '🎯', gold: 260, mats: 4, days: 3, upkeep: 4, limit: 1, fame: 30, desc: (l) => `冒險者每次進來訓練得到 ${4 * l} 點經驗` },
+  temple: { shape: ['.#.', '###', '###', '.D.'], name: '神殿', icon: '⛪', gold: 380, mats: 8, days: 4, upkeep: 5, limit: 1, fame: 60, desc: (l) => `鎮上回血 +${10 * l}%／天；地城中倒下的人死亡率 −${7 * l}%` },
 };
 
 export const BUILDING_LIST = Object.keys(BUILDING_INFO) as BuildingId[];
@@ -103,8 +105,8 @@ export interface DungeonInfo {
   /** 建議等級，也決定魔物強度 */
   rank: number;
   floors: number;
-  /** 來回需要的天數 */
-  days: number;
+  /** 單程行軍要幾秒（一天是 24 秒） */
+  travel: number;
   /** 每層的素材 */
   mats: number;
   monsters: string[];
@@ -112,12 +114,12 @@ export interface DungeonInfo {
 }
 
 export const DUNGEONS: DungeonInfo[] = [
-  { name: '哥布林洞窟', rank: 1, floors: 3, days: 2, mats: 1, monsters: ['哥布林', '洞穴蝙蝠', '大老鼠'], boss: '哥布林頭目' },
-  { name: '迷霧森林', rank: 3, floors: 4, days: 3, mats: 1, monsters: ['野狼', '毒蘑菇人', '森林盜匪'], boss: '霧中巨熊' },
-  { name: '廢棄礦坑', rank: 6, floors: 4, days: 3, mats: 2, monsters: ['礦坑蜘蛛', '石像鬼', '狗頭人'], boss: '鐵甲蜈蚣' },
-  { name: '亡者墓穴', rank: 9, floors: 5, days: 4, mats: 2, monsters: ['骷髏兵', '食屍鬼', '怨靈'], boss: '墓穴巫妖' },
-  { name: '飛龍斷崖', rank: 12, floors: 5, days: 5, mats: 3, monsters: ['鷹身女妖', '幼龍', '岩石巨人'], boss: '赤鱗飛龍' },
-  { name: '深淵之門', rank: 15, floors: 6, days: 6, mats: 3, monsters: ['深淵惡魔', '影之騎士', '虛空觸手'], boss: '深淵之主' },
+  { name: '哥布林洞窟', rank: 1, floors: 3, travel: 8, mats: 1, monsters: ['哥布林', '洞穴蝙蝠', '大老鼠'], boss: '哥布林頭目' },
+  { name: '迷霧森林', rank: 3, floors: 4, travel: 12, mats: 1, monsters: ['野狼', '毒蘑菇人', '森林盜匪'], boss: '霧中巨熊' },
+  { name: '廢棄礦坑', rank: 6, floors: 4, travel: 16, mats: 2, monsters: ['礦坑蜘蛛', '石像鬼', '狗頭人'], boss: '鐵甲蜈蚣' },
+  { name: '亡者墓穴', rank: 9, floors: 5, travel: 20, mats: 2, monsters: ['骷髏兵', '食屍鬼', '怨靈'], boss: '墓穴巫妖' },
+  { name: '飛龍斷崖', rank: 12, floors: 5, travel: 26, mats: 3, monsters: ['鷹身女妖', '幼龍', '岩石巨人'], boss: '赤鱗飛龍' },
+  { name: '深淵之門', rank: 15, floors: 6, travel: 32, mats: 3, monsters: ['深淵惡魔', '影之騎士', '虛空觸手'], boss: '深淵之主' },
 ];
 
 export interface MonsterStats {
@@ -171,8 +173,31 @@ export function dateLabel(day: number): string {
 }
 
 // ── 領地 ──
-export const GRID_W = 6;
-export const GRID_H = 5;
+/** 每格道路的價格 */
+export const ROAD_COST = 2;
+
+// ── 城外的練怪區 ──
+export type FieldId = 'meadow' | 'forest' | 'wastes';
+export interface FieldInfo {
+  name: string;
+  icon: string;
+  /** 從城鎮哪一側的小路出去 */
+  exit: 'east' | 'north' | 'west';
+  fame: number;
+  /** 魔物強度：從 min 開始，隨天數成長到 max */
+  min: number;
+  max: number;
+}
+export const FIELDS: Record<FieldId, FieldInfo> = {
+  meadow: { name: '東邊草原', icon: '🌾', exit: 'east', fame: 0, min: 1, max: 4 },
+  forest: { name: '北方森林', icon: '🌲', exit: 'north', fame: 40, min: 4, max: 8 },
+  wastes: { name: '西側荒地', icon: '🪨', exit: 'west', fame: 120, min: 8, max: 13 },
+};
+export const FIELD_LIST = Object.keys(FIELDS) as FieldId[];
+export function fieldRank(f: FieldId, day: number): number {
+  const i = FIELDS[f];
+  return Math.min(i.max, i.min + Math.floor((day - 1) / 15));
+}
 
 export const NAMES = [
   '亞倫', '貝拉', '卡爾', '黛娜', '艾德', '菲歐娜', '葛雷', '海倫', '伊凡', '茱莉',
