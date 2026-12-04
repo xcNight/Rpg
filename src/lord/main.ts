@@ -1,4 +1,4 @@
-// 《邊境領主》的介面：讀狀態、畫 DOM、把點擊轉成 actions。所有遊戲規則都在 game/ 裡。
+// 《邊境領主》的介面：即時遊戲迴圈、地圖點擊、分頁面板。所有遊戲規則都在 game/ 裡。
 import {
   build,
   demolish,
@@ -31,7 +31,7 @@ import {
   xpToNext,
   YEAR_DAYS,
 } from './game/data';
-import { endDay } from './game/day';
+import { salary } from './game/day';
 import { deserialize, SAVE_KEY, serialize } from './game/save';
 import {
   Adventurer,
@@ -49,15 +49,18 @@ import {
   newGame,
   power,
 } from './game/state';
+import { DAY_SECONDS, GATE, Live, makeLive, plotAt, step, STEP, TILE, TOWN } from './game/town';
+import { drawTown, VIEW_H, VIEW_W, ViewState } from './render';
 
-type Tab = 'town' | 'guild' | 'quest' | 'reports' | 'lord';
+type Tab = 'guild' | 'quest' | 'reports' | 'lord' | 'log';
 const TABS: [Tab, string][] = [
-  ['town', '領地'],
   ['guild', '公會'],
   ['quest', '出征'],
   ['reports', '戰報'],
   ['lord', '領主'],
+  ['log', '日誌'],
 ];
+const SPEEDS = [0, 1, 2, 4];
 
 // ── 存檔（?seed=N 時不讀也不寫，方便測試） ──
 const params = new URLSearchParams(location.search);
@@ -68,8 +71,8 @@ function load(): Game {
   if (!persist) return newGame(Number(testSeed) | 0);
   try {
     const text = localStorage.getItem(SAVE_KEY);
-    const g = text ? deserialize(text) : null;
-    if (g) return g;
+    const loaded = text ? deserialize(text) : null;
+    if (loaded) return loaded;
   } catch {
     /* localStorage 不能用時照常遊玩 */
   }
@@ -85,12 +88,17 @@ function save(): void {
 }
 
 let g = load();
-let tab: Tab = 'town';
+let live: Live = makeLive(g);
+let tab: Tab = 'guild';
+let speed = 1;
 let questDungeon = Math.min(g.cleared, DUNGEONS.length - 1);
 let party: number[] = [];
 let openReport = -1;
 /** 需要按兩次確認的按鈕（解雇、拆除、開新局） */
 let confirming = '';
+const view: ViewState = { selected: null, hoverCell: -1 };
+/** 目前打開的對話框：重畫時用來更新內容 */
+let modal: null | { kind: 'plot'; cell: number } | { kind: 'unit'; id: number } | { kind: 'over' } = null;
 
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -98,18 +106,19 @@ const pct = (a: number, b: number) => Math.max(0, Math.min(100, Math.round((a / 
 const who = (m: Adventurer) => (m.id === LORD_ID ? '領主（你）' : esc(m.name));
 
 // ── 共用片段 ──
-function hpBar(m: Adventurer): string {
+function bars(m: Adventurer): string {
   const p = pct(m.hp, maxHp(m));
-  return `<div class="bar ${p < 40 ? 'low' : ''}"><i style="width:${p}%"></i></div>`;
-}
-function xpBar(m: Adventurer): string {
-  return `<div class="bar xp"><i style="width:${pct(m.xp, xpToNext(m.lv))}%"></i></div>`;
+  return `<div class="bar ${p < 40 ? 'low' : ''}"><i style="width:${p}%"></i></div><div class="bar xp"><i style="width:${pct(m.xp, xpToNext(m.lv))}%"></i></div>`;
 }
 function status(m: Adventurer): string {
   const e = g.expeditions.find((x) => x.party.includes(m.id));
   if (e) return `出征中：${DUNGEONS[e.dungeon].name}（第 ${e.returns} 天回來）`;
   if (m.id === LORD_ID && !lordAvailable(g)) return `<span class="warn">昏迷休養中（到第 ${g.lordOutUntil} 天）</span>`;
+  const u = live.units.find((x) => x.id === m.id);
+  if (u?.downed) return '<span class="warn">在城外倒下，正在撤回</span>';
   if (m.hp < maxHp(m) * 0.5) return '<span class="warn">在鎮上養傷</span>';
+  if (u?.goal.type === 'hunt') return '在城外打怪';
+  if (u?.goal.type === 'inside') return `在${BUILDING_INFO[g.grid[u.goal.cell]?.id ?? 'guild'].name}裡`;
   return '在鎮上';
 }
 function advCard(m: Adventurer, extra = ''): string {
@@ -118,24 +127,10 @@ function advCard(m: Adventurer, extra = ''): string {
     <div class="top"><span class="name">${c.icon} ${who(m)}</span><span class="sub">${c.name} ${m.lv} 級</span>
       <span class="right sub">戰力 ${power(m)}</span></div>
     <div class="sub">血量 ${Math.round(m.hp)}/${maxHp(m)}・攻 ${atk(m)}・防 ${def(m)}・武器 +${m.weapon}・防具 +${m.armor}${m.id === LORD_ID ? '' : `・錢 ${Math.floor(m.gold)}`}</div>
-    ${hpBar(m)}${xpBar(m)}
-    ${extra}`;
+    ${bars(m)}${extra}`;
 }
 
-// ── 各分頁 ──
-function viewTown(): string {
-  const tiles = g.grid
-    .map((b, i) => {
-      if (!b) return `<button class="tile empty" data-act="plot" data-cell="${i}" aria-label="空地">＋</button>`;
-      const info = BUILDING_INFO[b.id];
-      return `<button class="tile ${b.building > 0 ? 'wip' : ''}" data-act="plot" data-cell="${i}">
-        <span class="ic">${info.icon}</span><span class="nm">${info.name}</span>
-        <span class="lv">${b.building > 0 ? `🔨${b.building} 天` : `${b.lv} 級`}</span></button>`;
-    })
-    .join('');
-  return `<p class="note">點空地蓋建築，點建築看說明或升級。</p><div class="grid">${tiles}</div>`;
-}
-
+// ── 分頁 ──
 function viewGuild(): string {
   const away = awayIds(g);
   const members = g.members
@@ -145,28 +140,42 @@ function viewGuild(): string {
         m.id === LORD_ID || away.has(m.id)
           ? ''
           : `<button class="danger" data-act="dismiss" data-id="${m.id}" ${whyNotDismiss(g, m.id) ? 'disabled' : ''}>${confirming === key ? '確定解雇？' : '解雇'}</button>`;
-      const pay = m.id === LORD_ID ? '' : `<span class="sub">薪水 ${m.lv + 1}／天・${g.day - m.joined} 天資歷</span>`;
-      return `<div class="card">${advCard(m, `<div class="row"><span class="sub">${status(m)}</span>${pay}<span class="right"></span>${btn}</div>`)}</div>`;
+      const pay = m.id === LORD_ID ? '' : `<span class="sub">薪水 ${salary(m)}／天</span>`;
+      return `<div class="card ${view.selected === m.id ? 'sel' : ''}">${advCard(m, `<div class="row"><span class="sub">${status(m)}</span>${pay}<span class="right"></span>${btn}</div>`)}</div>`;
     })
     .join('');
-  const visitors =
-    g.visitors.length === 0
-      ? '<p class="note">目前沒有冒險者來訪。蓋酒館、提高聲望，或讓領主張貼招募。</p>'
-      : g.visitors
-          .map((v) => {
-            const why = whyNotRecruit(g, v.id);
-            return `<div class="card">${advCard(v, `<div class="row"><span class="sub">${CLASS_INFO[v.cls].desc}</span></div>
-              <div class="row"><span class="sub">待到第 ${v.until} 天</span><span class="right"></span>
-              ${why ? `<span class="sub warn">${why}</span>` : ''}
-              <button data-act="recruit" data-id="${v.id}" ${why ? 'disabled' : ''}>招募（${v.fee} 金幣）</button></div>`)}</div>`;
-          })
-          .join('');
-  return `<h2>成員 ${hiredCount(g)}/${capacity(g)}</h2><div class="cards two">${members}</div>
-    <h2>來訪的冒險者</h2><div class="cards two">${visitors}</div>`;
+  return `<h2>成員 ${hiredCount(g)}/${capacity(g)}</h2><div class="cards">${members}</div>
+    <h2>來訪的冒險者</h2><div class="cards">${visitorCards() || '<p class="note">目前沒有冒險者來訪。蓋酒館、提高聲望，或讓領主張貼招募。地圖上頭頂「？」的就是來訪者。</p>'}</div>`;
+}
+
+function visitorCards(only?: number): string {
+  return g.visitors
+    .filter((v) => only === undefined || v.id === only)
+    .map((v) => {
+      const why = whyNotRecruit(g, v.id);
+      return `<div class="card">${advCard(v, `<div class="row"><span class="sub">${CLASS_INFO[v.cls].desc}</span></div>
+        <div class="row"><span class="sub">待到第 ${v.until} 天</span><span class="right"></span>
+        ${why ? `<span class="sub warn">${why}</span>` : ''}
+        <button data-act="recruit" data-id="${v.id}" ${why ? 'disabled' : ''}>招募（${v.fee} 金幣）</button></div>`)}</div>`;
+    })
+    .join('');
 }
 
 function viewQuest(): string {
   const away = awayIds(g);
+  const trips = g.expeditions
+    .map((e) => {
+      const total = e.returns - e.departed;
+      const done = Math.min(1, (g.day - e.departed + g.time / DAY_SECONDS) / total);
+      // 戰報隨時間逐行揭曉（最後的結算等回來才看得到）
+      const body = e.result.lines.slice(0, -1);
+      const shown = body.slice(0, Math.max(1, Math.floor(done * body.length)));
+      return `<div class="card"><div class="top"><span class="name">⚔️ ${DUNGEONS[e.dungeon].name}</span><span class="right sub">第 ${e.returns} 天回來</span></div>
+        <div class="sub">${e.party.map((id) => who(g.members.find((m) => m.id === id)!)).join('、')}</div>
+        <div class="prog"><i style="width:${Math.round(done * 100)}%"></i></div>
+        <div class="sub">${shown.slice(-3).map((l) => esc(l.replace(/^── /, ''))).join('<br>')}</div></div>`;
+    })
+    .join('');
   const dungeons = DUNGEONS.map((d, i) => {
     if (i > g.cleared) return `<div class="card dim"><div class="top"><span class="name">🔒 ？？？</span><span class="sub">攻破前一個地城後開放</span></div></div>`;
     const done = i < g.cleared;
@@ -182,7 +191,7 @@ function viewQuest(): string {
     .map((m) => {
       const on = party.includes(m.id);
       const ko = m.id === LORD_ID && !lordAvailable(g);
-      return `<button class="card ${on ? 'sel' : ''}" data-act="member" data-id="${m.id}" ${ko ? 'disabled' : ''}>${advCard(m)}</button>`;
+      return `<button class="card ${on ? 'sel' : ''}" data-act="member" data-id="${m.id}" ${ko ? 'disabled' : ''}>${advCard(m, `<div class="sub">${status(m)}</div>`)}</button>`;
     })
     .join('');
   const why = whyNotSend(g, questDungeon, party);
@@ -194,14 +203,11 @@ function viewQuest(): string {
   if (sel.length && avg < d.rank) hints.push(`<span class="warn">平均 ${avg.toFixed(1)} 級，低於建議的 ${d.rank} 級，很可能有人回不來。</span>`);
   if (hurt.length) hints.push(`<span class="warn">${hurt.map(who).join('、')}還帶著傷。</span>`);
   if (sel.length && !sel.some((m) => m.cls === 'priest')) hints.push('沒有牧師：倒下的人比較容易死。');
-  const trips = g.expeditions
-    .map((e) => `<div class="card"><b>${DUNGEONS[e.dungeon].name}</b>：${e.party.map((id) => who(g.members.find((m) => m.id === id)!)).join('、')}<div class="sub">第 ${e.returns} 天回來</div></div>`)
-    .join('');
   return `
     ${trips ? `<h2>出征中的隊伍</h2><div class="cards">${trips}</div>` : ''}
     <h2>地城</h2><div class="cards">${dungeons}</div>
     <h2>隊員（最多 ${MAX_PARTY} 人，已選 ${party.length}）</h2>
-    <div class="cards two">${pool || '<p class="note">所有人都出征了。</p>'}</div>
+    <div class="cards">${pool || '<p class="note">所有人都出征了。</p>'}</div>
     <p class="note">${hints.join('<br>')}</p>
     <button class="primary" style="width:100%" data-act="send" ${why ? 'disabled' : ''}>${why ?? `出發前往${d.name}（${d.days} 天）`}</button>`;
 }
@@ -238,20 +244,26 @@ function viewLord(): string {
       return `<button data-act="lordGear" data-k="${k}" ${why ? 'disabled' : ''}>打造 +${l[k] + 1} ${k === 'weapon' ? '武器' : '防具'}（${gearPrice(l[k] + 1)} 金幣）${why ? `<br><small>${why}</small>` : ''}</button>`;
     })
     .join('');
+  const key = 'newGame';
   return `
     <div class="card">${advCard(l, `<div class="row sub">${status(l)}・${CLASS_INFO.lord.desc}</div>`)}</div>
-    <h2>今天領主要做什麼？</h2>
-    <p class="note">${can ? '每天結束時生效。出征中或昏迷時不能行動。' : '領主今天無法行動。'}</p>
-    <div class="cards two">${acts}</div>
+    <h2>領主要做什麼？</h2>
+    <p class="note">${can ? '效果持續到你改變為止，地圖上戴王冠的就是你。「練劍」時你也會出城打怪。' : '領主現在無法行動。'}</p>
+    <div class="cards">${acts}</div>
     <h2>領主的裝備</h2>
     <p class="note">由金庫出錢，需要武器店與防具店；商店等級越高能打造越好的。</p>
-    <div class="chips">${gear}</div>`;
+    <div class="chips">${gear}</div>
+    <h2>其他</h2>
+    <button class="danger" data-act="newGame">${confirming === key ? '確定放棄這一局、重新開始？' : '重新開始一局'}</button>`;
+}
+
+function viewLog(): string {
+  return `<h2>日誌</h2><div class="log">${[...g.log].reverse().map((l) => `<div>${esc(l)}</div>`).join('')}</div>`;
 }
 
 // ── 對話框 ──
-function openPlot(cell: number): void {
+function plotHtml(cell: number): string {
   const b = g.grid[cell];
-  let html: string;
   if (!b) {
     const opts = BUILDING_LIST.filter((id) => id !== 'guild')
       .map((id) => {
@@ -264,38 +276,36 @@ function openPlot(cell: number): void {
           <button data-act="build" data-cell="${cell}" data-id="${id}" ${why ? 'disabled' : ''}>建造</button></div>`;
       })
       .join('');
-    html = `<h3>蓋什麼？</h3><div class="cards">${opts}</div>`;
-  } else {
-    const info = BUILDING_INFO[b.id];
-    const why = whyNotUpgrade(g, cell);
-    const next = b.lv < MAX_BUILDING_LEVEL ? buildCost(b.id, b.lv + 1) : null;
-    const key = `demolish:${cell}`;
-    html = `<h3>${info.icon} ${info.name}（${b.lv} 級）</h3>
-      <p>${b.building > 0 ? `🔨 施工中，還要 ${b.building} 天。` : ''}${info.desc(b.building > 0 && b.lv > 1 ? b.lv - 1 : b.lv)}</p>
-      <p class="sub note">維護費 ${info.upkeep * b.lv}／天</p>
-      ${next ? `<p>升到 ${b.lv + 1} 級：${info.desc(b.lv + 1)}<br><span class="note">${next.gold} 金幣${next.mats ? `・${next.mats} 素材` : ''}・${next.days} 天</span>${why ? `<br><span class="warn">${why}</span>` : ''}</p>` : '<p class="note">已經是最高等級。</p>'}
-      <div class="actions">
-        ${next ? `<button class="primary" data-act="upgrade" data-cell="${cell}" ${why ? 'disabled' : ''}>升級</button>` : ''}
-        ${whyNotDemolish(g, cell) ? '' : `<button class="danger" data-act="demolish" data-cell="${cell}">${confirming === key ? '確定拆除？（不退費）' : '拆除'}</button>`}
-      </div>`;
+    return `<h3>在這裡蓋什麼？</h3><div class="cards">${opts}</div>`;
   }
-  showModal(html + `<div class="actions"><button data-act="close">關閉</button></div>`);
+  const info = BUILDING_INFO[b.id];
+  const why = whyNotUpgrade(g, cell);
+  const next = b.lv < MAX_BUILDING_LEVEL ? buildCost(b.id, b.lv + 1) : null;
+  const key = `demolish:${cell}`;
+  return `<h3>${info.icon} ${info.name}（${b.lv} 級）</h3>
+    <p>${b.building > 0 ? `🔨 施工中，還要 ${b.building} 天。` : ''}${info.desc(b.building > 0 && b.lv > 1 ? b.lv - 1 : b.lv)}</p>
+    <p class="note">維護費 ${info.upkeep * b.lv}／天</p>
+    ${next ? `<p>升到 ${b.lv + 1} 級：${info.desc(b.lv + 1)}<br><span class="note">${next.gold} 金幣${next.mats ? `・${next.mats} 素材` : ''}・${next.days} 天</span>${why ? `<br><span class="warn">${why}</span>` : ''}</p>` : '<p class="note">已經是最高等級。</p>'}
+    <div class="actions">
+      ${next ? `<button class="primary" data-act="upgrade" data-cell="${cell}" ${why ? 'disabled' : ''}>升級</button>` : ''}
+      ${whyNotDemolish(g, cell) ? '' : `<button class="danger" data-act="demolish" data-cell="${cell}">${confirming === key ? '確定拆除？（不退費）' : '拆除'}</button>`}
+    </div>`;
 }
 
-function showModal(html: string): void {
-  $('sheet').innerHTML = html;
-  $('modal').hidden = false;
+function unitHtml(id: number): string {
+  const v = g.visitors.find((x) => x.id === id);
+  if (v) return `<h3>想加入公會的冒險者</h3><div class="cards">${visitorCards(id)}</div>`;
+  const m = g.members.find((x) => x.id === id);
+  if (!m) return '<p class="note">這個人已經不在鎮上了。</p>';
+  return `<h3>${CLASS_INFO[m.cls].icon} ${who(m)}</h3><div class="card">${advCard(m, `<div class="row sub">${status(m)}</div>`)}</div>
+    <p class="note">${CLASS_INFO[m.cls].desc}</p>
+    <div class="actions"><button data-act="toQuest" data-id="${m.id}">編入出征隊伍</button></div>`;
 }
-function closeModal(): void {
-  $('modal').hidden = true;
-  modalPlot = -1;
-}
-let modalPlot = -1;
 
-function showOver(): void {
-  if (!g.over) return;
+function overHtml(): string {
+  if (!g.over) return '';
   const l = lord(g);
-  const html = `<h3>${g.over.won ? '🎉 邊境迎來和平' : '⌛ 一年過去了'}</h3>
+  return `<h3>${g.over.won ? '🎉 邊境迎來和平' : '⌛ 一年過去了'}</h3>
     <p>${g.over.won ? `你在第 ${g.over.day} 天打倒了深淵之主。` : `你攻破了 ${g.cleared}／${DUNGEONS.length} 個地城。深淵之門依舊敞開……`}</p>
     <div class="card sub">
       領主 ${l.lv} 級・聲望 ${g.fame}・金幣 ${g.gold}<br>
@@ -303,49 +313,163 @@ function showOver(): void {
       公會成員 ${hiredCount(g)} 人・陣亡 ${g.dead.length} 人
     </div>
     <div class="actions"><button data-act="close">留下來看看</button><button class="primary" data-act="newGameNow">開始新的一局</button></div>`;
-  showModal(html);
 }
 
-// ── 畫面 ──
-function render(): void {
-  const remain = Math.max(0, YEAR_DAYS - g.day + 1);
-  $('hud').innerHTML = `<span>📅 <b>${dateLabel(Math.min(g.day, YEAR_DAYS))}</b>${g.over ? '' : `（剩 ${remain} 天）`}</span>
-    <span class="gold">💰 <b>${g.gold}</b></span><span>🪨 素材 <b>${g.mats}</b></span><span>⭐ 聲望 <b>${g.fame}</b></span>`;
-  $('tabs').innerHTML = TABS.map(
-    ([t, name]) =>
-      `<button class="${t === tab ? 'on' : ''}" data-act="tab" data-t="${t}">${name}${t === 'reports' && g.unread > 0 ? `<span class="badge">${g.unread}</span>` : ''}</button>`,
-  ).join('');
-  $('log').innerHTML = g.log.length ? g.log.map((l) => `<div>${esc(l)}</div>`).join('') : '<div class="note">今天很平靜。</div>';
-  $('view').innerHTML = { town: viewTown, guild: viewGuild, quest: viewQuest, reports: viewReports, lord: viewLord }[tab]();
-
-  const waiting = g.expeditions.length > 0 ? Math.min(...g.expeditions.map((e) => e.returns)) - g.day : 0;
-  const key = 'newGame';
-  $('footer').innerHTML = g.over
-    ? `<button data-act="showOver">看結算</button><button class="primary" data-act="newGameNow">開始新的一局</button>`
-    : `<button class="danger" data-act="newGame" style="flex:0 0 auto">${confirming === key ? '確定重來？' : '重來'}</button>
-       ${waiting > 1 ? `<button data-act="wait">等隊伍回來（${waiting} 天）</button>` : ''}
-       <button class="primary" data-act="endDay">結束今天</button>`;
-  if (modalPlot >= 0) openPlot(modalPlot);
-}
-
-function nextDay(n: number): void {
-  for (let i = 0; i < n && !g.over; i++) {
-    const before = g.reports.length;
-    endDay(g);
-    // 隊伍回來就停下來，讓玩家處理
-    if (g.reports.length !== before && i < n - 1) break;
+function renderModal(): void {
+  if (!modal) {
+    $('modal').hidden = true;
+    return;
   }
-  save();
-  if (g.over) showOver();
+  const html = modal.kind === 'plot' ? plotHtml(modal.cell) : modal.kind === 'unit' ? unitHtml(modal.id) : overHtml();
+  setHtml($('sheet'), html + (modal.kind === 'over' ? '' : `<div class="actions"><button data-act="close">關閉</button></div>`));
+  $('modal').hidden = false;
+}
+function closeModal(): void {
+  modal = null;
+  view.selected = null;
+  renderModal();
 }
 
-// ── 輸入 ──
+// ── 畫面更新 ──
+/** 只在內容變了才換 DOM，避免按鈕在點擊途中被換掉 */
+const lastHtml = new WeakMap<HTMLElement, string>();
+let pointerDown = false;
+function setHtml(el: HTMLElement, html: string): void {
+  if (lastHtml.get(el) === html) return;
+  lastHtml.set(el, html);
+  el.innerHTML = html;
+}
+
+function renderPanels(force = false): void {
+  if (pointerDown && !force) return;
+  const remain = Math.max(0, YEAR_DAYS - g.day + 1);
+  const hour = Math.floor(6 + (g.time / DAY_SECONDS) * 18);
+  setHtml(
+    $('hud'),
+    `<span>📅 <b>${dateLabel(Math.min(g.day, YEAR_DAYS))}</b> ${g.over ? '' : `${hour}:00（剩 ${remain} 天）`}</span>
+    <span class="gold">💰 <b>${g.gold}</b></span><span>🪨 素材 <b>${g.mats}</b></span><span>⭐ 聲望 <b>${g.fame}</b></span>`,
+  );
+  setHtml(
+    $('speed'),
+    SPEEDS.map((s) => `<button class="${s === speed ? 'on' : ''}" data-act="speed" data-s="${s}" aria-label="${s === 0 ? '暫停' : `${s} 倍速`}">${s === 0 ? '⏸' : `${s}×`}</button>`).join(''),
+  );
+  setHtml(
+    $('tabs'),
+    TABS.map(
+      ([t, name]) =>
+        `<button class="${t === tab ? 'on' : ''}" data-act="tab" data-t="${t}">${name}${t === 'reports' && g.unread > 0 ? `<span class="badge">${g.unread}</span>` : ''}</button>`,
+    ).join(''),
+  );
+  setHtml(
+    $('ticker'),
+    g.log
+      .slice(-3)
+      .reverse()
+      .map((l) => `<div>${esc(l)}</div>`)
+      .join(''),
+  );
+  setHtml($('view'), { guild: viewGuild, quest: viewQuest, reports: viewReports, lord: viewLord, log: viewLog }[tab]());
+  renderModal();
+}
+
+// ── 遊戲迴圈 ──
+const canvas = $('map') as HTMLCanvasElement;
+const ctx = canvas.getContext('2d')!;
+const SCALE = 3;
+canvas.width = VIEW_W * SCALE;
+canvas.height = VIEW_H * SCALE;
+
+let last = performance.now();
+let acc = 0;
+let panelT = 0;
+let saveT = 0;
+
+function frame(now: number): void {
+  const dt = Math.min(0.25, (now - last) / 1000);
+  last = now;
+  const running = speed > 0 && !modal && !g.over;
+  $('paused').hidden = running || !!g.over || !!modal;
+  if (running) {
+    acc += dt * speed;
+    let newDay = false;
+    while (acc >= STEP) {
+      acc -= STEP;
+      if (step(g, live, STEP)) newDay = true;
+      if (g.over) break;
+    }
+    if (newDay) {
+      save();
+      if (g.over) {
+        modal = { kind: 'over' };
+        renderPanels(true);
+      }
+    }
+  }
+  saveT += dt;
+  if (saveT > 3) {
+    saveT = 0;
+    save();
+  }
+  panelT += dt;
+  if (panelT > 0.4) {
+    panelT = 0;
+    renderPanels();
+  }
+  ($('clock').firstElementChild as HTMLElement).style.width = `${pct(g.time, DAY_SECONDS)}%`;
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  drawTown(ctx, g, live, view);
+  requestAnimationFrame(frame);
+}
+
+// ── 地圖點擊 ──
+function mapPoint(ev: MouseEvent): { x: number; y: number } {
+  const r = canvas.getBoundingClientRect();
+  return { x: ((ev.clientX - r.left) / r.width) * VIEW_W, y: ((ev.clientY - r.top) / r.height) * VIEW_H };
+}
+
+canvas.addEventListener('click', (ev) => {
+  const p = mapPoint(ev);
+  // 先找人（點在身體附近）
+  let best: { id: number; d: number } | null = null;
+  for (const u of live.units) {
+    if (u.goal.type === 'inside' || u.goal.type === 'leave') continue;
+    const d = Math.hypot(u.x - p.x, u.y - 8 - p.y);
+    if (d < 11 && (!best || d < best.d)) best = { id: u.id, d };
+  }
+  if (best) {
+    view.selected = best.id;
+    modal = { kind: 'unit', id: best.id };
+    renderPanels(true);
+    return;
+  }
+  const tx = Math.floor(p.x / TILE);
+  const ty = Math.floor(p.y / TILE);
+  const cell = plotAt(tx, ty);
+  if (cell >= 0) {
+    modal = { kind: 'plot', cell };
+    renderPanels(true);
+    return;
+  }
+  if (Math.abs(tx - GATE.x) <= 1 && ty > TOWN.y1) {
+    tab = 'quest';
+    renderPanels(true);
+  }
+});
+canvas.addEventListener('mousemove', (ev) => {
+  const p = mapPoint(ev);
+  view.hoverCell = plotAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE));
+});
+canvas.addEventListener('mouseleave', () => (view.hoverCell = -1));
+document.addEventListener('pointerdown', () => (pointerDown = true));
+document.addEventListener('pointerup', () => setTimeout(() => (pointerDown = false), 0));
+
+// ── 按鈕 ──
 document.addEventListener('click', (ev) => {
-  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (ev.target === $('modal')) {
     closeModal();
     return;
   }
+  const el = (ev.target as HTMLElement).closest<HTMLElement>('[data-act]');
   if (!el || (el as HTMLButtonElement).disabled) return;
   const act = el.dataset.act!;
   const num = (k: string) => Number(el.dataset[k]);
@@ -357,13 +481,11 @@ document.addEventListener('click', (ev) => {
       if (tab === 'reports') {
         g.unread = 0;
         openReport = g.reports.length > 0 ? 0 : -1;
-        save();
       }
       if (tab === 'quest') questDungeon = Math.min(questDungeon, g.cleared, DUNGEONS.length - 1);
-      window.scrollTo(0, 0);
       break;
-    case 'plot':
-      modalPlot = num('cell');
+    case 'speed':
+      speed = num('s');
       break;
     case 'build':
       build(g, num('cell'), el.dataset.id as BuildingId);
@@ -383,10 +505,16 @@ document.addEventListener('click', (ev) => {
       break;
     case 'recruit':
       recruit(g, num('id'));
+      if (modal?.kind === 'unit') closeModal();
       break;
     case 'dismiss':
       if (wasConfirming === `dismiss:${num('id')}`) dismiss(g, num('id'));
       else confirming = `dismiss:${num('id')}`;
+      break;
+    case 'toQuest':
+      if (!party.includes(num('id')) && party.length < MAX_PARTY) party.push(num('id'));
+      tab = 'quest';
+      closeModal();
       break;
     case 'dungeon':
       questDungeon = num('i');
@@ -410,12 +538,6 @@ document.addEventListener('click', (ev) => {
     case 'lordGear':
       lordGear(g, el.dataset.k as 'weapon' | 'armor');
       break;
-    case 'endDay':
-      nextDay(1);
-      break;
-    case 'wait':
-      nextDay(Math.min(...g.expeditions.map((e) => e.returns)) - g.day);
-      break;
     case 'newGame':
       if (wasConfirming === 'newGame') startNew();
       else confirming = 'newGame';
@@ -423,27 +545,35 @@ document.addEventListener('click', (ev) => {
     case 'newGameNow':
       startNew();
       break;
-    case 'showOver':
-      showOver();
-      return render();
   }
   save();
-  render();
+  renderPanels(true);
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeModal();
+  if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) {
+    e.preventDefault();
+    speed = speed === 0 ? 1 : 0;
+    renderPanels(true);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) save();
 });
 
 function startNew(): void {
   g = newGame((Date.now() ^ (Math.random() * 1e9)) | 0);
-  tab = 'town';
+  live = makeLive(g);
+  tab = 'guild';
   party = [];
   questDungeon = 0;
   openReport = -1;
+  speed = 1;
   closeModal();
   save();
 }
 
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeModal();
-});
-
-render();
-if (g.over) showOver();
+if (g.over) modal = { kind: 'over' };
+renderPanels(true);
+requestAnimationFrame(frame);

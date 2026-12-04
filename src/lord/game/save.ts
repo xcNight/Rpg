@@ -49,6 +49,10 @@ export function deserialize(text: string): Game | null {
     return null;
   }
   if (!isObj(g) || g.v !== 1) return null;
+  // 即時版之前的存檔沒有這兩個欄位
+  if (g.time === undefined) g.time = 0;
+  if (g.ledger === undefined) g.ledger = { shop: 0, hunt: 0 };
+  if (!isNum(g.time) || g.time < 0 || !isObj(g.ledger) || !isNum(g.ledger.shop) || !isNum(g.ledger.hunt)) return null;
   for (const k of ['seed', 'rng', 'day', 'nextId', 'cleared', 'lordOutUntil', 'unread']) if (!isInt(g[k])) return null;
   for (const k of ['gold', 'mats', 'fame']) if (!isNum(g[k]) || (g[k] as number) < 0) return null;
   if ((g.day as number) < 1 || (g.cleared as number) < 0 || (g.cleared as number) > DUNGEONS.length) return null;

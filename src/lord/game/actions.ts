@@ -11,6 +11,7 @@ import {
   POTION_PRICE,
 } from './data';
 import {
+  addLog,
   awayIds,
   buildings,
   capacity,
@@ -45,7 +46,7 @@ export function build(g: Game, cell: number, id: BuildingId): void {
   g.gold -= c.gold;
   g.mats -= c.mats;
   g.grid[cell] = { id, lv: 1, building: c.days };
-  g.log.push(`開始建造${BUILDING_INFO[id].name}（${c.days} 天後完工）。`);
+  addLog(g, `開始建造${BUILDING_INFO[id].name}（${c.days} 天後完工）。`);
 }
 
 export function whyNotUpgrade(g: Game, cell: number): string | null {
@@ -68,7 +69,7 @@ export function upgrade(g: Game, cell: number): void {
   g.mats -= c.mats;
   b.lv++;
   b.building = c.days;
-  g.log.push(`開始把${BUILDING_INFO[b.id].name}升到 ${b.lv} 級（${c.days} 天，期間照常營業）。`);
+  addLog(g, `開始把${BUILDING_INFO[b.id].name}升到 ${b.lv} 級（${c.days} 天，期間照常營業）。`);
 }
 
 export function whyNotDemolish(g: Game, cell: number): string | null {
@@ -81,7 +82,7 @@ export function whyNotDemolish(g: Game, cell: number): string | null {
 /** 拆除不退費 */
 export function demolish(g: Game, cell: number): void {
   if (whyNotDemolish(g, cell)) return;
-  g.log.push(`拆除了${BUILDING_INFO[g.grid[cell]!.id].name}。`);
+  addLog(g, `拆除了${BUILDING_INFO[g.grid[cell]!.id].name}。`);
   g.grid[cell] = null;
 }
 
@@ -103,7 +104,7 @@ export function recruit(g: Game, visitorId: number): void {
   g.gold -= v.fee;
   const { until: _u, fee: _f, ...a } = v;
   g.members.push({ ...a, joined: g.day });
-  g.log.push(`${v.name}加入了公會。`);
+  addLog(g, `${v.name}加入了公會。`);
 }
 
 export function whyNotDismiss(g: Game, id: number): string | null {
@@ -117,7 +118,7 @@ export function dismiss(g: Game, id: number): void {
   if (whyNotDismiss(g, id)) return;
   const m = g.members.find((x) => x.id === id)!;
   g.members = g.members.filter((x) => x.id !== id);
-  g.log.push(`${m.name}離開了公會。`);
+  addLog(g, `${m.name}離開了公會。`);
 }
 
 // ── 出征 ──
@@ -161,7 +162,7 @@ export function send(g: Game, dungeon: number, ids: number[]): void {
   const result = simulateExpedition({ dungeon, party, potionsEach, templeLv: levelOf(g, 'temple'), rnd: () => rand(g) });
   g.expeditions.push({ dungeon, party: [...ids], departed: g.day, returns: g.day + d.days, result });
   g.stats.expeditions++;
-  g.log.push(`隊伍出發前往${d.name}，預計 ${d.days} 天後回來。`);
+  addLog(g, `隊伍出發前往${d.name}，預計 ${d.days} 天後回來。`);
 }
 
 // ── 領主 ──
@@ -194,5 +195,5 @@ export function lordGear(g: Game, kind: 'weapon' | 'armor'): void {
   const l = lord(g);
   g.gold -= gearPrice(l[kind] + 1);
   l[kind]++;
-  g.log.push(`領主換上了 +${l[kind]} 的${kind === 'weapon' ? '武器' : '防具'}。`);
+  addLog(g, `領主換上了 +${l[kind]} 的${kind === 'weapon' ? '武器' : '防具'}。`);
 }

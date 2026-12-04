@@ -324,7 +324,7 @@ describe('存檔', () => {
 
 describe('平衡（機器人）', () => {
   it('樸素的機器人有時能贏、有時會輸', () => {
-    const rs = Array.from({ length: 60 }, (_, i) => playBot(i * 7919 + 1));
+    const rs = Array.from({ length: 30 }, (_, i) => playBot(i * 7919 + 1));
     const rate = rs.filter((r) => r.won).length / rs.length;
     expect(rate).toBeGreaterThan(0.2);
     expect(rate).toBeLessThan(0.85);

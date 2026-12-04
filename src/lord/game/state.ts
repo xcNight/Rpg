@@ -65,6 +65,10 @@ export interface Game {
   seed: number;
   rng: number;
   day: number;
+  /** 今天已經過了幾秒（即時模式，一天 DAY_SECONDS 秒） */
+  time: number;
+  /** 今天到目前為止的收入，結束一天時結算進日誌 */
+  ledger: { shop: number; hunt: number };
   gold: number;
   mats: number;
   fame: number;
@@ -79,7 +83,7 @@ export interface Game {
   lordAction: LordAction;
   /** 領主昏迷到第幾天（含），期間不能行動也不能出征 */
   lordOutUntil: number;
-  /** 今天發生的事 */
+  /** 最近發生的事（舊的在前，最多保留 LOG_MAX 則） */
   log: string[];
   reports: Report[];
   /** 戰報收件匣：回來的隊伍，尚未被玩家看過 */
@@ -90,6 +94,12 @@ export interface Game {
 }
 
 export const LORD_ID = 0;
+export const LOG_MAX = 60;
+
+export function addLog(g: Game, line: string): void {
+  g.log.push(line);
+  if (g.log.length > LOG_MAX) g.log.splice(0, g.log.length - LOG_MAX);
+}
 
 // ── 亂數：mulberry32，狀態存在 game.rng ──
 export function rand(g: Game): number {
@@ -158,6 +168,8 @@ export function newGame(seed: number): Game {
     seed,
     rng: seed,
     day: 1,
+    time: 0,
+    ledger: { shop: 0, hunt: 0 },
     gold: 400,
     mats: 0,
     fame: 0,
@@ -184,7 +196,7 @@ export function newGame(seed: number): Game {
   // 開局兩位：一位戰士與一位隨機職業
   g.members.push(makeAdventurer(g, 'warrior', 1));
   g.members.push(makeAdventurer(g, pick(g, HIRE_CLASSES.filter((c) => c !== 'warrior')), 1));
-  g.log.push('你接下了這塊邊境領地。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。');
+  addLog(g, '你接下了這塊邊境領地。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。');
   return g;
 }
 
