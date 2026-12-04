@@ -1,0 +1,1311 @@
+// 即時模擬：城鎮、城外練怪區、地城戰場三種場景同時運作，以固定時間步長推進（Step）。
+// 一天 DaySeconds 秒，時間到就呼叫 Day.EndDay。
+// 位置、魔物、飄字等「畫面上的東西」放在 Live 裡，不存檔；會影響結果的（金錢、經驗、血量、遠征進度）直接寫進 Game。
+// 座標單位和網頁版一樣：一格 World.TileSize（16）。由網頁版 sim.ts 移植。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BorderLord.Core
+{
+    public sealed class Goal
+    {
+        public const string Idle = "idle", Wander = "wander", Visit = "visit", Inside = "inside", ToField = "toField", ToTown = "toTown",
+            HuntT = "hunt", GatherT = "gather", DepartT = "depart", Leave = "leave", FightT = "fight";
+        public string Type = Idle;
+        public int Uid;
+        public double T;
+        public Tile Door;
+        public string Field;
+        public int Mon;
+        public int Exp;
+
+        public static Goal Of(string type) => new Goal { Type = type };
+    }
+
+    public sealed class Unit
+    {
+        public int Id;
+        public string Cls;
+        public bool Visitor;
+        /// <summary>town、field:meadow、dungeon:12……</summary>
+        public string Scene;
+        public double X, Y;
+        public List<Tile> Path = new List<Tile>();
+        public Goal Goal = Goal.Of(Goal.Idle);
+        /// <summary>發呆的剩餘秒數</summary>
+        public double Wait;
+        public double Cd;
+        /// <summary>倒下：城外會慢慢走回鎮上；地城裡躺著直到這層結束</summary>
+        public bool Downed;
+        /// <summary>最近一次攻擊的時間，用來畫揮擊動作</summary>
+        public double Swing = -9;
+        public int Face = 1;
+        /// <summary>這趟在城外打倒幾隻，打夠了就回鎮上花錢</summary>
+        public int Kills;
+    }
+
+    public sealed class Monster
+    {
+        public int Id;
+        public string Scene;
+        public string Name;
+        public int Rank;
+        public bool Boss;
+        public double X, Y;
+        public double Hp, MaxHp, Atk, Def;
+        public int Xp, Gold;
+        public double Cd;
+        public double Tx, Ty;
+        public List<int> HitBy = new List<int>();
+        public double Swing = -9;
+    }
+
+    public sealed class Fx
+    {
+        public string Scene;
+        public double X, Y;
+        public string Text;
+        /// <summary>#rrggbb</summary>
+        public string Color;
+        public double T;
+    }
+
+    public sealed class Banner
+    {
+        public string Text;
+        public double T;
+    }
+
+    public sealed class Live
+    {
+        public List<Unit> Units = new List<Unit>();
+        public List<Monster> Monsters = new List<Monster>();
+        public List<Fx> Fx = new List<Fx>();
+        public int NextMon = 1;
+        public Dictionary<string, double> SpawnT = new Dictionary<string, double> { [Data.Meadow] = 1, [Data.Forest] = 1, [Data.Wastes] = 1 };
+        public double Clock;
+        /// <summary>上一步時已離開城鎮的遠征隊員：回來時從南門走進來</summary>
+        public HashSet<int> WasAway = new HashSet<int>();
+        /// <summary>地城裡兩層之間的休息倒數（不存檔，讀檔後就直接開打下一層）</summary>
+        public Dictionary<int, double> Pause = new Dictionary<int, double>();
+        /// <summary>地城戰場上方的標語，例如「第 2 層」</summary>
+        public Dictionary<int, Banner> Banner = new Dictionary<int, Banner>();
+        internal string TownKey;
+        internal WalkGrid TownGrid;
+    }
+
+    public static class Sim
+    {
+        public const double DaySeconds = 24;
+        public const double Step = 0.1;
+
+        /// <summary>公會抽成：地城戰利品金幣有多少交給領主，其餘由存活的隊員平分</summary>
+        public const double GuildCut = 0.5;
+        /// <summary>地城裡倒下的人在該層結束時的死亡率</summary>
+        public const double DownDeath = 0.25;
+        /// <summary>全滅時，沒人能把倒下的人拖回來</summary>
+        public const double WipeDeath = 0.55;
+        public const int LordKoDays = 3;
+
+        const double Walk = 56; // 單位／秒（路上）
+        const double MonWalk = 16;
+        const double MonChase = 34;
+        const double Melee = 13;
+        const double FloorPause = 2.5;
+        const double FloorTimeout = 90;
+        /// <summary>即時戰鬥的地城魔物倍率（依機器人模擬調整）</summary>
+        public const double DungeonHp = 1.3, DungeonAtk = 1.1;
+        /// <summary>城外野怪比地城弱</summary>
+        const double FieldMul = 0.8;
+        const int TS = World.TileSize;
+
+        public const string Town = "town";
+        public static string FieldScene(string f) => "field:" + f;
+        public static string DungeonScene(Expedition e) => "dungeon:" + e.Id;
+        public static string DungeonScene(int id) => "dungeon:" + id;
+        public static bool IsField(string s) => s.StartsWith("field:");
+        public static bool IsDungeon(string s) => s.StartsWith("dungeon:");
+        public static string FieldOf(string s) => s.Substring(6);
+
+        public static Live MakeLive(Game g) => new Live { WasAway = G.AwayIds(g) };
+
+        // ── 小工具 ──
+        struct P
+        {
+            public double X, Y;
+            public P(double x, double y)
+            {
+                X = x;
+                Y = y;
+            }
+        }
+        static P Center(Tile t) => new P(t.X * TS + TS / 2.0, t.Y * TS + TS / 2.0);
+        static double Dist(double ax, double ay, double bx, double by) => Math.Sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+        static double Dist(Unit a, P b) => Dist(a.X, a.Y, b.X, b.Y);
+        static double Dist(Unit a, Monster b) => Dist(a.X, a.Y, b.X, b.Y);
+        static double Dist(Unit a, Unit b) => Dist(a.X, a.Y, b.X, b.Y);
+        static double Dist(Monster a, Monster b) => Dist(a.X, a.Y, b.X, b.Y);
+
+        public static (int w, int h) SceneSize(string s) =>
+            s == Town ? (World.TownW, World.TownH) : IsField(s) ? (World.FieldW, World.FieldH) : (World.ArenaW, World.ArenaH);
+
+        static Tile TileOf(string s, double x, double y)
+        {
+            var (w, h) = SceneSize(s);
+            return new Tile(Math.Max(0, Math.Min(w - 1, (int)Math.Floor(x / TS))), Math.Max(0, Math.Min(h - 1, (int)Math.Floor(y / TS))));
+        }
+        static string Label(Adventurer m) => m.Id == G.LordId ? "領主" : m.Name;
+        static Expedition ExpOf(Game g, string s) => IsDungeon(s) ? g.Expeditions.FirstOrDefault(e => DungeonScene(e) == s) : null;
+
+        static void AddFx(Live live, string scene, double x, double y, string text, string color)
+        {
+            live.Fx.Add(new Fx { Scene = scene, X = x, Y = y, Text = text, Color = color });
+            if (live.Fx.Count > 60) live.Fx.RemoveAt(0);
+        }
+
+        public static WalkGrid TownWalkGrid(Game g, Live live)
+        {
+            int h = 0;
+            unchecked
+            {
+                foreach (var b in g.Buildings) h = h * 31 + b.Uid * 7 + b.X * 131 + b.Y * 17;
+                foreach (var r in g.Roads) h = h * 31 + r;
+            }
+            string sig = $"{g.Buildings.Count}:{g.Roads.Count}:{h}";
+            if (live.TownGrid == null || live.TownKey != sig)
+            {
+                live.TownKey = sig;
+                live.TownGrid = World.TownGrid(g.Buildings, g.Roads);
+            }
+            return live.TownGrid;
+        }
+        static WalkGrid GridOf(Game g, Live live, string s)
+        {
+            if (s == Town) return TownWalkGrid(g, live);
+            var (w, h) = SceneSize(s);
+            return World.OpenGrid(w, h);
+        }
+
+        static bool WalkTo(Game g, Live live, Unit u, Tile to)
+        {
+            var here = TileOf(u.Scene, u.X, u.Y);
+            if (here.X == to.X && here.Y == to.Y)
+            {
+                u.Path = new List<Tile>();
+                return true;
+            }
+            u.Path = World.FindPath(GridOf(g, live, u.Scene), here, to);
+            return u.Path.Count > 0;
+        }
+
+        static void FollowPath(Game g, Live live, Unit u, double dt, double mul = 1)
+        {
+            double budget = Walk * dt * mul;
+            var grid = u.Scene == Town ? TownWalkGrid(g, live) : null;
+            while (budget > 0 && u.Path.Count > 0)
+            {
+                var next = u.Path[0];
+                var c = Center(next);
+                // 草地走得比較慢
+                double cost = grid != null ? (grid.Cost[next.Y * grid.W + next.X] != 0 ? grid.Cost[next.Y * grid.W + next.X] : World.GrassCostWalk) : 1;
+                double speed = 1 / cost;
+                double d = Dist(u, c);
+                if (d <= budget * speed)
+                {
+                    u.X = c.X;
+                    u.Y = c.Y;
+                    budget -= d / speed;
+                    u.Path.RemoveAt(0);
+                }
+                else
+                {
+                    u.Face = c.X > u.X + 0.1 ? 1 : c.X < u.X - 0.1 ? -1 : u.Face;
+                    u.X += (c.X - u.X) / d * budget * speed;
+                    u.Y += (c.Y - u.Y) / d * budget * speed;
+                    budget = 0;
+                }
+            }
+        }
+
+        static void MoveToward(ref double ox, ref double oy, double tx, double ty, double step, string scene)
+        {
+            double d = Dist(ox, oy, tx, ty);
+            if (d < 0.01) return;
+            double k = Math.Min(1, step / d);
+            var (w, h) = SceneSize(scene);
+            ox = Math.Max(4, Math.Min(w * TS - 4, ox + (tx - ox) * k));
+            oy = Math.Max(8, Math.Min(h * TS - 2, oy + (ty - oy) * k));
+        }
+
+        // ── 建築 ──
+        static int Usable(Placed b) => b.Building > 0 ? b.Lv - 1 : b.Lv;
+        static Placed FindBuilding(Game g, string id) => g.Buildings.FirstOrDefault(b => b.Id == id && Usable(b) > 0);
+        static Placed GuildOf(Game g) => g.Buildings.First(b => b.Id == Data.Guild);
+
+        // ── 誰該在哪裡 ──
+        /// <summary>這個成員現在應該在城鎮裡（沒出征，或正要走出城門）</summary>
+        public static bool BelongsInTown(Game g, int id)
+        {
+            foreach (var e in g.Expeditions)
+            {
+                if (!e.Party.Contains(id)) continue;
+                if (e.Phase == Phase.Gather) return true;
+                if (e.Phase == Phase.Depart) return !e.Left.Contains(id);
+                return false;
+            }
+            return true;
+        }
+
+        static Unit Spawn(Live live, int id, string cls, bool visitor, string scene, P at)
+        {
+            var u = new Unit { Id = id, Cls = cls, Visitor = visitor, Scene = scene, X = at.X, Y = at.Y, Wait = 0.4 };
+            live.Units.Add(u);
+            return u;
+        }
+
+        static void Sync(Game g, Live live)
+        {
+            var away = G.AwayIds(g);
+            var known = new HashSet<int>();
+            foreach (var m in g.Members)
+            {
+                known.Add(m.Id);
+                var u = live.Units.FirstOrDefault(x => x.Id == m.Id);
+                if (u != null) u.Visitor = false;
+                if (BelongsInTown(g, m.Id))
+                {
+                    if (u == null) Spawn(live, m.Id, m.Cls, false, Town, Center(live.WasAway.Contains(m.Id) ? World.Exits["gate"].Edge : World.DoorOf(GuildOf(g))));
+                    else if (IsDungeon(u.Scene)) live.Units.Remove(u);
+                }
+                else
+                {
+                    var e = g.Expeditions.First(x => x.Party.Contains(m.Id));
+                    bool inFight = e.Phase == Phase.Fight;
+                    if (u != null && (!inFight || u.Scene != DungeonScene(e))) live.Units.Remove(u);
+                }
+            }
+            foreach (var v in g.Visitors)
+            {
+                known.Add(v.Id);
+                if (!live.Units.Any(x => x.Id == v.Id)) Spawn(live, v.Id, v.Cls, true, Town, Center(World.Exits["gate"].Edge));
+            }
+            foreach (var u in live.Units.ToList())
+            {
+                if (known.Contains(u.Id)) continue;
+                if (u.Scene != Town) live.Units.Remove(u);
+                else if (u.Goal.Type != Goal.Leave)
+                {
+                    u.Goal = Goal.Of(Goal.Leave);
+                    WalkTo(g, live, u, World.Exits["gate"].Edge);
+                }
+            }
+            live.WasAway = away;
+        }
+
+        // ── 城鎮裡的決定 ──
+        static string BestField(Game g, Adventurer m)
+        {
+            string best = null;
+            foreach (var f in Data.FieldList)
+            {
+                if (g.Fame < Data.Fields[f].Fame) continue;
+                if (Data.FieldRank(f, g.Day) <= m.Lv + 1) best = f;
+            }
+            return best;
+        }
+
+        static void DecideTown(Game g, Live live, Unit u)
+        {
+            var m = G.Member(g, u.Id);
+            if (m == null)
+            {
+                // 來訪者：在酒館或公會附近閒晃
+                var anchor = World.DoorOf(FindBuilding(g, Data.Tavern) ?? GuildOf(g));
+                WalkTo(g, live, u, new Tile(anchor.X + (int)Math.Floor(G.Rand(g) * 5) - 2, anchor.Y + (int)Math.Floor(G.Rand(g) * 2)));
+                u.Goal = Goal.Of(Goal.Wander);
+                u.Wait = 1 + G.Rand(g) * 2;
+                return;
+            }
+            // 遠征隊員：集合或出發
+            var e = g.Expeditions.FirstOrDefault(x => x.Party.Contains(m.Id));
+            if (e != null && e.Phase == Phase.Gather)
+            {
+                var d = World.DoorOf(GuildOf(g));
+                int i = e.Party.IndexOf(m.Id);
+                WalkTo(g, live, u, new Tile(d.X - 1 + i % 3, d.Y + i / 3));
+                u.Goal = new Goal { Type = Goal.GatherT, Exp = e.Id };
+                return;
+            }
+            if (e != null && e.Phase == Phase.Depart)
+            {
+                WalkTo(g, live, u, World.Exits["gate"].Edge);
+                u.Goal = new Goal { Type = Goal.DepartT, Exp = e.Id };
+                return;
+            }
+            bool Go(string id)
+            {
+                var b = id == Data.Guild ? GuildOf(g) : FindBuilding(g, id);
+                if (b == null) return false;
+                u.Goal = new Goal { Type = Goal.Visit, Uid = b.Uid };
+                return WalkTo(g, live, u, World.DoorOf(b));
+            }
+            bool ToFieldFn()
+            {
+                var f = BestField(g, m);
+                if (f == null) return false;
+                u.Goal = new Goal { Type = Goal.ToField, Field = f };
+                u.Kills = 0;
+                return WalkTo(g, live, u, World.Exits[Data.Fields[f].Exit].Edge);
+            }
+            double hpRatio = m.Hp / G.MaxHp(m);
+            if (u.Downed || hpRatio < 0.45)
+            {
+                if (Go(Data.Inn) || Go(Data.Guild)) return;
+            }
+            if (m.Id == G.LordId)
+            {
+                DecideLord(g, live, u, ToFieldFn, Go);
+                return;
+            }
+            // 錢夠、店裡有貨就去買裝備
+            var kinds = m.Weapon <= m.Armor ? new[] { Data.Weapon, Data.Armor } : new[] { Data.Armor, Data.Weapon };
+            foreach (var k in kinds)
+            {
+                int shop = G.LevelOf(g, k);
+                int cur = m.GearOf(k);
+                if (shop > 0 && cur < Data.GearCap(shop) && m.Gold >= Data.GearPrice(cur + 1) && Economy.CanSellGear(g, k, cur + 1) && Go(k)) return;
+            }
+            var options = new List<(Func<bool> fn, double w)>
+            {
+                (ToFieldFn, hpRatio > 0.65 ? 4 : 0),
+                (() => Go(Data.Tavern), m.Gold > 0 ? 2 : 0),
+                (() => Go(Data.Training), 2),
+                (() => Go(Data.Temple), hpRatio < 0.9 ? 1 : 0),
+                (() => Wander(g, live, u), 1),
+            };
+            PickWeighted(g, options);
+            if (u.Goal.Type == Goal.Idle) u.Wait = 1;
+        }
+
+        static void PickWeighted(Game g, List<(Func<bool> fn, double w)> options)
+        {
+            double total = options.Sum(o => o.w);
+            while (total > 0)
+            {
+                double r = G.Rand(g) * total;
+                for (int i = 0; i < options.Count; i++)
+                {
+                    if (options[i].w == 0) continue;
+                    r -= options[i].w;
+                    if (r <= 0)
+                    {
+                        if (options[i].fn()) return;
+                        total -= options[i].w;
+                        options[i] = (options[i].fn, 0);
+                        break;
+                    }
+                }
+            }
+        }
+
+        static void DecideLord(Game g, Live live, Unit u, Func<bool> toField, Func<string, bool> go)
+        {
+            string act = G.LordAvailable(g) ? g.LordAction : "rest";
+            bool Stand(Placed b, double wait)
+            {
+                if (b == null) return false;
+                WalkTo(g, live, u, World.DoorOf(b));
+                u.Goal = Goal.Of(Goal.Wander);
+                u.Wait = wait;
+                return true;
+            }
+            if (act == "train" && toField()) return;
+            if (act == "oversee" && Stand(g.Buildings.FirstOrDefault(b => b.Building > 0), 3)) return;
+            if (act == "patrol")
+            {
+                var shops = g.Buildings.Where(b => b.Id == Data.Tavern || b.Id == Data.Inn || b.Id == Data.Weapon || b.Id == Data.Armor || b.Id == Data.Apothecary).ToList();
+                if (shops.Count > 0 && Stand(shops[(int)Math.Floor(G.Rand(g) * shops.Count)], 2)) return;
+            }
+            if (act == "recruit" && Stand(FindBuilding(g, Data.Tavern), 4)) return;
+            if (go(Data.Guild)) return;
+            Wander(g, live, u);
+        }
+
+        static bool Wander(Game g, Live live, Unit u)
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var t = new Tile(World.X0 + (int)Math.Floor(G.Rand(g) * (World.X1 - World.X0 + 1)), World.Y0 + (int)Math.Floor(G.Rand(g) * (World.Y1 - World.Y0 + 1)));
+                var grid = TownWalkGrid(g, live);
+                if (!World.InTown(t.X, t.Y) || grid.Cost[t.Y * grid.W + t.X] == 0) continue;
+                if (WalkTo(g, live, u, t))
+                {
+                    u.Goal = Goal.Of(Goal.Wander);
+                    u.Wait = 0.5 + G.Rand(g) * 1.5;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ── 進入建築：真正花錢、補血、練功的地方 ──
+        static readonly Dictionary<string, double> InsideTime = new Dictionary<string, double>
+        {
+            [Data.Tavern] = 3, [Data.Inn] = 5, [Data.Weapon] = 2, [Data.Armor] = 2, [Data.Training] = 6, [Data.Temple] = 4, [Data.Guild] = 4,
+        };
+
+        static void Enter(Game g, Live live, Unit u, Adventurer m, Placed b)
+        {
+            int lv = Usable(b);
+            var door = World.DoorOf(b);
+            if (lv <= 0)
+            {
+                u.Goal = Goal.Of(Goal.Idle);
+                return;
+            }
+            u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = InsideTime.TryGetValue(b.Id, out var it) ? it : 3, Door = door };
+            var at = Center(door);
+            double patrol = G.LordAvailable(g) && g.LordAction == "patrol" ? 1.5 : 1;
+            void Income(int amount)
+            {
+                g.Gold += amount;
+                g.Ledger.Shop += amount;
+                g.Stats.Income += amount;
+                AddFx(live, Town, at.X, at.Y - 18, $"+{amount}💰", "#f0c674");
+            }
+            void Spend(int amount)
+            {
+                int pay = Math.Min(m.Gold, amount);
+                if (pay <= 0) return;
+                m.Gold -= pay;
+                Income(M.Round(pay * patrol));
+            }
+            if (m.Id == G.LordId)
+            {
+                if (b.Id == Data.Guild) m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
+                return;
+            }
+            switch (b.Id)
+            {
+                case Data.Tavern:
+                    Spend(2 * lv);
+                    break;
+                case Data.Inn:
+                    m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * (0.15 + 0.1 * lv));
+                    Spend(3 * lv);
+                    break;
+                case Data.Weapon:
+                case Data.Armor:
+                {
+                    string k = b.Id;
+                    int cur = m.GearOf(k);
+                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= Data.GearPrice(cur + 1) && Economy.CanSellGear(g, k, cur + 1))
+                    {
+                        int p = Data.GearPrice(cur + 1);
+                        Economy.TakeStock(g, Data.GearItem(k, cur + 1));
+                        m.Gold -= p;
+                        m.AddGear(k);
+                        Income(p);
+                        G.AddLog(g, $"🛒 {m.Name}買了 +{m.GearOf(k)} 的{(k == Data.Weapon ? "武器" : "防具")}。");
+                    }
+                    break;
+                }
+                case Data.Training:
+                    GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
+                    break;
+                case Data.Guild:
+                    m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
+                    break;
+            }
+        }
+
+        static void GiveXp(Game g, Live live, string scene, Adventurer m, double amount, double x, double y)
+        {
+            int ups = G.GainXp(m, amount);
+            if (ups > 0)
+            {
+                AddFx(live, scene, x, y - 24, "LEVEL UP!", "#8fd3ff");
+                G.AddLog(g, $"⬆️ {Label(m)}升到 {m.Lv} 級。");
+            }
+        }
+
+        static bool StepTownUnit(Game g, Live live, Unit u, double dt)
+        {
+            var m = G.Member(g, u.Id);
+            if (u.Goal.Type == Goal.Inside)
+            {
+                u.Goal.T -= dt;
+                if (u.Goal.T <= 0)
+                {
+                    var c = Center(u.Goal.Door);
+                    u.X = c.X;
+                    u.Y = c.Y;
+                    u.Goal = Goal.Of(Goal.Idle);
+                    u.Wait = 0.3;
+                    if (m != null && m.Hp >= G.MaxHp(m) * 0.6) u.Downed = false;
+                }
+                return true;
+            }
+            // 編進遠征隊的人，手上的事立刻放下
+            if (m != null && G.BusyIds(g).Contains(m.Id) && u.Goal.Type != Goal.GatherT && u.Goal.Type != Goal.DepartT)
+            {
+                u.Goal = Goal.Of(Goal.Idle);
+                u.Path = new List<Tile>();
+                u.Wait = 0;
+            }
+            if (u.Path.Count > 0)
+            {
+                FollowPath(g, live, u, dt, u.Downed ? 0.5 : 1);
+                return true;
+            }
+            var here = TileOf(Town, u.X, u.Y);
+            bool At(Tile t) => here.X == t.X && here.Y == t.Y;
+            switch (u.Goal.Type)
+            {
+                case Goal.Leave:
+                    if (!At(World.Exits["gate"].Edge))
+                    {
+                        WalkTo(g, live, u, World.Exits["gate"].Edge);
+                        return true;
+                    }
+                    return false;
+                case Goal.DepartT:
+                {
+                    int expId = u.Goal.Exp;
+                    var e = g.Expeditions.FirstOrDefault(x => x.Id == expId);
+                    if (e != null && At(World.Exits["gate"].Edge))
+                    {
+                        if (!e.Left.Contains(u.Id)) e.Left.Add(u.Id);
+                        return false;
+                    }
+                    u.Goal = Goal.Of(Goal.Idle);
+                    return true;
+                }
+                case Goal.ToField:
+                {
+                    string f = u.Goal.Field;
+                    if (At(World.Exits[Data.Fields[f].Exit].Edge))
+                    {
+                        var c = Center(World.FieldEntrance(f));
+                        u.Scene = FieldScene(f);
+                        u.X = c.X;
+                        u.Y = c.Y;
+                        u.Goal = Goal.Of(Goal.Idle);
+                        u.Wait = 0.2;
+                    }
+                    else u.Goal = Goal.Of(Goal.Idle);
+                    return true;
+                }
+                case Goal.Visit:
+                {
+                    int uid = u.Goal.Uid;
+                    var b = g.Buildings.FirstOrDefault(x => x.Uid == uid);
+                    if (m != null && b != null && At(World.DoorOf(b))) Enter(g, live, u, m, b);
+                    else u.Goal = Goal.Of(Goal.Idle);
+                    return true;
+                }
+                case Goal.GatherT:
+                    return true; // 在門口等，由 StepExpedition 決定何時出發
+            }
+            if (u.Wait > 0)
+            {
+                u.Wait -= dt;
+                return true;
+            }
+            DecideTown(g, live, u);
+            return true;
+        }
+
+        // ── 練怪區 ──
+        public static int MaxFieldMonsters(int day) => Math.Min(7, 3 + day / 30);
+
+        static void SpawnFieldMonster(Game g, Live live, string f)
+        {
+            int rank = Data.FieldRank(f, g.Day);
+            int d = 0;
+            for (int i = 0; i < Data.Dungeons.Length; i++) if (Data.Dungeons[i].Rank <= rank) d = i;
+            var names = Data.Dungeons[d].Monsters;
+            string name = names[(int)Math.Floor(G.Rand(g) * names.Length)];
+            // 離入口遠一點的地方
+            var ent = Center(World.FieldEntrance(f));
+            double x = 0, y = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                x = (2 + G.Rand(g) * (World.FieldW - 4)) * TS;
+                y = (2 + G.Rand(g) * (World.FieldH - 4)) * TS;
+                if (Dist(x, y, ent.X, ent.Y) > 120) break;
+            }
+            live.Monsters.Add(MakeMonster(live, FieldScene(f), name, rank, false, x, y, FieldMul, FieldMul, true));
+        }
+
+        static Monster MakeMonster(Live live, string scene, string name, int rank, bool boss, double x, double y, double hpMul, double atkMul, bool field)
+        {
+            var s = Data.Monster(rank, name, boss);
+            return new Monster
+            {
+                Id = live.NextMon++,
+                Scene = scene,
+                Name = name,
+                Rank = rank,
+                Boss = boss,
+                X = x,
+                Y = y,
+                Hp = M.Round(s.Hp * hpMul),
+                MaxHp = M.Round(s.Hp * hpMul),
+                Atk = s.Atk * atkMul,
+                Def = s.Def,
+                Xp = M.Round(s.Xp * (field ? 0.7 : 1)),
+                Gold = M.Round(s.Gold * (field ? 0.6 : 1)),
+                Cd = 1,
+                Tx = x,
+                Ty = y,
+            };
+        }
+
+        static bool StepFieldUnit(Game g, Live live, Unit u, double dt)
+        {
+            var m = G.Member(g, u.Id);
+            if (m == null) return false;
+            string f = FieldOf(u.Scene);
+            var ent = World.FieldEntrance(f);
+            void GoHome()
+            {
+                if (u.Goal.Type == Goal.ToTown) return;
+                u.Goal = Goal.Of(Goal.ToTown);
+                WalkTo(g, live, u, ent);
+            }
+            if (u.Goal.Type == Goal.ToTown)
+            {
+                if (u.Path.Count > 0)
+                {
+                    FollowPath(g, live, u, dt, u.Downed ? 0.5 : 1);
+                    return true;
+                }
+                var c = Center(World.Exits[Data.Fields[f].Exit].Edge);
+                u.Scene = Town;
+                u.X = c.X;
+                u.Y = c.Y;
+                u.Goal = Goal.Of(Goal.Idle);
+                u.Wait = 0.2;
+                return true;
+            }
+            if (u.Downed || G.BusyIds(g).Contains(m.Id) || m.Hp < G.MaxHp(m) * 0.35 || u.Kills >= 4)
+            {
+                GoHome();
+                return true;
+            }
+            var mons = live.Monsters.Where(x => x.Scene == u.Scene).ToList();
+            if (mons.Count == 0)
+            {
+                // 沒怪就晃一晃，等太久就回去
+                if (u.Path.Count > 0) FollowPath(g, live, u, dt);
+                else if (u.Wait > 0) u.Wait -= dt;
+                else if (G.Rand(g) < 0.25) GoHome();
+                else
+                {
+                    WalkTo(g, live, u, new Tile(2 + (int)Math.Floor(G.Rand(g) * (World.FieldW - 4)), 2 + (int)Math.Floor(G.Rand(g) * (World.FieldH - 4))));
+                    u.Wait = 1.5;
+                }
+                return true;
+            }
+            if (u.Goal.Type != Goal.HuntT || !mons.Any(x => x.Id == u.Goal.Mon))
+            {
+                var target = mons.OrderBy(x => Dist(u, x)).First();
+                u.Goal = new Goal { Type = Goal.HuntT, Mon = target.Id };
+            }
+            u.Path = new List<Tile>();
+            Fight(g, live, u, m, dt);
+            return true;
+        }
+
+        // ── 共用的即時戰鬥 ──
+        static double Range(string cls) => cls == Data.Archer ? 50 : cls == Data.Mage ? 38 : cls == Data.Priest ? 32 : Melee;
+
+        /// <summary>一位冒險者這一步的戰鬥：追目標、出手、補血、喝藥</summary>
+        static void Fight(Game g, Live live, Unit u, Adventurer m, double dt)
+        {
+            u.Cd -= dt;
+            var foes = live.Monsters.Where(x => x.Scene == u.Scene).ToList();
+            if (foes.Count == 0) return;
+            Monster target = u.Goal.Type == Goal.HuntT ? foes.FirstOrDefault(x => x.Id == u.Goal.Mon) : null;
+            if (target == null) target = foes.Aggregate((a, b) => Dist(u, a) <= Dist(u, b) ? a : b);
+            var e = ExpOf(g, u.Scene);
+            // 地城裡危急時喝藥水
+            if (e != null && m.Hp < G.MaxHp(m) * 0.3 && PotionCount(e, m.Id) > 0 && u.Cd <= 0)
+            {
+                e.Potions[m.Id]--;
+                m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.5);
+                AddFx(live, u.Scene, u.X, u.Y - 22, "喝藥水", "#7fd99a");
+                u.Cd = 0.8;
+                return;
+            }
+            // 牧師：附近有人傷重就先補
+            if (m.Cls == Data.Priest && u.Cd <= 0)
+            {
+                Unit worstU = null;
+                Adventurer worstA = null;
+                foreach (var o in live.Units)
+                {
+                    if (o.Scene != u.Scene || o.Downed) continue;
+                    var a = G.Member(g, o.Id);
+                    if (a == null || a.Hp >= G.MaxHp(a) * 0.6 || Dist(o, u) > 70) continue;
+                    if (worstA == null || a.Hp / G.MaxHp(a) < worstA.Hp / G.MaxHp(worstA))
+                    {
+                        worstU = o;
+                        worstA = a;
+                    }
+                }
+                if (worstA != null)
+                {
+                    int heal = M.Round(12 + G.Atk(m) * 1.6);
+                    worstA.Hp = Math.Min(G.MaxHp(worstA), worstA.Hp + heal);
+                    AddFx(live, u.Scene, worstU.X, worstU.Y - 16, $"+{heal}", "#7fd99a");
+                    u.Cd = Cooldown(m);
+                    u.Swing = live.Clock;
+                    return;
+                }
+            }
+            u.Face = target.X >= u.X ? 1 : -1;
+            double d = Dist(u, target);
+            if (d > Range(m.Cls))
+            {
+                MoveToward(ref u.X, ref u.Y, target.X, target.Y, Walk * dt, u.Scene);
+                return;
+            }
+            if (u.Cd > 0) return;
+            u.Cd = Cooldown(m);
+            u.Swing = live.Clock;
+            bool lordNear = m.Id != G.LordId && live.Units.Any(x => x.Id == G.LordId && x.Scene == u.Scene && !x.Downed && Dist(x, u) < 90);
+            double power = G.Atk(m) * (lordNear || m.Id == G.LordId ? 1.1 : 1);
+            var targets = m.Cls == Data.Mage ? foes.Where(x => Dist(x, target) < 28).ToList() : new List<Monster> { target };
+            foreach (var t in targets)
+            {
+                int dmg = Damage(power, t.Def, m.Cls == Data.Mage ? 0.6 : 1, G.Rand(g));
+                t.Hp -= dmg;
+                if (!t.HitBy.Contains(m.Id)) t.HitBy.Add(m.Id);
+                AddFx(live, u.Scene, t.X + (G.Rand(g) - 0.5) * 6, t.Y - 12, dmg.ToString(), "#ffffff");
+                if (t.Hp <= 0) KillMonster(g, live, t, u, m);
+            }
+        }
+
+        static int PotionCount(Expedition e, int id) => e.Potions.TryGetValue(id, out var v) ? v : 0;
+
+        static double Cooldown(Adventurer m) => Math.Max(0.6, 1.25 - Data.Classes[m.Cls].Spd * 0.05);
+
+        static int Damage(double attack, double defense, double mul, double r) => Math.Max(1, M.Round(attack * mul * (0.85 + r * 0.3) - defense * 0.5));
+
+        static void KillMonster(Game g, Live live, Monster mon, Unit killer, Adventurer km)
+        {
+            live.Monsters.Remove(mon);
+            g.Stats.Kills++;
+            var e = ExpOf(g, mon.Scene);
+            if (e != null)
+            {
+                // 地城：金幣進隊伍的戰利品，經驗全隊都有
+                bool rogue = e.Party.Any(id => G.Member(g, id)?.Cls == Data.Rogue && !e.Dead.Contains(id));
+                e.Gold += mon.Gold * (rogue ? 1.25 : 1);
+                e.Kills++;
+                foreach (int id in e.Party)
+                {
+                    var a = G.Member(g, id);
+                    var uu = live.Units.FirstOrDefault(x => x.Id == id && x.Scene == mon.Scene);
+                    if (a != null && uu != null) GiveXp(g, live, mon.Scene, a, mon.Xp, uu.X, uu.Y);
+                }
+                if (mon.Boss) e.Lines.Add($"{Label(km)}給了{mon.Name}最後一擊！");
+                AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{M.Round(mon.Gold)}💰", "#f0c674");
+                // 素材：一般魔物有機率掉，首領多掉兩份
+                var table = Data.Dungeons[e.Dungeon].Drops;
+                var got = new Dictionary<string, int>();
+                var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop);
+                if (drop != null) G.Give(got, drop, 1);
+                if (mon.Boss)
+                {
+                    G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
+                    // 第三個地城起，首領必掉魔晶
+                    if (e.Dungeon >= 2) G.Give(got, Data.Crystal, 1);
+                    else G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
+                }
+                G.Give(e.Items, got);
+                if (got.Count > 0) AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(got), "#d8f0ff");
+                return;
+            }
+            // 城外：一半歸領主，一半由出手的人平分
+            killer.Kills++;
+            var helpers = mon.HitBy.Select(id => G.Member(g, id)).Where(x => x != null).ToList();
+            var share = helpers.Where(x => x.Id != G.LordId).ToList();
+            int cut = M.Round(mon.Gold * (share.Count > 0 ? 0.5 : 1));
+            g.Gold += cut;
+            g.Ledger.Hunt += cut;
+            g.Stats.Income += cut;
+            int each = share.Count > 0 ? (mon.Gold - cut) / share.Count : 0;
+            foreach (var x in share) x.Gold += each;
+            foreach (var x in helpers) GiveXp(g, live, mon.Scene, x, mon.Xp, mon.X, mon.Y);
+            AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{cut}💰", "#f0c674");
+            string f = FieldOf(mon.Scene);
+            var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop);
+            if (fd != null)
+            {
+                G.Give(g.Items, fd, 1);
+                AddFx(live, mon.Scene, mon.X, mon.Y - 24, "+" + Data.Mats[fd].Icon, "#d8f0ff");
+            }
+            Quests.OnFieldKill(g, f);
+        }
+
+        static void StepMonsters(Game g, Live live, double dt)
+        {
+            foreach (var f in Data.FieldList)
+            {
+                live.SpawnT[f] -= dt;
+                if (live.SpawnT[f] <= 0)
+                {
+                    live.SpawnT[f] = 4 + G.Rand(g) * 4;
+                    if (live.Monsters.Count(x => x.Scene == FieldScene(f)) < MaxFieldMonsters(g.Day)) SpawnFieldMonster(g, live, f);
+                }
+            }
+            foreach (var mon in live.Monsters)
+            {
+                mon.Cd -= dt;
+                bool inDungeon = IsDungeon(mon.Scene);
+                // 找目標：地城裡全場都看得到，戰士與領主比較會被盯上；城外只追附近的
+                Unit target = null;
+                double best = inDungeon ? double.PositiveInfinity : 60;
+                foreach (var u in live.Units)
+                {
+                    if (u.Scene != mon.Scene || u.Downed || u.Goal.Type == Goal.ToTown) continue;
+                    double d = Dist(u, mon);
+                    if (inDungeon && (u.Cls == Data.Warrior || u.Cls == Data.Lord)) d *= 0.6;
+                    if (d < best)
+                    {
+                        best = d;
+                        target = u;
+                    }
+                }
+                if (target == null)
+                {
+                    if (inDungeon) continue;
+                    if (Dist(mon.X, mon.Y, mon.Tx, mon.Ty) < 2)
+                    {
+                        if (G.Rand(g) < dt * 0.4)
+                        {
+                            mon.Tx = Math.Max(TS, Math.Min((World.FieldW - 1) * TS, mon.X + (G.Rand(g) - 0.5) * 120));
+                            mon.Ty = Math.Max(TS, Math.Min((World.FieldH - 1) * TS, mon.Y + (G.Rand(g) - 0.5) * 80));
+                        }
+                    }
+                    else MoveToward(ref mon.X, ref mon.Y, mon.Tx, mon.Ty, MonWalk * dt, mon.Scene);
+                    continue;
+                }
+                if (Dist(target, mon) > Melee)
+                {
+                    MoveToward(ref mon.X, ref mon.Y, target.X, target.Y, MonChase * dt, mon.Scene);
+                    continue;
+                }
+                if (mon.Cd > 0) continue;
+                mon.Cd = mon.Boss ? 1.5 : 1.3;
+                mon.Swing = live.Clock;
+                var m = G.Member(g, target.Id);
+                if (m == null) continue;
+                if (m.Cls == Data.Rogue && G.Rand(g) < 0.25)
+                {
+                    AddFx(live, mon.Scene, target.X, target.Y - 14, "閃避", "#ffffff");
+                    continue;
+                }
+                int dmg = Damage(mon.Atk, G.Def(m), 1, G.Rand(g));
+                m.Hp -= dmg;
+                AddFx(live, mon.Scene, target.X, target.Y - 14, $"-{dmg}", "#ff8a80");
+                if (m.Hp > 0) continue;
+                target.Downed = true;
+                target.Path = new List<Tile>();
+                if (inDungeon)
+                {
+                    m.Hp = 0;
+                    var e = ExpOf(g, mon.Scene);
+                    if (e != null && !e.Ko.Contains(m.Id)) e.Ko.Add(m.Id);
+                    e?.Lines.Add($"{mon.Name}擊倒了{Label(m)}！");
+                    AddFx(live, mon.Scene, target.X, target.Y - 24, "倒下！", "#ff8a80");
+                }
+                else
+                {
+                    m.Hp = 1;
+                    target.Goal = Goal.Of(Goal.Idle);
+                    AddFx(live, mon.Scene, target.X, target.Y - 24, "倒下了！", "#ff8a80");
+                    G.AddLog(g, $"💫 {Label(m)}在{Data.Fields[FieldOf(mon.Scene)].Name}被{mon.Name}打倒，撤回鎮上養傷。");
+                }
+            }
+        }
+
+        /// <summary>同一個場景裡互相推開一點，不要疊在一起（城鎮裡不推，免得被擠出路外）</summary>
+        static void Separate(Live live)
+        {
+            // 每個身體：場景、是否固定、讀寫位置的方法
+            var bodies = new List<(string scene, bool fixd, Unit u, Monster m)>();
+            foreach (var u in live.Units) if (u.Scene != Town && u.Goal.Type != Goal.ToTown) bodies.Add((u.Scene, u.Downed, u, null));
+            foreach (var m in live.Monsters) bodies.Add((m.Scene, false, null, m));
+            double X(int i) => bodies[i].u != null ? bodies[i].u.X : bodies[i].m.X;
+            double Y(int i) => bodies[i].u != null ? bodies[i].u.Y : bodies[i].m.Y;
+            void Move(int i, double dx, double dy)
+            {
+                if (bodies[i].u != null)
+                {
+                    bodies[i].u.X += dx;
+                    bodies[i].u.Y += dy;
+                }
+                else
+                {
+                    bodies[i].m.X += dx;
+                    bodies[i].m.Y += dy;
+                }
+            }
+            for (int i = 0; i < bodies.Count; i++)
+                for (int j = i + 1; j < bodies.Count; j++)
+                {
+                    if (bodies[i].scene != bodies[j].scene) continue;
+                    double d = Dist(X(i), Y(i), X(j), Y(j));
+                    if (d >= 9 || d == 0) continue;
+                    double push = (9 - d) / 2;
+                    double nx = (X(j) - X(i)) / d, ny = (Y(j) - Y(i)) / d;
+                    if (!bodies[i].fixd) Move(i, -nx * push, -ny * push);
+                    if (!bodies[j].fixd) Move(j, nx * push, ny * push);
+                }
+        }
+
+        // ── 遠征 ──
+        public static double TravelSeconds(Expedition e) => Data.Dungeons[e.Dungeon].Travel;
+
+        static void StepExpedition(Game g, Live live, Expedition e, double dt)
+        {
+            e.T += dt;
+            // 名冊上已經不在的人（解雇、陣亡）從隊伍拿掉
+            e.Party = e.Party.Where(id => G.Member(g, id) != null).ToList();
+            if (e.Party.Count == 0 && e.Phase != Phase.Back)
+            {
+                g.Expeditions.Remove(e);
+                return;
+            }
+            string scene = DungeonScene(e);
+            var d = Data.Dungeons[e.Dungeon];
+            switch (e.Phase)
+            {
+                case Phase.Gather:
+                {
+                    var door = Center(World.DoorOf(GuildOf(g)));
+                    bool ready = e.Party.All(id =>
+                    {
+                        var u = live.Units.FirstOrDefault(x => x.Id == id);
+                        return u != null && u.Scene == Town && u.Goal.Type == Goal.GatherT && u.Path.Count == 0 && Dist(u, door) < 40;
+                    });
+                    if (ready && e.T > 1)
+                    {
+                        Actions.Provision(g, e);
+                        e.Phase = Phase.Depart;
+                        e.T = 0;
+                        e.Lines.Add($"隊伍（{string.Join("、", e.Party.Select(id => Label(G.Member(g, id))))}）從公會出發，前往{d.Name}。");
+                        G.AddLog(g, $"⚔️ 隊伍從公會出發，前往{d.Name}。");
+                        foreach (var u in live.Units) if (e.Party.Contains(u.Id)) u.Goal = Goal.Of(Goal.Idle);
+                    }
+                    return;
+                }
+                case Phase.Depart:
+                    if (e.Party.All(id => e.Left.Contains(id)) || e.T > 60)
+                    {
+                        e.Phase = Phase.Out;
+                        e.T = 0;
+                    }
+                    return;
+                case Phase.Out:
+                    if (e.T >= TravelSeconds(e))
+                    {
+                        e.Phase = Phase.Fight;
+                        e.T = 0;
+                        e.Floor = 1;
+                        StartFloor(g, live, e);
+                    }
+                    return;
+                case Phase.Back:
+                    if (e.T >= TravelSeconds(e)) Finish(g, live, e);
+                    return;
+            }
+
+            // ── 戰鬥中 ──
+            if (live.Pause.TryGetValue(e.Id, out var p))
+            {
+                if (p - dt > 0) live.Pause[e.Id] = p - dt;
+                else
+                {
+                    live.Pause.Remove(e.Id);
+                    StartFloor(g, live, e);
+                }
+                return;
+            }
+            // 讀檔後戰場不見了：重開這一層
+            if (!live.Units.Any(u => u.Scene == scene))
+            {
+                StartFloor(g, live, e);
+                return;
+            }
+            var party = live.Units.Where(u => u.Scene == scene).ToList();
+            foreach (var u in party)
+            {
+                var m = G.Member(g, u.Id);
+                if (m != null && !u.Downed) Fight(g, live, u, m, dt);
+            }
+            bool foesLeft = live.Monsters.Any(m => m.Scene == scene);
+            if (!foesLeft) EndFloor(g, live, e, false);
+            else if (party.All(u => u.Downed)) EndFloor(g, live, e, true);
+            else if (e.T > FloorTimeout)
+            {
+                e.Lines.Add("戰鬥陷入僵局，隊伍撤退了。");
+                e.Result = "retreat";
+                ToBack(g, live, e);
+            }
+        }
+
+        static void StartFloor(Game g, Live live, Expedition e)
+        {
+            string scene = DungeonScene(e);
+            var d = Data.Dungeons[e.Dungeon];
+            live.Monsters.RemoveAll(m => m.Scene == scene);
+            e.T = 0;
+            // 隊員就位（倒下後撐過來的人站起來，帶一點血）
+            for (int i = 0; i < e.Party.Count; i++)
+            {
+                int id = e.Party[i];
+                var m = G.Member(g, id);
+                if (m == null) continue;
+                if (m.Hp <= 0) m.Hp = Math.Max(1, M.Round(G.MaxHp(m) * 0.15));
+                var u = live.Units.FirstOrDefault(x => x.Id == id);
+                if (u != null && u.Scene != scene)
+                {
+                    live.Units.Remove(u);
+                    u = null;
+                }
+                var pos = new P((2 + i % 2) * TS, (3 + i * 1.3) * TS);
+                if (u == null) u = Spawn(live, id, m.Cls, false, scene, pos);
+                u.X = pos.X;
+                u.Y = pos.Y;
+                u.Downed = false;
+                u.Goal = Goal.Of(Goal.FightT);
+                u.Path = new List<Tile>();
+                u.Cd = 0.5 + i * 0.1;
+            }
+            bool boss = e.Floor == d.Floors;
+            var names = new List<(string name, bool boss)>();
+            if (boss)
+            {
+                names.Add((d.Boss, true));
+                int n = 1 + (int)Math.Floor(G.Rand(g) * 2);
+                for (int i = 0; i < n; i++) names.Add((d.Monsters[(int)Math.Floor(G.Rand(g) * d.Monsters.Length)], false));
+            }
+            else
+            {
+                int n = 2 + (int)Math.Floor(G.Rand(g) * 3);
+                for (int i = 0; i < n; i++) names.Add((d.Monsters[(int)Math.Floor(G.Rand(g) * d.Monsters.Length)], false));
+            }
+            for (int i = 0; i < names.Count; i++)
+            {
+                double x = (World.ArenaW - 3 - i % 2 - (names[i].boss ? 0.5 : 0)) * TS;
+                double y = (2.5 + i * 1.6) * TS;
+                live.Monsters.Add(MakeMonster(live, scene, names[i].name, d.Rank, names[i].boss, x, y, DungeonHp, DungeonAtk, false));
+            }
+            // 依出現順序統計數量（和網頁版的 Map 一樣保留順序）
+            var order = new List<string>();
+            var count = new Dictionary<string, int>();
+            foreach (var n in names)
+            {
+                if (!count.ContainsKey(n.name)) order.Add(n.name);
+                count[n.name] = G.Get(count, n.name) + 1;
+            }
+            e.Lines.Add($"── 第 {e.Floor} 層：{string.Join("、", order.Select(n => count[n] > 1 ? $"{n} ×{count[n]}" : n))}");
+            live.Banner[e.Id] = new Banner { Text = boss ? $"第 {e.Floor} 層・首領 {d.Boss}" : $"第 {e.Floor} 層" };
+        }
+
+        static void EndFloor(Game g, Live live, Expedition e, bool wiped)
+        {
+            string scene = DungeonScene(e);
+            var d = Data.Dungeons[e.Dungeon];
+            int temple = G.LevelOf(g, Data.Temple);
+            double DeathChance(double b) => Math.Max(0.05, b - 0.07 * temple);
+            var units = live.Units.Where(u => u.Scene == scene).ToList();
+            void Kill(Adventurer m, string text)
+            {
+                e.Dead.Add(m.Id);
+                e.Lines.Add(text);
+                g.Dead.Add(new DeadRecord { Name = m.Name, Cls = m.Cls, Lv = m.Lv, Day = g.Day, Where = d.Name });
+                g.Members.Remove(m);
+                live.Units.RemoveAll(x => x.Id == m.Id);
+                G.AddLog(g, $"💀 {m.Name}在{d.Name}陣亡了。");
+            }
+            if (wiped)
+            {
+                e.Lines.Add("全隊倒下了！");
+                foreach (var u in units)
+                {
+                    var m = G.Member(g, u.Id);
+                    if (m == null) continue;
+                    if (m.Id != G.LordId && G.Rand(g) < DeathChance(WipeDeath)) Kill(m, $"💀 {m.Name}沒能回來。");
+                    else m.Hp = 1;
+                }
+                e.Lines.Add("倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。");
+                e.Gold /= 2;
+                e.Result = "wiped";
+                ToBack(g, live, e);
+                return;
+            }
+            e.Lines.Add($"勝利（{M.Round(e.T)} 秒）。");
+            e.FloorsCleared = e.Floor;
+            // 每打完一層撿到一份素材，有盜賊時兩份
+            bool rogue = e.Party.Any(id => G.Member(g, id)?.Cls == Data.Rogue);
+            for (int i = 0; i < (rogue ? 2 : 1); i++)
+            {
+                var drop = Economy.RollDrop(g, d.Drops, 1);
+                if (drop != null) G.Give(e.Items, drop, 1);
+            }
+            bool priestUp = units.Any(u => u.Cls == Data.Priest && !u.Downed);
+            foreach (var u in units)
+            {
+                if (!u.Downed) continue;
+                var m = G.Member(g, u.Id);
+                if (m == null) continue;
+                if (m.Id != G.LordId && G.Rand(g) < DeathChance(DownDeath - (priestUp ? 0.15 : 0))) Kill(m, $"💀 {m.Name}倒下後再也沒有起來。");
+                else
+                {
+                    m.Hp = 1;
+                    e.Lines.Add($"{Label(m)}重傷，勉強撐住。");
+                }
+            }
+            if (e.Floor == d.Floors)
+            {
+                e.Lines.Add($"🏆 打倒了{d.Boss}，攻破{d.Name}！");
+                e.Result = "cleared";
+                ToBack(g, live, e);
+                return;
+            }
+            // 撤退判斷：有人重傷（又沒藥）或全隊血量不到四成
+            var alive = e.Party.Select(id => G.Member(g, id)).Where(x => x != null).ToList();
+            double ratio = alive.Count == 0 ? 0 : alive.Sum(x => Math.Max(0, x.Hp)) / alive.Sum(x => (double)G.MaxHp(x));
+            bool critical = alive.Any(x => x.Hp / G.MaxHp(x) < 0.2 && PotionCount(e, x.Id) == 0);
+            if (alive.Count == 0 || ratio < 0.4 || critical)
+            {
+                e.Lines.Add("隊伍判斷無法再深入，帶著戰利品撤退。");
+                e.Result = "retreat";
+                ToBack(g, live, e);
+                return;
+            }
+            e.Floor++;
+            live.Pause[e.Id] = FloorPause;
+            live.Banner[e.Id] = new Banner { Text = "前進下一層……" };
+        }
+
+        static void ToBack(Game g, Live live, Expedition e)
+        {
+            string scene = DungeonScene(e);
+            live.Units.RemoveAll(u => u.Scene == scene);
+            live.Monsters.RemoveAll(m => m.Scene == scene);
+            live.Pause.Remove(e.Id);
+            live.Banner.Remove(e.Id);
+            e.Phase = Phase.Back;
+            e.T = 0;
+        }
+
+        /// <summary>回到城門：分戰利品、聲望、戰報</summary>
+        static void Finish(Game g, Live live, Expedition e)
+        {
+            var d = Data.Dungeons[e.Dungeon];
+            g.Expeditions.Remove(e);
+            foreach (int id in e.Party) live.WasAway.Add(id);
+            int gold = M.Round(e.Gold);
+            int lordGold = M.Round(gold * GuildCut);
+            var survivors = e.Party.Select(id => G.Member(g, id)).Where(x => x != null && x.Id != G.LordId).ToList();
+            int each = survivors.Count > 0 ? (gold - lordGold) / survivors.Count : 0;
+            foreach (var x in survivors) x.Gold += each;
+            g.Gold += lordGold;
+            G.Give(g.Items, e.Items);
+            g.Stats.Income += lordGold;
+            string bag = Economy.BagText(e.Items);
+            var extra = new List<string> { $"戰利品：金幣 {gold}（公會抽成 {lordGold}）{(bag.Length > 0 ? $"、素材 {bag}" : "")}。" };
+            if (e.Party.Contains(G.LordId) && e.Ko.Contains(G.LordId))
+            {
+                g.LordOutUntil = g.Day + LordKoDays - 1;
+                extra.Add($"領主在地城中倒下，需要休養 {LordKoDays} 天。");
+            }
+            int fame = 0;
+            if (e.Result == "cleared")
+            {
+                Quests.OnDungeonClear(g, e.Dungeon);
+                fame = e.Dungeon == g.Cleared ? Data.FirstClearFame(e.Dungeon) : 2 + e.Dungeon;
+                if (e.Dungeon == g.Cleared)
+                {
+                    g.Cleared++;
+                    if (e.Dungeon + 1 < Data.Dungeons.Length) extra.Add($"🗺️ 新的地城開放了：{Data.Dungeons[e.Dungeon + 1].Name}。");
+                }
+            }
+            else if (e.FloorsCleared > 0) fame = 1;
+            g.Fame += fame;
+            if (fame > 0) extra.Add($"聲望 +{fame}。");
+            int deaths = e.Dead.Count;
+            string title = e.Result == "cleared" ? $"攻破{d.Name}" : e.Result == "wiped" ? $"{d.Name}：全隊潰敗" : $"{d.Name}：中途撤退";
+            g.Reports.Insert(0, new Report { Day = g.Day, Title = title, Lines = e.Lines.Concat(extra).ToList(), Good = e.Result == "cleared" && deaths == 0 });
+            if (g.Reports.Count > 30) g.Reports.RemoveRange(30, g.Reports.Count - 30);
+            g.Unread++;
+            string how = e.Result == "cleared" ? "攻破！" : e.Result == "wiped" ? "全隊潰敗。" : $"打到第 {e.FloorsCleared} 層。";
+            G.AddLog(g, $"⚔️ 遠征隊從{d.Name}回來了：{how}{(deaths > 0 ? $"陣亡 {deaths} 人。" : "")}");
+            if (e.Result == "cleared" && e.Dungeon == Data.Dungeons.Length - 1 && g.Over == null)
+            {
+                g.Over = new Over { Won = true, Day = g.Day };
+                G.AddLog(g, "🎉 深淵之主倒下了，邊境迎來了和平！");
+            }
+        }
+
+        // ── 主迴圈 ──
+        /// <summary>推進 dt 秒（應傳入 Step）。回傳這一步是否換了一天</summary>
+        public static bool Tick(Game g, Live live, double dt)
+        {
+            if (g.Over != null) return false;
+            live.Clock += dt;
+            Sync(g, live);
+
+            // 鎮上的被動回血：基本＋神殿；領主休息時更多
+            int temple = G.LevelOf(g, Data.Temple);
+            bool rest = G.LordAvailable(g) && g.LordAction == "rest";
+            foreach (var m in g.Members)
+            {
+                if (!BelongsInTown(g, m.Id)) continue;
+                var u = live.Units.FirstOrDefault(x => x.Id == m.Id);
+                if (u != null && u.Scene != Town) continue;
+                double perDay = Day.BaseHeal + 0.1 * temple + (m.Id == G.LordId && rest ? 0.3 : 0);
+                m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * perDay * dt / DaySeconds);
+            }
+
+            StepMonsters(g, live, dt);
+            Economy.StepCraft(g, dt);
+            foreach (var e in g.Expeditions.ToList()) StepExpedition(g, live, e, dt);
+            var keep = new List<Unit>();
+            foreach (var u in live.Units.ToList())
+            {
+                bool stay = u.Scene == Town ? StepTownUnit(g, live, u, dt) : IsField(u.Scene) ? StepFieldUnit(g, live, u, dt) : true; // 地城裡的人由 StepExpedition 處理
+                if (stay) keep.Add(u);
+            }
+            live.Units = keep;
+            Separate(live);
+            foreach (var f in live.Fx) f.T += dt;
+            live.Fx.RemoveAll(f => f.T >= 1.2);
+            foreach (var b in live.Banner.Values) b.T += dt;
+
+            g.Time += dt;
+            if (g.Time >= DaySeconds - 1e-9)
+            {
+                g.Time = 0;
+                Day.EndDay(g);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>測試與機器人用：直接跑完今天剩下的時間</summary>
+        public static void RunDay(Game g, Live live)
+        {
+            int day = g.Day;
+            while (g.Over == null && g.Day == day) Tick(g, live, Step);
+        }
+    }
+}

@@ -1,2 +1,4 @@
 node_modules
 dist
+tools/CoreTests/bin
+tools/CoreTests/obj

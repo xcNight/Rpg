@@ -1,0 +1,330 @@
+// 一局的狀態與基本操作。純資料、不依賴 Unity，所有亂數都由存在狀態裡的種子推進，同一個種子結果完全相同。
+// 由網頁版 src/lord/game/state.ts 移植。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BorderLord.Core
+{
+    public class Adventurer
+    {
+        public int Id;
+        public string Name;
+        public string Cls;
+        public int Lv;
+        public int Xp;
+        public double Hp;
+        /// <summary>個人的錢，會花在鎮上的商店</summary>
+        public int Gold;
+        public int Weapon;
+        public int Armor;
+        /// <summary>被招募進公會的日子</summary>
+        public int Joined;
+
+        public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
+        public void AddGear(string kind)
+        {
+            if (kind == Data.Weapon) Weapon++;
+            else Armor++;
+        }
+    }
+
+    public sealed class Visitor : Adventurer
+    {
+        /// <summary>會待到第幾天（含）</summary>
+        public int Until;
+        public int Fee;
+    }
+
+    /// <summary>
+    /// 遠征的階段：
+    /// gather 在公會門口集合 → depart 一起走出南門 → out 行軍 → fight 逐層即時戰鬥 → back 回程，從南門走回來
+    /// </summary>
+    public static class Phase
+    {
+        public const string Gather = "gather", Depart = "depart", Out = "out", Fight = "fight", Back = "back";
+    }
+
+    public sealed class Expedition
+    {
+        public int Id;
+        public int Dungeon;
+        public List<int> Party = new List<int>();
+        public string Phase;
+        /// <summary>這個階段已經過了幾秒</summary>
+        public double T;
+        /// <summary>正在打第幾層（從 1 起算，0 是還沒開打）</summary>
+        public int Floor;
+        /// <summary>出發階段已經走出城門的人</summary>
+        public List<int> Left = new List<int>();
+        /// <summary>每人身上的藥水</summary>
+        public Dictionary<int, int> Potions = new Dictionary<int, int>();
+        public double Gold;
+        /// <summary>帶回來的素材</summary>
+        public Dictionary<string, int> Items = new Dictionary<string, int>();
+        public int Kills;
+        /// <summary>這趟陣亡的人（已經從名冊移除）</summary>
+        public List<int> Dead = new List<int>();
+        /// <summary>這趟曾經倒下的人（領主倒下要昏迷休養）</summary>
+        public List<int> Ko = new List<int>();
+        /// <summary>打完的層數</summary>
+        public int FloorsCleared;
+        public List<string> Lines = new List<string>();
+        /// <summary>null、cleared、retreat、wiped</summary>
+        public string Result;
+        public int DepartedDay;
+    }
+
+    public sealed class Quest
+    {
+        public int Id;
+        /// <summary>hunt、collect、craft、dungeon</summary>
+        public string Kind;
+        /// <summary>練怪區、素材、商品或地城（索引的字串）</summary>
+        public string Target;
+        public int Count;
+        public int Progress;
+        public int Gold;
+        public int Fame;
+        /// <summary>額外的素材獎勵</summary>
+        public Dictionary<string, int> Reward = new Dictionary<string, int>();
+        /// <summary>最後一天（含）</summary>
+        public int Deadline;
+        public bool Accepted;
+    }
+
+    public sealed class GameEvent
+    {
+        public string Id;
+        public int Day;
+        /// <summary>跟這個事件有關的人（例如爭吵的兩位）</summary>
+        public List<int> Who = new List<int>();
+    }
+
+    public sealed class Report
+    {
+        public int Day;
+        public string Title;
+        public List<string> Lines = new List<string>();
+        public bool Good;
+    }
+
+    public sealed class Ledger
+    {
+        public int Shop;
+        public int Hunt;
+    }
+
+    public sealed class Craft
+    {
+        public string Item;
+        public double T;
+    }
+
+    public sealed class DeadRecord
+    {
+        public string Name, Cls, Where;
+        public int Lv, Day;
+    }
+
+    public sealed class Stats
+    {
+        public int Expeditions, Kills, Income;
+    }
+
+    public sealed class Over
+    {
+        public bool Won;
+        public int Day;
+    }
+
+    public sealed class Game
+    {
+        public const int Version = 1;
+        public int V = Version;
+        public int Seed;
+        public int Rng;
+        public int Day;
+        /// <summary>今天已經過了幾秒（一天 Sim.DaySeconds 秒）</summary>
+        public double Time;
+        /// <summary>今天到目前為止的收入，結束一天時結算進日誌</summary>
+        public Ledger Ledger = new Ledger();
+        public int Gold;
+        public int Fame;
+        /// <summary>倉庫裡的素材</summary>
+        public Dictionary<string, int> Items = new Dictionary<string, int>();
+        /// <summary>商店做好、等著賣的商品</summary>
+        public Dictionary<string, int> Stock = new Dictionary<string, int>();
+        /// <summary>每間商店正在做的東西</summary>
+        public Dictionary<string, Craft> Crafting = new Dictionary<string, Craft>();
+        /// <summary>暫停生產的商店</summary>
+        public List<string> CraftOff = new List<string>();
+        public List<Quest> Quests = new List<Quest>();
+        /// <summary>正在等玩家選擇的事件</summary>
+        public GameEvent Event;
+        public int NextId;
+        public int NextUid;
+        /// <summary>城鎮裡的建築（自由擺放）</summary>
+        public List<Placed> Buildings = new List<Placed>();
+        /// <summary>道路格子（World.TileIndex）</summary>
+        public List<int> Roads = new List<int>();
+        public List<Adventurer> Members = new List<Adventurer>();
+        public List<Visitor> Visitors = new List<Visitor>();
+        public List<Expedition> Expeditions = new List<Expedition>();
+        /// <summary>已經攻破的地城數量；下一個可挑戰的是 Cleared</summary>
+        public int Cleared;
+        /// <summary>rest、patrol、oversee、recruit、train</summary>
+        public string LordAction = "rest";
+        /// <summary>領主昏迷到第幾天（含）</summary>
+        public int LordOutUntil;
+        /// <summary>最近發生的事（舊的在前）</summary>
+        public List<string> Log = new List<string>();
+        public List<Report> Reports = new List<Report>();
+        public int Unread;
+        public List<DeadRecord> Dead = new List<DeadRecord>();
+        public Stats Stats = new Stats();
+        public Over Over;
+    }
+
+    public static class G
+    {
+        public const int LordId = 0;
+        public const int LogMax = 60;
+
+        public static void AddLog(Game g, string line)
+        {
+            g.Log.Add(line);
+            if (g.Log.Count > LogMax) g.Log.RemoveRange(0, g.Log.Count - LogMax);
+        }
+
+        // ── 亂數：mulberry32，狀態存在 g.Rng（和網頁版同一套演算法） ──
+        public static double Rand(Game g)
+        {
+            unchecked
+            {
+                g.Rng = g.Rng + 0x6d2b79f5;
+                int t = g.Rng;
+                t = (t ^ (int)((uint)t >> 15)) * (t | 1);
+                t ^= t + (t ^ (int)((uint)t >> 7)) * (t | 61);
+                return (uint)(t ^ (int)((uint)t >> 14)) / 4294967296.0;
+            }
+        }
+        public static int RandInt(Game g, int lo, int hi) => lo + (int)Math.Floor(Rand(g) * (hi - lo + 1));
+        public static T Pick<T>(Game g, IList<T> arr) => arr[(int)Math.Floor(Rand(g) * arr.Count)];
+
+        // ── 冒險者數值 ──
+        public static int MaxHp(Adventurer a) => MaxHp(a.Cls, a.Lv);
+        public static int MaxHp(string cls, int lv)
+        {
+            var c = Data.Classes[cls];
+            return M.Round(c.Hp + c.GHp * (lv - 1));
+        }
+        public static int Atk(Adventurer a)
+        {
+            var c = Data.Classes[a.Cls];
+            return M.Round(c.Atk + c.GAtk * (a.Lv - 1) + Data.WeaponAtk * a.Weapon);
+        }
+        public static int Def(Adventurer a)
+        {
+            var c = Data.Classes[a.Cls];
+            return M.Round(c.Def + c.GDef * (a.Lv - 1) + Data.ArmorDef * a.Armor);
+        }
+        /// <summary>粗略的戰力，給介面與機器人參考</summary>
+        public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Lord ? 1.1 : 1));
+
+        /// <summary>加經驗並處理升級，回傳升了幾級</summary>
+        public static int GainXp(Adventurer a, double xp)
+        {
+            if (a.Lv >= Data.MaxLevel) return 0;
+            a.Xp += M.Round(xp);
+            int ups = 0;
+            while (a.Lv < Data.MaxLevel && a.Xp >= Data.XpToNext(a.Lv))
+            {
+                a.Xp -= Data.XpToNext(a.Lv);
+                int before = MaxHp(a);
+                a.Lv++;
+                a.Hp += MaxHp(a) - before;
+                ups++;
+            }
+            if (a.Lv >= Data.MaxLevel) a.Xp = 0;
+            return ups;
+        }
+
+        public static Adventurer MakeAdventurer(Game g, string cls, int lv)
+        {
+            var used = new HashSet<string>(g.Members.Select(m => m.Name).Concat(g.Visitors.Select(v => v.Name)));
+            var free = Data.Names.Where(n => !used.Contains(n)).ToList();
+            string name = free.Count > 0 ? Pick(g, free) : Pick(g, Data.Names) + "二世";
+            var a = new Adventurer { Id = g.NextId++, Name = name, Cls = cls, Lv = lv, Gold = 20 + 10 * lv, Joined = g.Day };
+            a.Hp = MaxHp(a);
+            // 高等級的冒險者自帶一點裝備
+            a.Weapon = Math.Min(3, (lv - 1) / 4);
+            a.Armor = Math.Min(3, (lv - 1) / 5);
+            return a;
+        }
+
+        public static Visitor ToVisitor(Adventurer a, int until, int fee) => new Visitor
+        {
+            Id = a.Id, Name = a.Name, Cls = a.Cls, Lv = a.Lv, Xp = a.Xp, Hp = a.Hp, Gold = a.Gold,
+            Weapon = a.Weapon, Armor = a.Armor, Joined = a.Joined, Until = until, Fee = fee,
+        };
+
+        public static Game NewGame(int seed)
+        {
+            var g = new Game
+            {
+                Seed = seed,
+                Rng = seed,
+                Day = 1,
+                Gold = 400,
+                NextId = 1,
+                NextUid = 2,
+                // 公會在城鎮中央，門口對著大街
+                Buildings = new List<Placed> { new Placed { Uid = 1, Id = Data.Guild, X = 12, Y = 8, Lv = 1, Building = 0 } },
+                Roads = World.StartingRoads(),
+            };
+            var lordA = new Adventurer { Id = LordId, Name = "你", Cls = Data.Lord, Lv = 1, Joined = 1 };
+            lordA.Hp = MaxHp(lordA);
+            g.Members.Add(lordA);
+            // 開局兩位：一位戰士與一位隨機職業
+            g.Members.Add(MakeAdventurer(g, Data.Warrior, 1));
+            g.Members.Add(MakeAdventurer(g, Pick(g, Data.HireClasses.Where(c => c != Data.Warrior).ToList()), 1));
+            AddLog(g, "你接下了這塊邊境領地。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
+            return g;
+        }
+
+        // ── 查詢 ──
+        public static IEnumerable<Placed> BuildingsOf(Game g, string id) => g.Buildings.Where(b => b.Id == id);
+
+        /// <summary>已經可以使用的最高等級（蓋好的）；升級中的建築仍以原等級運作</summary>
+        public static int LevelOf(Game g, string id)
+        {
+            int best = 0;
+            foreach (var b in BuildingsOf(g, id)) best = Math.Max(best, b.Building > 0 ? b.Lv - 1 : b.Lv);
+            return best;
+        }
+        /// <summary>已經編進遠征隊的人（含還在集合中的）</summary>
+        public static HashSet<int> BusyIds(Game g) => new HashSet<int>(g.Expeditions.SelectMany(e => e.Party));
+        /// <summary>已經離開城鎮的遠征隊員（集合中的人還在鎮上）</summary>
+        public static HashSet<int> AwayIds(Game g) => new HashSet<int>(g.Expeditions.Where(e => e.Phase != Phase.Gather).SelectMany(e => e.Party));
+        public static Adventurer Lord(Game g) => g.Members.First(m => m.Id == LordId);
+        public static Adventurer Member(Game g, int id) => g.Members.FirstOrDefault(m => m.Id == id);
+        public static bool LordAvailable(Game g) => !BusyIds(g).Contains(LordId) && g.LordOutUntil < g.Day;
+        /// <summary>公會成員（不含領主）人數</summary>
+        public static int HiredCount(Game g) => g.Members.Count(m => m.Id != LordId);
+        public static int Capacity(Game g) => Data.GuildCapacity(Math.Max(1, LevelOf(g, Data.Guild)));
+
+        // ── 素材（袋子是「素材 → 數量」） ──
+        public static int Get(Dictionary<string, int> bag, string k) => bag.TryGetValue(k, out var n) ? n : 0;
+        public static bool Have(Game g, Dictionary<string, int> bag) => bag.All(kv => Get(g.Items, kv.Key) >= kv.Value);
+        public static void Take(Game g, Dictionary<string, int> bag)
+        {
+            foreach (var kv in bag) g.Items[kv.Key] = Get(g.Items, kv.Key) - kv.Value;
+        }
+        public static void Give(Dictionary<string, int> target, Dictionary<string, int> bag)
+        {
+            foreach (var kv in bag) target[kv.Key] = Get(target, kv.Key) + kv.Value;
+        }
+        public static void Give(Dictionary<string, int> target, string k, int n) => target[k] = Get(target, k) + n;
+    }
+}
