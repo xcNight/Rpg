@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#14161c" />
+    <title>邊境領主</title>
+    <style>
+      :root {
+        --bg: #f2efe8;
+        --fg: #23211c;
+        --muted: #6a665c;
+        --btn: #e2ded2;
+        --btn-hover: #d6d1c3;
+        --btn-border: #b9b3a1;
+        --sel: #fff7d6;
+        --veil: rgba(20, 22, 28, 0.6);
+        --warn: #b3261e;
+        --good: #1f7a3a;
+        --gold: #8a6100;
+        --tile: #e9e4d6;
+        --tile-empty: #ddd7c6;
+        --bar: #c9c2ae;
+        --hp: #3f8f4f;
+        --xp: #5a6fbf;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14161c;
+          --fg: #e8e6df;
+          --muted: #a9a79f;
+          --btn: #2a2e3a;
+          --btn-hover: #353a49;
+          --btn-border: #454b5c;
+          --sel: #3d4458;
+          --warn: #ff8a80;
+          --good: #7fd99a;
+          --gold: #f0c674;
+          --tile: #242833;
+          --tile-empty: #1c1f27;
+          --bar: #3a3f4d;
+          --hp: #6cc27f;
+          --xp: #8fa2f0;
+        }
+      }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: system-ui, 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 10px 14px 120px;
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+      }
+      h1 { font-size: 20px; margin: 4px 0 6px; }
+      h2 { font-size: 15px; margin: 16px 0 6px; }
+      button {
+        background: var(--btn);
+        color: inherit;
+        border: 1px solid var(--btn-border);
+        border-radius: 8px;
+        padding: 0 12px;
+        min-height: 44px;
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      button:hover:not([disabled]) { background: var(--btn-hover); }
+      button[disabled] { opacity: 0.45; cursor: not-allowed; }
+      button.primary { font-weight: 600; background: var(--fg); color: var(--bg); border-color: var(--fg); }
+      button.primary:hover:not([disabled]) { background: var(--fg); opacity: 0.88; }
+      button.danger { color: var(--warn); }
+      .hud { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; margin-bottom: 8px; }
+      .hud b { font-variant-numeric: tabular-nums; }
+      .hud .gold { color: var(--gold); }
+      .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 10px; }
+      .tabs button { padding: 0 4px; position: relative; }
+      .tabs button.on { background: var(--sel); border-color: var(--fg); font-weight: 600; }
+      .badge {
+        position: absolute; top: -6px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px;
+        background: var(--warn); color: #fff; font-size: 12px; line-height: 20px; padding: 0 5px;
+      }
+      .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+      .warn { color: var(--warn); }
+      .good { color: var(--good); }
+
+      /* 領地格子 */
+      .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+      .tile {
+        aspect-ratio: 1; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: var(--tile); font-size: 12px; line-height: 1.2; text-align: center; min-height: 0;
+      }
+      .tile.empty { background: var(--tile-empty); color: var(--muted); font-size: 20px; border-style: dashed; }
+      .tile .ic { font-size: 26px; line-height: 1.1; }
+      .tile .lv { color: var(--muted); }
+      .tile.wip { opacity: 0.7; border-style: dashed; }
+      @media (max-width: 420px) { .tile .nm { display: none; } .tile .ic { font-size: 22px; } }
+
+      /* 卡片 */
+      .cards { display: grid; gap: 8px; }
+      @media (min-width: 600px) { .cards.two { grid-template-columns: 1fr 1fr; } }
+      .card {
+        border: 1px solid var(--btn-border); border-radius: 8px; background: var(--btn); padding: 8px 10px; font-size: 14px;
+      }
+      .card .top { display: flex; align-items: baseline; gap: 8px; }
+      .card .name { font-weight: 600; font-size: 15px; }
+      .card .sub { color: var(--muted); font-size: 13px; }
+      .card .right { margin-left: auto; }
+      .card .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+      .card.sel { background: var(--sel); border-color: var(--fg); }
+      .card.dim { opacity: 0.55; }
+      .bar { height: 6px; background: var(--bar); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+      .bar > i { display: block; height: 100%; background: var(--hp); }
+      .bar.xp > i { background: var(--xp); }
+      .bar.low > i { background: var(--warn); }
+      button.card { text-align: left; width: 100%; min-height: 0; }
+
+      /* 下方固定列 */
+      .footer {
+        position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--btn-border);
+        padding: 8px 14px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+      }
+      .footer .inner { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+      .footer button { flex: 1; }
+      .log { font-size: 13px; line-height: 1.6; border: 1px solid var(--btn-border); background: var(--btn); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
+      .log div + div { margin-top: 2px; }
+
+      /* 對話框 */
+      .modal { position: fixed; inset: 0; background: var(--veil); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+      .modal[hidden] { display: none; }
+      .sheet {
+        background: var(--bg); width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto;
+        border-radius: 14px 14px 0 0; padding: 14px 16px; padding-bottom: max(16px, env(safe-area-inset-bottom));
+      }
+      @media (min-width: 600px) { .modal { align-items: center; } .sheet { border-radius: 14px; } }
+      .sheet h3 { margin: 0 0 8px; font-size: 18px; }
+      .sheet .actions { display: flex; gap: 8px; margin-top: 12px; }
+      .sheet .actions button { flex: 1; }
+      .report { font-size: 14px; line-height: 1.7; }
+      .report .floor { font-weight: 600; margin-top: 6px; }
+      .opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
+      .opt .desc { font-size: 13px; color: var(--muted); grid-column: 1; }
+      .opt button { grid-column: 2; grid-row: 1 / span 3; min-width: 5.5em; }
+      .howto { margin-top: 20px; font-size: 14px; }
+      .howto summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+      .howto ul { margin: 0; padding-left: 1.2em; color: var(--muted); line-height: 1.7; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>邊境領主</h1>
+      <div id="hud" class="hud"></div>
+      <nav id="tabs" class="tabs"></nav>
+      <div id="log"></div>
+      <section id="view"></section>
+      <details class="howto">
+        <summary>怎麼玩？</summary>
+        <ul>
+          <li><b>目標</b>：一年（120 天）內攻破最深處的「深淵之門」，打倒深淵之主。</li>
+          <li><b>領地</b>：點空地蓋建築、點建築升級。酒館吸引冒險者，商店賺冒險者的錢，民宅收稅。</li>
+          <li><b>公會</b>：招募來訪的冒險者。每位成員每天要付薪水，薪水會被他們花在你的商店裡。</li>
+          <li><b>出征</b>：選地城與最多 4 人（可以帶上領主）。戰鬥自動進行，隊伍回來後看戰報。</li>
+          <li><b>陣亡是永久的</b>：倒下的人可能救不回來。牧師、神殿與藥水能降低風險。領主不會死，但會昏迷休養。</li>
+          <li><b>領主</b>：沒出征時，每天可以選一件事做：巡視市集、督工、張貼招募、練劍或休息。</li>
+          <li>進度自動存在這台裝置的瀏覽器裡。</li>
+        </ul>
+      </details>
+    </main>
+    <div class="footer"><div class="inner" id="footer"></div></div>
+    <div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+    <script type="module" src="../src/lord/main.ts"></script>
+  </body>
+</html>

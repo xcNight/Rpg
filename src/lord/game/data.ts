@@ -1,0 +1,182 @@
+// 《邊境領主》的靜態資料：職業、建築、地城、名字。所有可調整的數值集中在這裡。
+
+export type ClassId = 'lord' | 'warrior' | 'archer' | 'mage' | 'priest' | 'rogue';
+
+export interface ClassInfo {
+  name: string;
+  icon: string;
+  /** 一級時的數值 */
+  hp: number;
+  atk: number;
+  def: number;
+  spd: number;
+  /** 每升一級增加的數值 */
+  gHp: number;
+  gAtk: number;
+  gDef: number;
+  desc: string;
+}
+
+export const CLASS_INFO: Record<ClassId, ClassInfo> = {
+  lord: { name: '領主', icon: '👑', hp: 70, atk: 10, def: 6, spd: 5, gHp: 13, gAtk: 2.3, gDef: 1.5, desc: '同行時全隊攻擊 +10%；倒下不會死，只會昏迷' },
+  warrior: { name: '戰士', icon: '🛡️', hp: 60, atk: 9, def: 6, spd: 4, gHp: 12, gAtk: 2, gDef: 1.5, desc: '血厚，敵人較常攻擊他' },
+  archer: { name: '弓手', icon: '🏹', hp: 40, atk: 12, def: 3, spd: 7, gHp: 8, gAtk: 2.6, gDef: 0.8, desc: '每場戰鬥第一回合射兩箭' },
+  mage: { name: '法師', icon: '🔮', hp: 32, atk: 10, def: 2, spd: 5, gHp: 6, gAtk: 2.3, gDef: 0.6, desc: '法術打中所有敵人（每個 60%）' },
+  priest: { name: '牧師', icon: '✨', hp: 38, atk: 6, def: 3, spd: 5, gHp: 7, gAtk: 1.2, gDef: 1, desc: '治療隊友；有牧師站著時，倒下的人較不會死' },
+  rogue: { name: '盜賊', icon: '🗡️', hp: 42, atk: 10, def: 3, spd: 9, gHp: 8, gAtk: 2.2, gDef: 0.9, desc: '25% 閃避；同行時金幣與素材 +25%' },
+};
+
+export const HIRE_CLASSES: ClassId[] = ['warrior', 'archer', 'mage', 'priest', 'rogue'];
+export const MAX_LEVEL = 30;
+
+/** 從 lv 升到 lv+1 需要的經驗 */
+export function xpToNext(lv: number): number {
+  return Math.round(15 * Math.pow(lv, 1.6));
+}
+
+// ── 裝備 ──
+export const GEAR_MAX = 6;
+/** 武器每級攻擊、防具每級防禦 */
+export const WEAPON_ATK = 3;
+export const ARMOR_DEF = 2;
+/** 買第 n 級裝備（n 從 1 起算）的價格 */
+export function gearPrice(n: number): number {
+  return 25 * n * n + 15;
+}
+/** 商店等級 L 最多能賣到第 2L 級 */
+export function gearCap(shopLevel: number): number {
+  return Math.min(GEAR_MAX, shopLevel * 2);
+}
+
+// ── 建築 ──
+export type BuildingId = 'guild' | 'tavern' | 'inn' | 'weapon' | 'armor' | 'apothecary' | 'training' | 'temple' | 'house';
+
+export interface BuildingInfo {
+  name: string;
+  icon: string;
+  /** 建造（一級）的價格；升到 L 級的價格為 base × L */
+  gold: number;
+  mats: number;
+  days: number;
+  /** 每級每天的維護費 */
+  upkeep: number;
+  /** 每局最多幾棟（民宅可以很多棟） */
+  limit: number;
+  /** 需要多少聲望才能建造 */
+  fame: number;
+  desc: (lv: number) => string;
+}
+
+export const MAX_BUILDING_LEVEL = 3;
+
+export const BUILDING_INFO: Record<BuildingId, BuildingInfo> = {
+  guild: { name: '冒險者公會', icon: '🏰', gold: 300, mats: 6, days: 3, upkeep: 0, limit: 1, fame: 0, desc: (l) => `成員上限 ${guildCapacity(l)} 人` },
+  tavern: { name: '酒館', icon: '🍺', gold: 120, mats: 0, days: 2, upkeep: 2, limit: 1, fame: 0, desc: (l) => `來訪冒險者變多；留在鎮上的冒險者每天花 ${3 * l} 金幣` },
+  house: { name: '民宅', icon: '🏠', gold: 80, mats: 0, days: 1, upkeep: 0, limit: 12, fame: 0, desc: (l) => `每天稅收 ${houseTax(l)} 金幣` },
+  inn: { name: '旅店', icon: '🛏️', gold: 180, mats: 0, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `鎮上冒險者回血 +${10 * l}%／天；每人每天付 ${3 * l} 金幣` },
+  weapon: { name: '武器店', icon: '⚔️', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買武器，最高 +${gearCap(l)}` },
+  armor: { name: '防具店', icon: '🥋', gold: 220, mats: 2, days: 2, upkeep: 3, limit: 1, fame: 10, desc: (l) => `冒險者自掏腰包買防具，最高 +${gearCap(l)}` },
+  apothecary: { name: '藥鋪', icon: '⚗️', gold: 160, mats: 1, days: 2, upkeep: 2, limit: 1, fame: 20, desc: (l) => `出征時每人自動買 ${l} 瓶藥水（每瓶 ${POTION_PRICE} 金幣）` },
+  training: { name: '訓練場', icon: '🎯', gold: 260, mats: 4, days: 3, upkeep: 4, limit: 1, fame: 30, desc: (l) => `留在鎮上的冒險者每天得到 ${8 * l} 點經驗` },
+  temple: { name: '神殿', icon: '⛪', gold: 380, mats: 8, days: 4, upkeep: 5, limit: 1, fame: 60, desc: (l) => `鎮上回血 +${10 * l}%／天；地城中倒下的人死亡率 −${7 * l}%` },
+};
+
+export const BUILDING_LIST = Object.keys(BUILDING_INFO) as BuildingId[];
+
+export function guildCapacity(lv: number): number {
+  return 2 + 2 * lv;
+}
+export function houseTax(lv: number): number {
+  return 4 * lv;
+}
+export const POTION_PRICE = 12;
+
+/** 升到 lv 級需要的費用 */
+export function buildCost(id: BuildingId, lv: number): { gold: number; mats: number; days: number } {
+  const b = BUILDING_INFO[id];
+  return { gold: b.gold * lv, mats: b.mats * lv, days: b.days + (lv - 1) };
+}
+
+// ── 地城 ──
+export interface DungeonInfo {
+  name: string;
+  /** 建議等級，也決定魔物強度 */
+  rank: number;
+  floors: number;
+  /** 來回需要的天數 */
+  days: number;
+  /** 每層的素材 */
+  mats: number;
+  monsters: string[];
+  boss: string;
+}
+
+export const DUNGEONS: DungeonInfo[] = [
+  { name: '哥布林洞窟', rank: 1, floors: 3, days: 2, mats: 1, monsters: ['哥布林', '洞穴蝙蝠', '大老鼠'], boss: '哥布林頭目' },
+  { name: '迷霧森林', rank: 3, floors: 4, days: 3, mats: 1, monsters: ['野狼', '毒蘑菇人', '森林盜匪'], boss: '霧中巨熊' },
+  { name: '廢棄礦坑', rank: 6, floors: 4, days: 3, mats: 2, monsters: ['礦坑蜘蛛', '石像鬼', '狗頭人'], boss: '鐵甲蜈蚣' },
+  { name: '亡者墓穴', rank: 9, floors: 5, days: 4, mats: 2, monsters: ['骷髏兵', '食屍鬼', '怨靈'], boss: '墓穴巫妖' },
+  { name: '飛龍斷崖', rank: 12, floors: 5, days: 5, mats: 3, monsters: ['鷹身女妖', '幼龍', '岩石巨人'], boss: '赤鱗飛龍' },
+  { name: '深淵之門', rank: 15, floors: 6, days: 6, mats: 3, monsters: ['深淵惡魔', '影之騎士', '虛空觸手'], boss: '深淵之主' },
+];
+
+export interface MonsterStats {
+  name: string;
+  hp: number;
+  atk: number;
+  def: number;
+  spd: number;
+  xp: number;
+  gold: number;
+  boss: boolean;
+}
+
+export function monsterStats(rank: number, name: string, boss: boolean): MonsterStats {
+  const m = {
+    name,
+    // 前期溫和、後期加速變強（二次項）
+    hp: 14 + 9 * rank + 0.3 * rank * rank,
+    atk: 4 + 2.2 * rank + 0.05 * rank * rank,
+    def: 1 + 1.2 * rank,
+    spd: 5,
+    xp: 4 + 2 * rank,
+    gold: 5 + 3 * rank,
+    boss,
+  };
+  if (boss) {
+    m.hp *= 4.5;
+    m.atk *= 1.5;
+    m.def *= 1.3;
+    m.spd = 6;
+    m.xp *= 6;
+    m.gold *= 8;
+  }
+  return m;
+}
+
+/** 第一次攻破地城得到的聲望 */
+export function firstClearFame(dungeon: number): number {
+  return 15 * (dungeon + 1);
+}
+
+// ── 一局的長度：一年四季，每季 30 天 ──
+export const DAYS_PER_SEASON = 30;
+export const SEASONS = ['春', '夏', '秋', '冬'];
+export const YEAR_DAYS = DAYS_PER_SEASON * SEASONS.length;
+
+export function dateLabel(day: number): string {
+  const s = Math.min(SEASONS.length - 1, Math.floor((day - 1) / DAYS_PER_SEASON));
+  const d = ((day - 1) % DAYS_PER_SEASON) + 1;
+  return `${SEASONS[s]}季 第 ${d} 天`;
+}
+
+// ── 領地 ──
+export const GRID_W = 6;
+export const GRID_H = 5;
+
+export const NAMES = [
+  '亞倫', '貝拉', '卡爾', '黛娜', '艾德', '菲歐娜', '葛雷', '海倫', '伊凡', '茱莉',
+  '凱爾', '莉娜', '馬可', '妮娜', '奧斯卡', '佩拉', '昆恩', '羅莎', '塞拉斯', '泰莎',
+  '烏爾', '薇拉', '威爾', '珊卓', '雷恩', '艾莉絲', '布蘭', '柯拉', '德瑞克', '伊芙',
+  '加文', '海莉', '洛克', '米拉', '諾亞', '歐菲', '派克', '瑞秋', '席恩', '提雅',
+];

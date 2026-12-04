@@ -1,8 +1,23 @@
-# 最後一夜
+# 最後一夜／邊境領主
 
-西方奇幻 Roguelike 守城遊戲，在瀏覽器遊玩，手機與電腦皆可。帶領一座邊境小鎮撐過七個夜晚。
+這個專案裡有兩款西方奇幻瀏覽器遊戲，手機與電腦皆可玩：
 
-完整設計與開發紀錄請見 [docs/design.md](docs/design.md)。
+- **最後一夜**（首頁 `/`）：Roguelike 守城遊戲，帶領一座邊境小鎮撐過七個夜晚。設計見 [docs/design.md](docs/design.md)。
+- **邊境領主**（`/lord/`）：領地經營＋冒險者公會。蓋建築、收稅、招募冒險者、派隊伍攻略地城，領主也能親自出征。設計見 [docs/lord-design.md](docs/lord-design.md)。
+
+## 邊境領主的玩法
+
+- **目標**：一年（120 天）內攻破最深處的「深淵之門」。
+- **領地**：點空地蓋建築、點建築升級。酒館吸引冒險者，商店與旅店賺冒險者的錢，民宅收稅。
+- **公會**：招募來訪的冒險者，每人每天領薪水，薪水會被花在你的商店裡。
+- **出征**：選地城與最多 4 人，自動戰鬥，回來後看戰報。陣亡是永久的；領主不會死，但會昏迷休養。
+- **領主**：沒出征時每天選一件事做（巡視市集、督工、張貼招募、練劍、休息）。
+
+開發伺服器啟動後，開啟 `http://localhost:5173/lord/` 遊玩。測試用網址參數 `?seed=N` 會以指定種子開新局，不讀也不寫存檔。
+
+---
+
+以下是《最後一夜》的說明。
 
 ## 玩法
 
@@ -32,7 +47,7 @@ npm run dev
 | `npm run dev` | 啟動開發伺服器 |
 | `npm test` | 執行單元測試 |
 | `npm run build` | 型別檢查並建置到 `dist/` |
-| `npm run build:single` | 建置並合併成單一檔案 `dist/single.html` |
+| `npm run build:single` | 建置並合併成單一檔案：`dist/single.html`（最後一夜）、`dist/lord-single.html`（邊境領主） |
 
 測試用網址參數（使用時不讀也不寫存檔）：
 
@@ -46,3 +61,4 @@ npm run dev
   - `sim.ts` 夜戰、`run.ts` 一局與白天工作、`events.ts` 每日事件、`people.ts` 出身與特質、`disaster.ts` 災厄、`buildings.ts` 建築、`meta.ts` 餘燼與解鎖、`save.ts` 存檔
 - `src/render.ts`：只讀取狀態並繪製
 - `src/main.ts`：輸入、遊戲迴圈與介面
+- `lord/index.html`、`src/lord/`：《邊境領主》，結構見 [docs/lord-design.md](docs/lord-design.md)
