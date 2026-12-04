@@ -32,7 +32,8 @@ import {
   W,
   WALL_HP,
 } from './game/sim';
-import { ensureAudio, isMuted, measure, play, setMuted, SFX_NAMES } from './audio';
+import { ensureAudio, isMuted, isMusicMuted, measure, play, setMuted, setMusicMuted, SFX_NAMES } from './audio';
+import { measureTrack, musicState, setMusicIntensity, setMusicTrack } from './music';
 import { circle, color, fitCanvas } from './pixel';
 import { render, renderCampScene, TILE } from './render';
 import { BUILDING_INFO } from './game/buildings';
@@ -80,7 +81,7 @@ document.addEventListener(
   'click',
   (ev) => {
     const b = (ev.target as HTMLElement | null)?.closest('button');
-    if (b && !b.disabled && !b.dataset.silent && b.id !== 'mute') play('click');
+    if (b && !b.disabled && !b.dataset.silent && b.id !== 'mute' && b.id !== 'musicBtn') play('click');
   },
   { capture: true },
 );
@@ -95,9 +96,20 @@ btnMute.addEventListener('click', () => {
   play('click'); // 打開時回個聲，讓人知道有聲音
 });
 syncMute();
+const btnMusic = document.getElementById('musicBtn') as HTMLButtonElement;
+function syncMusic() {
+  btnMusic.textContent = isMusicMuted() ? '音樂：關' : '音樂：開';
+  btnMusic.setAttribute('aria-pressed', String(!isMusicMuted()));
+}
+btnMusic.addEventListener('click', () => {
+  setMusicMuted(!isMusicMuted());
+  syncMusic();
+  play('click');
+});
+syncMusic();
 // 測試用：?sfxtest 時把量測函式掛到 window，讓自動化測試離線渲染每個音效並檢查波形
 if (new URLSearchParams(location.search).has('sfxtest')) {
-  (window as unknown as Record<string, unknown>).__audioTest = { measure, names: SFX_NAMES };
+  (window as unknown as Record<string, unknown>).__audioTest = { measure, names: SFX_NAMES, measureTrack, musicState };
 }
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -220,6 +232,8 @@ let speed = 1;
 /** 進入白天：以目前名冊建立預覽畫面，並顯示工作指派面板 */
 function enterDay() {
   mode = 'day';
+  setMusicTrack('day');
+  setMusicIntensity(1);
   game = startNight(run);
   settled = true;
   shownNight = run.night;
@@ -265,6 +279,7 @@ function startNightFromDay() {
 /** 以目前的局狀態開始夜晚戰鬥（白天已結算）。從存檔接續時也走這裡 */
 function launchNight() {
   mode = 'night';
+  setMusicTrack('night');
   game = startNight(run);
   settled = false;
   shownNight = run.night;
@@ -328,6 +343,8 @@ function enterCamp(note = '') {
   elCampNote.textContent = note;
   refit();
   renderCamp();
+  setMusicTrack('camp');
+  setMusicIntensity(1);
 }
 
 function renderCamp() {
@@ -708,8 +725,14 @@ function updateHud() {
       return b;
     }),
   );
+  if (game.phase === 'night') {
+    // 首領現身就換成首領曲；其餘時候依場上敵人的多寡決定夜晚曲加入哪些聲部
+    setMusicTrack(boss ? 'boss' : 'night');
+    setMusicIntensity(0.25 + game.enemies.length / 12);
+  }
   if (game.phase !== 'night' && !settled) {
     settled = true;
+    setMusicTrack(null); // 這一夜結束：音樂淡出，換成勝負的音效
     const nightNo = run.night;
     const died = game.villagers.filter((v) => !v.alive).map((v) => v.name);
     const earlyDawn = game.bossSpawned && game.time < game.nightLength;
