@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    在這裡（沒有 Unity 編輯器的環境）對 Unity 畫面程式做編譯檢查。
+    參考的是 NuGet 上的 UnityEngine 2021.3 參考組件與 uGUI 參考組件：只要能在這裡編譯，
+    用到的就是 Unity 2021.3 以來都有的 API，Unity 6 也能編譯。實際執行仍以 Unity 編輯器為準。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0618;CS0649;CS0414;CS0169</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/Assets/BorderLord/Core/**/*.cs" />
+    <Compile Include="../../unity/Assets/BorderLord/Game/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <!-- uGUI 參考組件：只取 UnityEngine.UI.dll，它附帶的舊版 UnityEngine 不要用（改用上面 2021.3 的模組） -->
+    <PackageReference Include="Unity3D.UnityEngine.UI" Version="2018.3.5.1" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Unity3D.UnityEngine" Version="2018.3.5.1" ExcludeAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(PkgUnity3D_UnityEngine_UI)/lib/UnityEngine.UI.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
