@@ -14,7 +14,7 @@
 
 ## 開啟專案
 
-1. 安裝 **Unity Hub**，再從 Hub 安裝 **Unity 6 LTS**（6000.0 系列），勾選 **Android Build Support**（含 OpenJDK 與 Android SDK & NDK）。
+1. 安裝 **Unity Hub**，再從 Hub 安裝 **Unity 6.3 LTS**（6000.3 系列，目前用 6000.3.30f1），勾選 **Android Build Support**（含 OpenJDK 與 Android SDK & NDK）。
 2. Unity Hub →「Add」→「Add project from disk」→ 選這個 `unity/` 資料夾。
 3. 第一次開啟時：
    - 如果 Hub 說找不到 `ProjectSettings/ProjectVersion.txt` 裡的版本，選你安裝的 Unity 6 版本開啟即可。
