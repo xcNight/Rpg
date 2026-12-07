@@ -524,15 +524,54 @@ namespace BorderLord.Tests
                 {
                     var g = G.NewGame(3);
                     g.Gold = 1000;
-                    g.Items = new Dictionary<string, int> { [Data.Bone] = 5 };
+                    g.Items = new Dictionary<string, int> { [Data.Bone] = 5, [Data.Herb] = 5, [Data.Ore] = 5 };
+                    g.Trust = 50;
                     for (int k = 0; k < 3; k++) g.Members.Add(G.MakeAdventurer(g, Data.Warrior, 1));
                     g.Event = new GameEvent { Id = id, Day = 3, Who = new List<int> { g.Members[1].Id, g.Members[2].Id } };
+                    // 收人的事件要有空的名額
+                    if (id == "recruit") g.Members.RemoveAll(m => m.Id != G.MasterId && !g.Event.Who.Contains(m.Id));
                     Assert.That(Events.WhyNotChoose(g, i), Is.Null, $"{id} 第 {i} 個選項");
                     Assert.That(Events.Choose(g, i), Is.Not.Null);
                     Assert.That(g.Event, Is.Null);
                     Assert.That(g.Members.Any(m => m.Id == G.MasterId), Is.True);
                 }
             }
+        }
+
+        [Test]
+        public void 事件_三十種以上且各時期都有得抽()
+        {
+            Assert.That(Events.List.Length, Is.GreaterThanOrEqualTo(30));
+            Assert.That(Events.List.Distinct().Count(), Is.EqualTo(Events.List.Length));
+            Assert.That(Events.List.All(id => Events.Defs.ContainsKey(id)), Is.True);
+            Assert.That(Events.Defs.Keys.All(id => Events.List.Contains(id)), Is.True);
+            // 開局沒有雇人時也抽得到，且需要人的事件不會被抽到
+            var g = G.NewGame(5);
+            g.Day = 5;
+            var seen = new HashSet<string>();
+            for (int i = 0; i < 400; i++)
+            {
+                g.Event = null;
+                var e = Events.Roll(g);
+                if (e == null) continue;
+                seen.Add(e.Id);
+                Assert.That(e.Who.Count, Is.EqualTo(Events.Defs[e.Id].People), e.Id);
+            }
+            Assert.That(seen.Count, Is.GreaterThanOrEqualTo(4));
+            // 後期人多時，抽得到的種類更多，牽涉的人都在公會裡
+            DevTools.JumpTo(g, 3);
+            g.Day = 40;
+            for (int k = 0; k < 5; k++) g.Members.Add(G.MakeAdventurer(g, Data.Warrior, 3));
+            var late = new HashSet<string>();
+            for (int i = 0; i < 2000; i++)
+            {
+                g.Event = null;
+                var e = Events.Roll(g);
+                if (e == null) continue;
+                late.Add(e.Id);
+                Assert.That(e.Who.All(id => G.Member(g, id) != null && id != G.MasterId), Is.True);
+            }
+            Assert.That(late.Count, Is.GreaterThanOrEqualTo(20));
         }
 
         [Test]
