@@ -187,6 +187,19 @@ namespace BorderLord.App
         /// <summary>人物的一格：寬 24、高 26，腳底在 (12, 24)，面向右</summary>
         public static Sprite Person(string cls, int hairIdx, Pose pose) => Cached($"person:{cls}:{hairIdx % 6}:{pose}", () => PixArt.Person(cls, hairIdx, pose).ToSprite(new Vector2(0.5f, 2f / 26f)));
 
+        /// <summary>
+        /// 劇情對話框的頭像：有自製圖（Art/portraits/{look}.png）就用，否則把程式畫的人物裁成上半身。
+        /// look 是職業代號或 noble（領主）。
+        /// </summary>
+        public static Sprite Portrait(string look) => UserSprite("portraits/" + look, new Vector2(0.5f, 0.5f)) ?? Cached("portrait:" + look, () =>
+        {
+            var full = PixArt.Person(look, look == "noble" ? 2 : 0, Pose.Idle);
+            var crop = new Pix(20, 19);
+            for (int y = 0; y < crop.H; y++)
+                for (int x = 0; x < crop.W; x++) crop.Set(x, y, full.Get(x + 2, y + 1));
+            return crop.ToSprite(new Vector2(0.5f, 0.5f));
+        });
+
         // ── 魔物 ──
         /// <summary>佔位魔物：依代號挑體型（不認得的用史萊姆）；首領比較大。腳底在底部中央</summary>
         public static Sprite Monster(string slug, int rank, bool boss, int frame) => Cached($"mon:{slug}:{rank}:{boss}:{frame}", () =>

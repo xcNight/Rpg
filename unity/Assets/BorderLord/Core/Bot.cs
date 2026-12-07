@@ -9,17 +9,23 @@ namespace BorderLord.Core
     public sealed class BotSummary
     {
         public bool Won;
-        public int Day, Cleared, Deaths, LordLv;
+        public int Day, Cleared, Deaths, MasterLv;
     }
 
     public static class Bot
     {
-        static readonly string[] BuildOrder = { Data.Tavern, Data.House, Data.House, Data.Weapon, Data.Armor, Data.Inn, Data.House, Data.Apothecary, Data.Training, Data.House, Data.Temple, Data.House };
+        static readonly string[] BuildOrder = { Data.Tavern, Data.Weapon, Data.Armor, Data.Inn, Data.Apothecary, Data.Training, Data.Temple };
         const int Reserve = 120;
 
         /// <summary>早上做完決定，然後讓城鎮即時跑完一天</summary>
         public static void PlayDay(Game g, Live live)
         {
+            // 劇情：直接看完
+            Story.Check(g);
+            while (g.Story.Showing != null) Story.Finish(g);
+            // 附條件通過的申請：付得起就接受
+            foreach (var a in g.Applications.ToList())
+                if (a.Status == Town.Conditional && Town.WhyNotAccept(g, a.Id) == null && g.Gold - a.Extra > Reserve) Town.Accept(g, a.Id);
             // 事件：有閒錢就選第一個能選的，否則選最後一個（通常是拒絕）
             if (g.Event != null)
             {
@@ -36,28 +42,28 @@ namespace BorderLord.Core
             // 委託：有空位就接，能交就交
             foreach (var q in g.Quests.ToList()) if (!q.Accepted && Quests.WhyNotAccept(g, q.Id) == null && q.Kind != Quests.CraftKind) Quests.Accept(g, q.Id);
             foreach (var q in g.Quests.ToList()) if (q.Accepted && Quests.WhyNotDeliver(g, q.Id) == null) Quests.Deliver(g, q.Id);
-            // 建造：依序蓋，錢夠才蓋，保留薪水
+            // 建造：依序申請，信任度夠、錢夠才申請，保留薪水
             foreach (var id in BuildOrder)
             {
-                int have = g.Buildings.Count(b => b.Id == id);
+                int have = g.Buildings.Count(b => b.Id == id) + g.Applications.Count(a => a.Building == id && a.Uid == 0);
                 int want = BuildOrder.Count(x => x == id);
                 if (have >= want) continue;
-                if (Actions.WhyNotAfford(g, id) != null) continue;
+                if (Town.WhyNotApplyAny(g, id) != null || g.Trust < Data.TrustFor(id, 1)) continue;
                 if (g.Gold - Data.BuildCost(id, 1).Gold < Reserve) break;
                 var spot = FindSpot(g, id);
-                if (spot.HasValue) Actions.Build(g, id, spot.Value.X, spot.Value.Y);
+                if (spot.HasValue) Town.Apply(g, id, spot.Value.X, spot.Value.Y);
                 break;
             }
             // 升級：公會先，其次商店
             if (g.Gold > 600)
             {
-                var order = new[] { Data.Guild, Data.Weapon, Data.Armor, Data.Tavern, Data.Apothecary, Data.Inn, Data.Training, Data.Temple, Data.House };
+                var order = new[] { Data.Guild, Data.Weapon, Data.Armor, Data.Tavern, Data.Apothecary, Data.Inn, Data.Training, Data.Temple };
                 foreach (var id in order)
                 {
-                    var b = g.Buildings.FirstOrDefault(x => x.Id == id && Actions.WhyNotUpgrade(g, x.Uid) == null);
+                    var b = g.Buildings.FirstOrDefault(x => x.Id == id && Town.WhyNotApplyUpgrade(g, x.Uid) == null && g.Trust >= Data.TrustFor(id, x.Lv + 1));
                     if (b != null)
                     {
-                        Actions.Upgrade(g, b.Uid);
+                        Town.ApplyUpgrade(g, b.Uid);
                         break;
                     }
                 }
@@ -71,7 +77,7 @@ namespace BorderLord.Core
             // 出征：只要有人手就派
             var busy = G.BusyIds(g);
             var ready = g.Members
-                .Where(m => !busy.Contains(m.Id) && m.Hp >= G.MaxHp(m) * 0.7 && (m.Id != G.LordId || G.LordAvailable(g)))
+                .Where(m => !busy.Contains(m.Id) && m.Hp >= G.MaxHp(m) * 0.7 && (m.Id != G.MasterId || G.MasterAvailable(g)))
                 .OrderByDescending(m => m.Lv)
                 .ToList();
             if (ready.Count >= Math.Min(3, g.Members.Count - busy.Count))
@@ -83,7 +89,7 @@ namespace BorderLord.Core
                 var ids = party.Select(m => m.Id).ToList();
                 if (Actions.WhyNotSend(g, target, ids) == null) Actions.Send(g, target, ids);
             }
-            Actions.SetLordAction(g, g.Buildings.Any(b => b.Building > 0) ? "oversee" : g.Visitors.Count == 0 && G.HiredCount(g) < G.Capacity(g) ? "recruit" : "patrol");
+            Actions.SetMasterAction(g, g.Buildings.Any(b => b.Building > 0) ? "oversee" : g.Visitors.Count == 0 && G.HiredCount(g) < G.Capacity(g) ? "recruit" : "patrol");
             Sim.RunDay(g, live);
         }
 
@@ -92,32 +98,10 @@ namespace BorderLord.Core
             var g = G.NewGame(seed);
             var live = Sim.MakeLive(g);
             while (g.Over == null) PlayDay(g, live);
-            return new BotSummary { Won = g.Over.Won, Day = g.Over.Day, Cleared = g.Cleared, Deaths = g.Dead.Count, LordLv = G.Lord(g).Lv };
+            return new BotSummary { Won = g.Over.Won, Day = g.Over.Day, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
         }
 
-        /// <summary>找一個能蓋的位置：優先門口在路上、離公會近的地方</summary>
-        public static Tile? FindSpot(Game g, string id)
-        {
-            var guild = g.Buildings.First(b => b.Id == Data.Guild);
-            var gd = World.DoorOf(guild);
-            var roads = new HashSet<int>(g.Roads);
-            Tile? best = null;
-            int bestScore = int.MaxValue;
-            for (int y = World.Y0; y <= World.Y1; y++)
-                for (int x = World.X0; x <= World.X1; x++)
-                {
-                    if (Actions.WhyNotBuild(g, id, x, y) != null) continue;
-                    var (cells, door) = World.PlacedCells(id, x, y);
-                    bool onRoad = roads.Contains(World.TileIndex(door.X, door.Y));
-                    int eatsRoad = cells.Count(c => roads.Contains(World.TileIndex(c.X, c.Y)));
-                    int score = Math.Abs(door.X - gd.X) + Math.Abs(door.Y - gd.Y) + (onRoad ? 0 : 6) + eatsRoad * 4;
-                    if (score < bestScore)
-                    {
-                        bestScore = score;
-                        best = new Tile(x, y);
-                    }
-                }
-            return best;
-        }
+        /// <summary>找一個能蓋的位置：優先門口在路上、離公會近的地方（不佔用申請中的位置）</summary>
+        public static Tile? FindSpot(Game g, string id) => Town.FindSpot(g, id);
     }
 }

@@ -31,7 +31,7 @@ namespace BorderLord.Core
         static Func<Game, GameEvent, string> Pay(int n) => (g, e) => g.Gold >= n ? null : "金幣不足";
         static string Ok(Game g, GameEvent e) => null;
         static string NameOf(Game g, int id) => G.Member(g, id)?.Name ?? "某人";
-        static List<Adventurer> Hired(Game g) => g.Members.Where(m => m.Id != G.LordId).ToList();
+        static List<Adventurer> Hired(Game g) => g.Members.Where(m => m.Id != G.MasterId).ToList();
         static string BagStr(Dictionary<string, int> b) => string.Join("、", b.Select(kv => $"{Data.Mats[kv.Key].Icon}{Data.Mats[kv.Key].Name} ×{kv.Value}"));
         static int StormCost(Game g) => Math.Max(30, 15 * g.Buildings.Count);
 

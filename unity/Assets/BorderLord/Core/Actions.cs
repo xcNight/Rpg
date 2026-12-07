@@ -10,16 +10,17 @@ namespace BorderLord.Core
         public const int MaxParty = 4;
 
         // ── 建造 ──
+        // 玩家蓋建築要先向領主申請（Town.Apply），審核通過才開工。
+        // 這裡的 Build／Upgrade 是「直接開工」，給測試與內部使用，不經過審核。
         /// <summary>能不能在 (x, y) 蓋（x, y 是建築形狀的左上角）</summary>
         public static string WhyNotBuild(Game g, string id, int x, int y) => WhyNotAfford(g, id) ?? World.WhyNotPlace(g.Buildings, id, x, y);
 
-        /// <summary>不看位置，只看錢、聲望與數量（給建築清單用）</summary>
+        /// <summary>不看位置，只看錢與數量</summary>
         public static string WhyNotAfford(Game g, string id)
         {
             var b = Data.Buildings[id];
             if (g.Over != null) return "這一局已經結束";
             if (G.BuildingsOf(g, id).Count() >= b.Limit) return b.Limit == 1 ? "只能蓋一棟" : $"最多 {b.Limit} 棟";
-            if (g.Fame < b.Fame) return $"需要聲望 {b.Fame}";
             var c = Data.BuildCost(id, 1);
             if (g.Gold < c.Gold) return "金幣不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";
@@ -32,12 +33,18 @@ namespace BorderLord.Core
             var c = Data.BuildCost(id, 1);
             g.Gold -= c.Gold;
             g.Items[Data.Ore] = G.Get(g.Items, Data.Ore) - c.Mats;
-            var p = new Placed { Uid = g.NextUid++, Id = id, X = x, Y = y, Lv = 1, Building = c.Days };
+            var p = Place(g, id, x, y, c.Days, Data.Buildings[id].Owner);
+            G.AddLog(g, $"開始建造{Data.Buildings[id].Name}（{c.Days} 天後完工）。");
+            return p;
+        }
+
+        /// <summary>把建築放上地圖（不檢查、不收費）：蓋在路上的話，那幾格的路就拆掉</summary>
+        public static Placed Place(Game g, string id, int x, int y, int days, string owner)
+        {
+            var p = new Placed { Uid = g.NextUid++, Id = id, X = x, Y = y, Lv = 1, Building = days, Owner = owner };
             g.Buildings.Add(p);
-            // 蓋在路上的話，那幾格的路就拆掉
             var under = new HashSet<int>(World.PlacedCells(id, x, y).cells.Select(t => World.TileIndex(t.X, t.Y)));
             g.Roads = g.Roads.Where(r => !under.Contains(r)).ToList();
-            G.AddLog(g, $"開始建造{Data.Buildings[id].Name}（{c.Days} 天後完工）。");
             return p;
         }
 
@@ -48,6 +55,7 @@ namespace BorderLord.Core
             var b = ByUid(g, uid);
             if (g.Over != null) return "這一局已經結束";
             if (b == null) return "沒有這棟建築";
+            if (b.Owner != Data.OwnerGuild) return "這是領主的建築";
             if (b.Building > 0) return "施工中";
             if (b.Lv >= Data.MaxBuildingLevel) return "已經是最高等級";
             var c = Data.BuildCost(b.Id, b.Lv + 1);
@@ -72,7 +80,9 @@ namespace BorderLord.Core
         {
             var b = ByUid(g, uid);
             if (b == null) return "沒有這棟建築";
+            if (b.Owner != Data.OwnerGuild) return "這是領主的建築";
             if (b.Id == Data.Guild) return "公會不能拆";
+            if (g.Applications.Any(a => a.Uid == uid)) return "正在申請升級";
             return null;
         }
 
@@ -135,7 +145,7 @@ namespace BorderLord.Core
 
         public static string WhyNotDismiss(Game g, int id)
         {
-            if (id == G.LordId) return "領主不能解雇自己";
+            if (id == G.MasterId) return "公會長不能解雇自己";
             if (G.BusyIds(g).Contains(id)) return "已經編進出征隊伍";
             if (!g.Members.Any(m => m.Id == id)) return "不是公會成員";
             return null;
@@ -163,8 +173,8 @@ namespace BorderLord.Core
             {
                 var m = G.Member(g, id);
                 if (m == null) return "有人不是公會成員";
-                if (busy.Contains(id)) return $"{(m.Id == G.LordId ? "領主" : m.Name)}已經編進別的隊伍";
-                if (id == G.LordId && g.LordOutUntil >= g.Day) return "領主昏迷中，需要休養";
+                if (busy.Contains(id)) return $"{(m.Id == G.MasterId ? "公會長" : m.Name)}已經編進別的隊伍";
+                if (id == G.MasterId && g.MasterOutUntil >= g.Day) return "公會長昏迷中，需要休養";
             }
             return null;
         }
@@ -180,7 +190,7 @@ namespace BorderLord.Core
         }
 
         /// <summary>集合完畢、出發的瞬間：從藥鋪的庫存買藥水（每人最多藥鋪等級瓶）。
-        /// 領主的藥水直接拿，其他人自掏腰包（錢流回領主）；庫存不夠就少帶</summary>
+        /// 公會長的藥水直接拿，其他人自掏腰包（錢流回公會）；庫存不夠就少帶</summary>
         public static void Provision(Game g, Expedition e)
         {
             int max = G.LevelOf(g, Data.Apothecary);
@@ -192,7 +202,7 @@ namespace BorderLord.Core
                 if (m == null) continue;
                 for (int i = 0; i < max && Economy.StockOf(g, Data.Potion) > 0; i++)
                 {
-                    if (m.Id != G.LordId)
+                    if (m.Id != G.MasterId)
                     {
                         if (m.Gold < Data.PotionPrice) break;
                         m.Gold -= Data.PotionPrice;
@@ -212,30 +222,30 @@ namespace BorderLord.Core
         /// <summary>取消還在集合中的隊伍</summary>
         public static void CancelGather(Game g, int id) => g.Expeditions.RemoveAll(e => e.Id == id && e.Phase == Phase.Gather);
 
-        // ── 領主 ──
-        public sealed class LordActionInfo
+        // ── 公會長 ──
+        public sealed class MasterActionInfo
         {
             public string Name, Desc;
         }
-        public static readonly Dictionary<string, LordActionInfo> LordActions = new Dictionary<string, LordActionInfo>
+        public static readonly Dictionary<string, MasterActionInfo> MasterActions = new Dictionary<string, MasterActionInfo>
         {
-            ["rest"] = new LordActionInfo { Name = "休息", Desc = "領主額外回復 30% 血量" },
-            ["patrol"] = new LordActionInfo { Name = "巡視市集", Desc = "今天商店與酒館的收入 +50%" },
-            ["oversee"] = new LordActionInfo { Name = "督工", Desc = "所有施工中的建築多推進 1 天" },
-            ["recruit"] = new LordActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來訪（花 20 金幣）" },
-            ["train"] = new LordActionInfo { Name = "練劍", Desc = "領主得到經驗，也會出城打怪" },
+            ["rest"] = new MasterActionInfo { Name = "休息", Desc = "公會長額外回復 30% 血量" },
+            ["patrol"] = new MasterActionInfo { Name = "巡視市集", Desc = "今天商店與酒館的收入 +50%" },
+            ["oversee"] = new MasterActionInfo { Name = "督工", Desc = "所有施工中的建築多推進 1 天" },
+            ["recruit"] = new MasterActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來訪（花 20 金幣）" },
+            ["train"] = new MasterActionInfo { Name = "練劍", Desc = "公會長得到經驗，也會出城打怪" },
         };
         public const int RecruitPoster = 20;
 
-        public static void SetLordAction(Game g, string a)
+        public static void SetMasterAction(Game g, string a)
         {
-            if (LordActions.ContainsKey(a)) g.LordAction = a;
+            if (MasterActions.ContainsKey(a)) g.MasterAction = a;
         }
 
-        /// <summary>領主的裝備由金庫出錢打造，需要對應的商店與庫存。kind 是 weapon 或 armor</summary>
-        public static string WhyNotLordGear(Game g, string kind)
+        /// <summary>公會長的裝備由金庫出錢打造，需要對應的商店與庫存。kind 是 weapon 或 armor</summary>
+        public static string WhyNotMasterGear(Game g, string kind)
         {
-            var l = G.Lord(g);
+            var l = G.Master(g);
             int shop = G.LevelOf(g, kind);
             int cur = l.GearOf(kind);
             if (shop == 0) return kind == Data.Weapon ? "需要武器店" : "需要防具店";
@@ -247,15 +257,15 @@ namespace BorderLord.Core
             return null;
         }
 
-        public static void LordGear(Game g, string kind)
+        public static void MasterGear(Game g, string kind)
         {
-            if (WhyNotLordGear(g, kind) != null) return;
-            var l = G.Lord(g);
+            if (WhyNotMasterGear(g, kind) != null) return;
+            var l = G.Master(g);
             int cur = l.GearOf(kind);
             g.Gold -= Data.GearPrice(cur + 1);
             Economy.TakeStock(g, Data.GearItem(kind, cur + 1));
             l.AddGear(kind);
-            G.AddLog(g, $"領主換上了 +{l.GearOf(kind)} 的{(kind == Data.Weapon ? "武器" : "防具")}。");
+            G.AddLog(g, $"公會長換上了 +{l.GearOf(kind)} 的{(kind == Data.Weapon ? "武器" : "防具")}。");
         }
     }
 }

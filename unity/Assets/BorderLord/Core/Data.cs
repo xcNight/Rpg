@@ -1,4 +1,4 @@
-// 《邊境領主》的靜態資料：職業、建築、地城、素材、配方、練怪區、名字。所有可調整的數值集中在這裡。
+// 《邊境公會》的靜態資料：職業、建築、地城、素材、配方、練怪區、名字。所有可調整的數值集中在這裡。
 // 由網頁版 src/lord/game/data.ts 移植；ID 一律用字串（和網頁版、存檔、美術檔名一致）。
 using System;
 using System.Collections.Generic;
@@ -32,8 +32,10 @@ namespace BorderLord.Core
         public int Upkeep;
         /// <summary>每局最多幾棟（民宅可以很多棟）</summary>
         public int Limit;
-        /// <summary>需要多少聲望才能建造</summary>
-        public int Fame;
+        /// <summary>需要領主多少信任度，申請才容易通過（升級每級再加 10）</summary>
+        public int Trust;
+        /// <summary>誰蓋、誰擁有：guild（玩家的公會）或 lord（領主）</summary>
+        public string Owner = Data.OwnerGuild;
         /// <summary>形狀：'#' 是建築佔的格子，'D' 是門口（必須在建築外、可以走）</summary>
         public string[] Shape;
         public Func<int, string> Desc;
@@ -89,11 +91,11 @@ namespace BorderLord.Core
     public static class Data
     {
         // ── 職業 ──
-        public const string Lord = "lord", Warrior = "warrior", Archer = "archer", Mage = "mage", Priest = "priest", Rogue = "rogue";
+        public const string Master = "master", Warrior = "warrior", Archer = "archer", Mage = "mage", Priest = "priest", Rogue = "rogue";
 
         public static readonly Dictionary<string, ClassInfo> Classes = new Dictionary<string, ClassInfo>
         {
-            [Lord] = new ClassInfo { Name = "領主", Icon = "👑", Hp = 70, Atk = 10, Def = 6, Spd = 5, GHp = 13, GAtk = 2.3, GDef = 1.5, Desc = "附近的隊友攻擊 +10%；倒下不會死，只會昏迷" },
+            [Master] = new ClassInfo { Name = "公會長", Icon = "🎒", Hp = 70, Atk = 10, Def = 6, Spd = 5, GHp = 13, GAtk = 2.3, GDef = 1.5, Desc = "附近的隊友攻擊 +10%；倒下不會死，只會昏迷" },
             [Warrior] = new ClassInfo { Name = "戰士", Icon = "🛡️", Hp = 60, Atk = 9, Def = 6, Spd = 4, GHp = 12, GAtk = 2, GDef = 1.5, Desc = "血厚，敵人比較會盯上他" },
             [Archer] = new ClassInfo { Name = "弓手", Icon = "🏹", Hp = 40, Atk = 12, Def = 3, Spd = 7, GHp = 8, GAtk = 2.6, GDef = 0.8, Desc = "射程遠" },
             [Mage] = new ClassInfo { Name = "法師", Icon = "🔮", Hp = 32, Atk = 10, Def = 2, Spd = 5, GHp = 6, GAtk = 2.3, GDef = 0.6, Desc = "法術打中目標附近所有敵人（各 60%）" },
@@ -117,27 +119,36 @@ namespace BorderLord.Core
         public static int GearCap(int shopLevel) => Math.Min(GearMax, shopLevel * 2);
 
         // ── 建築 ──
-        public const string Guild = "guild", Tavern = "tavern", Inn = "inn", Weapon = "weapon", Armor = "armor", Apothecary = "apothecary", Training = "training", Temple = "temple", House = "house";
+        public const string Guild = "guild", Manor = "manor", Tavern = "tavern", Inn = "inn", Weapon = "weapon", Armor = "armor", Apothecary = "apothecary", Training = "training", Temple = "temple", House = "house";
         public const int MaxBuildingLevel = 3;
         public const int PotionPrice = 12;
         public static int GuildCapacity(int lv) => 2 + 2 * lv;
         public static int HouseTax(int lv) => 4 * lv;
+        public const string OwnerGuild = "guild", OwnerLord = "lord";
 
         public static readonly Dictionary<string, BuildingInfo> Buildings = new Dictionary<string, BuildingInfo>
         {
-            [Guild] = new BuildingInfo { Shape = new[] { "###", "###", "###", ".D." }, Name = "冒險者公會", Icon = "🏰", Gold = 300, Mats = 6, Days = 3, Upkeep = 0, Limit = 1, Fame = 0, Desc = l => $"成員上限 {GuildCapacity(l)} 人" },
-            [Tavern] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "酒館", Icon = "🍺", Gold = 120, Mats = 0, Days = 2, Upkeep = 2, Limit = 1, Fame = 0, Desc = l => $"來訪冒險者變多；冒險者每次進來喝酒花 {2 * l} 金幣" },
-            [House] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "民宅", Icon = "🏠", Gold = 80, Mats = 0, Days = 1, Upkeep = 0, Limit = 12, Fame = 0, Desc = l => $"每天稅收 {HouseTax(l)} 金幣" },
-            [Inn] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "旅店", Icon = "🛏️", Gold = 180, Mats = 0, Days = 2, Upkeep = 3, Limit = 1, Fame = 10, Desc = l => $"受傷的冒險者入住回血 {15 + 10 * l}%，每次付 {3 * l} 金幣" },
-            [Weapon] = new BuildingInfo { Shape = new[] { "##", "##", ".D" }, Name = "武器店", Icon = "⚔️", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Fame = 10, Desc = l => $"冒險者自掏腰包買武器，最高 +{GearCap(l)}" },
-            [Armor] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "防具店", Icon = "🥋", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Fame = 10, Desc = l => $"冒險者自掏腰包買防具，最高 +{GearCap(l)}" },
-            [Apothecary] = new BuildingInfo { Shape = new[] { "#", "#", "D" }, Name = "藥鋪", Icon = "⚗️", Gold = 160, Mats = 1, Days = 2, Upkeep = 2, Limit = 1, Fame = 20, Desc = l => $"出征時每人自動買 {l} 瓶藥水（每瓶 {PotionPrice} 金幣）" },
-            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 260, Mats = 4, Days = 3, Upkeep = 4, Limit = 1, Fame = 30, Desc = l => $"冒險者每次進來訓練得到 {4 * l} 點經驗" },
-            [Temple] = new BuildingInfo { Shape = new[] { ".#.", "###", "###", ".D." }, Name = "神殿", Icon = "⛪", Gold = 380, Mats = 8, Days = 4, Upkeep = 5, Limit = 1, Fame = 60, Desc = l => $"鎮上回血 +{10 * l}%／天；地城中倒下的人死亡率 −{7 * l}%" },
+            [Guild] = new BuildingInfo { Shape = new[] { "###", "###", "###", ".D." }, Name = "冒險者公會", Icon = "🏰", Gold = 300, Mats = 6, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Desc = l => $"成員上限 {GuildCapacity(l)} 人" },
+            [Tavern] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "酒館", Icon = "🍺", Gold = 120, Mats = 0, Days = 2, Upkeep = 2, Limit = 1, Trust = 15, Desc = l => $"來訪冒險者變多；冒險者每次進來喝酒花 {2 * l} 金幣" },
+            [House] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "民宅", Icon = "🏠", Gold = 80, Mats = 0, Days = 1, Upkeep = 0, Limit = 12, Trust = 0, Owner = OwnerLord, Desc = l => $"領主的民宅，每天向領主繳稅 {HouseTax(l)} 金幣" },
+            [Manor] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "領主宅邸", Icon = "🏛️", Gold = 0, Mats = 0, Days = 0, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => "領主莉瑟爾的住處；建設申請在這裡審核" },
+            [Inn] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "旅店", Icon = "🛏️", Gold = 180, Mats = 0, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"受傷的冒險者入住回血 {15 + 10 * l}%，每次付 {3 * l} 金幣" },
+            [Weapon] = new BuildingInfo { Shape = new[] { "##", "##", ".D" }, Name = "武器店", Icon = "⚔️", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買武器，最高 +{GearCap(l)}" },
+            [Armor] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "防具店", Icon = "🥋", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買防具，最高 +{GearCap(l)}" },
+            [Apothecary] = new BuildingInfo { Shape = new[] { "#", "#", "D" }, Name = "藥鋪", Icon = "⚗️", Gold = 160, Mats = 1, Days = 2, Upkeep = 2, Limit = 1, Trust = 35, Desc = l => $"出征時每人自動買 {l} 瓶藥水（每瓶 {PotionPrice} 金幣）" },
+            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 260, Mats = 4, Days = 3, Upkeep = 4, Limit = 1, Trust = 45, Desc = l => $"冒險者每次進來訓練得到 {4 * l} 點經驗" },
+            [Temple] = new BuildingInfo { Shape = new[] { ".#.", "###", "###", ".D." }, Name = "神殿", Icon = "⛪", Gold = 380, Mats = 8, Days = 4, Upkeep = 5, Limit = 1, Trust = 60, Desc = l => $"鎮上回血 +{10 * l}%／天；地城中倒下的人死亡率 −{7 * l}%" },
         };
 
         /// <summary>建築清單（順序和網頁版相同）</summary>
-        public static readonly string[] BuildingList = { Guild, Tavern, House, Inn, Weapon, Armor, Apothecary, Training, Temple };
+        public static readonly string[] BuildingList = { Guild, Tavern, House, Inn, Weapon, Armor, Apothecary, Training, Temple, Manor };
+        /// <summary>公會可以申請興建的建築（民宅與宅邸由領主興建）</summary>
+        public static readonly string[] GuildBuildList = { Tavern, Inn, Weapon, Armor, Apothecary, Training, Temple };
+
+        public static bool IsGuildBuilding(string id) => Buildings[id].Owner == OwnerGuild;
+
+        /// <summary>申請蓋到 lv 級時，領主希望的信任度</summary>
+        public static int TrustFor(string id, int lv) => Buildings[id].Trust + 10 * (lv - 1);
 
         public struct Cost
         {

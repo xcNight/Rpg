@@ -597,6 +597,7 @@ namespace BorderLord.App
             [Data.Armor] = new BStyle { Roof = C("#4d8565"), Wall = C("#d8cbb0"), Kind = WallKind.Stone, Rise = 8 },
             [Data.Apothecary] = new BStyle { Roof = C("#2f9484"), Wall = C("#ebe3c9"), Kind = WallKind.Timber, Rise = 8 },
             [Data.Temple] = new BStyle { Roof = C("#5aa59c"), Wall = C("#f4efe3"), Kind = WallKind.Stone, Rise = 9 },
+            [Data.Manor] = new BStyle { Roof = C("#8e2f3a"), Wall = C("#dcd3c2"), Kind = WallKind.Stone, Rise = 10 },
         };
 
         /// <summary>建築圖片上方預留的高度（屋頂、旗子、煙囪、塔）</summary>
@@ -734,6 +735,12 @@ namespace BorderLord.App
                     p.Dot(cx + 2, cy - 5, C("#cfcfcf", 110));
                     p.Dot(cx + 1, cy - 7, C("#cfcfcf", 70));
                 }
+            }
+            if (id == Data.Manor)
+            {
+                // 領主家的紫金旗
+                Flag(p, 3, roofTop + 2, C("#7a3f9a"), 2);
+                Flag(p, s.W * TS - 5, roofTop + 2, C("#7a3f9a"), 2);
             }
             if (id == Data.Guild)
             {
@@ -920,6 +927,13 @@ namespace BorderLord.App
                     p.Rect(cx - 1, cy - 3, 3, 1, C("#f6ead0"));
                     p.Rect(cx - 3, cy - 3, 1, 6, C("#6aa080"));
                     break;
+                case Data.Manor: // 王冠
+                    p.Rect(cx - 3, cy - 1, 7, 4, C("#e8b84a"));
+                    p.Dot(cx - 3, cy - 2, C("#e8b84a"));
+                    p.Dot(cx, cy - 3, C("#e8b84a"));
+                    p.Dot(cx + 3, cy - 2, C("#e8b84a"));
+                    p.Dot(cx, cy + 1, C("#d2483a"));
+                    break;
                 case Data.Apothecary: // 藥瓶
                     p.Rect(cx - 1, cy - 4, 3, 2, C("#c9b46a"));
                     p.Circle(cx + 0.5f, cy + 1, 3, C("#2f8f80"));
@@ -1019,7 +1033,8 @@ namespace BorderLord.App
         static readonly Dictionary<string, string[]> bodyColors = new Dictionary<string, string[]>
         {
             // 衣服、衣服暗部、手臂與褲子
-            [Data.Lord] = new[] { "#3f5fb0", "#2c4588", "#2a2f4a" },
+            [Data.Master] = new[] { "#2f6e8a", "#245468", "#4a3a2a" },
+            ["noble"] = new[] { "#7a3f9a", "#5a2a74", "#5a2a74" },
             [Data.Warrior] = new[] { "#9aa2ae", "#6f7783", "#7a3a2c" },
             [Data.Archer] = new[] { "#3f8a4c", "#2d6638", "#6b4a2a" },
             [Data.Mage] = new[] { "#5d4bbd", "#40338a", "#40338a" },
@@ -1058,11 +1073,17 @@ namespace BorderLord.App
             int bob = pose == Pose.Step ? 1 : 0;
             bool swing = pose == Pose.Swing;
 
-            // 披風（領主）在身體後面
-            if (cls == Data.Lord)
+            // 公會長背著行商的皮包；領主有披風
+            if (cls == Data.Master)
             {
-                f.Rect(x - 5, y - 11, 4, 9, C("#b8323a"));
-                f.Rect(x - 5, y - 3, 3, 1, C("#8a2228"));
+                f.Rect(x - 7, y - 11, 4, 6, C("#8a5a2b"));
+                f.Rect(x - 7, y - 9, 4, 1, C("#5e3b1e"));
+                f.Dot(x - 5, y - 8, C("#e8c35a"));
+            }
+            if (cls == "noble")
+            {
+                f.Rect(x - 5, y - 11, 4, 10, C("#b8323a"));
+                f.Rect(x - 5, y - 2, 3, 1, C("#8a2228"));
             }
             // 盾（戰士）背在左邊
             if (cls == Data.Warrior)
@@ -1077,7 +1098,7 @@ namespace BorderLord.App
             f.Rect(x - 3, y - 1 - bob, 2, 1, Line);
             f.Rect(x + 1, y - 1, 2, 1, Line);
             // 身體
-            bool robe = cls == Data.Mage || cls == Data.Priest;
+            bool robe = cls == Data.Mage || cls == Data.Priest || cls == "noble";
             if (robe)
             {
                 f.Rect(x - 3, y - 10, 7, 8, main);
@@ -1139,19 +1160,24 @@ namespace BorderLord.App
                     f.Rect(x - 3, hy - 5, 7, 2, C("#2d6638"));
                     f.Rect(x - 5, hy - 7, 1, 3, C("#e85a4a"));
                     break;
+                case "noble":
+                    f.Rect(x - 3, hy - 4, 8, 2, hc);
+                    f.Rect(x - 5, hy - 3, 3, 9, hc);
+                    f.Rect(x - 3, hy - 4, 7, 1, C("#ffd24a"));
+                    f.Dot(x + 1, hy - 5, C("#9fd3ff"));
+                    break;
+                case Data.Master:
+                    f.Rect(x - 3, hy - 3, 8, 2, hc);
+                    f.Rect(x - 4, hy - 2, 2, 4, hc);
+                    f.Rect(x - 5, hy - 4, 11, 2, C("#6b4426"));
+                    f.Rect(x - 3, hy - 7, 7, 3, C("#7a4e2a"));
+                    f.Rect(x - 3, hy - 5, 7, 1, C("#e8c35a"));
+                    f.Rect(x - 4, hy - 8, 1, 3, C("#e85a4a"));
+                    break;
                 default:
                     f.Rect(x - 3, hy - 4, 8, 2, hc);
                     f.Rect(x - 4, hy - 3, 2, 5, hc);
                     break;
-            }
-            if (cls == Data.Lord)
-            {
-                var gold = C("#ffd24a");
-                f.Rect(x - 3, hy - 6, 7, 2, gold);
-                f.Dot(x - 3, hy - 7, gold);
-                f.Dot(x, hy - 7, gold);
-                f.Dot(x + 3, hy - 7, gold);
-                f.Dot(x, hy - 6, C("#d2483a"));
             }
             // 眼睛（面向右）
             f.Dot(x + 1, hy, Line);
@@ -1160,7 +1186,7 @@ namespace BorderLord.App
             int wx = x + 5;
             var steel = C("#dde3ea");
             var wood = C("#8a5a2b");
-            if (cls == Data.Warrior || cls == Data.Lord)
+            if (cls == Data.Warrior || cls == Data.Master)
             {
                 if (swing)
                 {
@@ -1176,6 +1202,7 @@ namespace BorderLord.App
                     f.Rect(wx, y - 6, 2, 2, C("#6b4426"));
                 }
             }
+            else if (cls == "noble") { }
             else if (cls == Data.Rogue)
             {
                 if (swing) f.Line(wx - 1, y - 6, wx + 5, y - 8, steel);
@@ -1201,7 +1228,8 @@ namespace BorderLord.App
                 f.Dot(wx, y - 19, C("#ffffff"));
             }
             // 手
-            f.Rect(wx - 2, y - 8, 2, 2, Skin);
+            if (cls == "noble") f.Rect(x - 1, y - 7, 3, 2, Skin);
+            else f.Rect(wx - 2, y - 8, 2, 2, Skin);
             f.Outline(Line);
             var o = new Pix(24, 26);
             o.Ellipse(x, y + 0.5f, 5.5f, 1.8f, ShadowC);

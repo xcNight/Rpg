@@ -60,7 +60,7 @@ namespace BorderLord.Core
             if (!ValidBag(g.Items, Data.MatList) || !ValidBag(g.Stock, Data.ItemList)) return false;
             if (g.Crafting == null || !g.Crafting.All(kv => Data.ShopList.Contains(kv.Key) && kv.Value != null && Data.ItemList.Contains(kv.Value.Item) && Finite(kv.Value.T))) return false;
             if (g.CraftOff == null || !g.CraftOff.All(s => Data.ShopList.Contains(s))) return false;
-            if (!Actions.LordActions.ContainsKey(g.LordAction ?? "")) return false;
+            if (!Actions.MasterActions.ContainsKey(g.MasterAction ?? "")) return false;
 
             // 建築：種類正確、在城鎮裡、不重疊、只有一間公會
             if (g.Buildings == null || g.Roads == null) return false;
@@ -73,13 +73,28 @@ namespace BorderLord.Core
             }
             int cellCount = g.Buildings.Sum(b => World.PlacedCells(b.Id, b.X, b.Y).cells.Count);
             if (World.Occupancy(g.Buildings).Count(v => v != 0) != cellCount) return false;
-            if (g.Buildings.Count(b => b.Id == Data.Guild) != 1) return false;
+            if (g.Buildings.Count(b => b.Id == Data.Guild) != 1 || g.Buildings.Count(b => b.Id == Data.Manor) != 1) return false;
+            if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord)) return false;
+
+            // 領主、申請與劇情
+            if (!Finite(g.Trust) || g.Trust < 0 || g.Trust > 100) return false;
+            if (g.Applications == null || g.ApplyBlock == null || g.Story == null) return false;
+            foreach (var a in g.Applications)
+            {
+                if (a == null || a.Building == null || !Data.Buildings.ContainsKey(a.Building) || !Data.IsGuildBuilding(a.Building)) return false;
+                if ((a.Status != Town.Pending && a.Status != Town.Conditional) || a.Gold < 0 || a.Mats < 0 || a.Extra < 0) return false;
+                if (a.Lv < 1 || a.Lv > Data.MaxBuildingLevel) return false;
+            }
+            if (!g.ApplyBlock.Keys.All(k => Data.Buildings.ContainsKey(k))) return false;
+            var st = g.Story;
+            if (st.Seen == null || st.Flags == null || st.Done == null) return false;
+            if (st.Showing != null && Story.SceneOf(st.Showing) == null) return false;
             if (!g.Roads.All(r => r >= 0 && r < World.TownW * World.TownH)) return false;
 
-            // 冒險者：資料合理、ID 不重複、一定有領主
+            // 冒險者：資料合理、ID 不重複、一定有公會長
             if (g.Members == null || g.Visitors == null || !g.Members.All(ValidAdv) || !g.Visitors.All(ValidAdv)) return false;
             var ids = new HashSet<int>(g.Members.Select(m => m.Id));
-            if (ids.Count != g.Members.Count || !ids.Contains(G.LordId)) return false;
+            if (ids.Count != g.Members.Count || !ids.Contains(G.MasterId)) return false;
 
             // 遠征
             if (g.Expeditions == null) return false;

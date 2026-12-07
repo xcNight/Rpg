@@ -28,6 +28,8 @@ namespace BorderLord.Core
         public int Lv;
         /// <summary>還要幾天才蓋好（升級中也算）；0 代表可以使用</summary>
         public int Building;
+        /// <summary>誰的建築：guild（玩家的公會）或 lord（領主）</summary>
+        public string Owner = Data.OwnerGuild;
     }
 
     public sealed class Footprint

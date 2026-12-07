@@ -179,7 +179,8 @@ namespace BorderLord.App
         {
             float dt = Mathf.Min(0.25f, Time.unscaledDeltaTime);
             var g = G0;
-            bool running = Speed > 0 && Modal == null && g.Over == null;
+            Story.Check(g);
+            bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null;
             if (running)
             {
                 acc += dt * Speed;
@@ -189,6 +190,8 @@ namespace BorderLord.App
                     acc -= Sim.Step;
                     if (Sim.Tick(g, Live, Sim.Step)) newDay = true;
                     if (g.Over != null || g.Event != null) break;
+                    Story.Check(g);
+                    if (g.Story.Showing != null) break;
                 }
                 // 新出發的隊伍：自動跳出小視窗
                 foreach (var e in g.Expeditions.Where(x => x.Phase != Phase.Gather))
@@ -229,7 +232,7 @@ namespace BorderLord.App
                 }
             }
 
-            var ghostOk = PlacingId != null && Actions.WhyNotBuild(g, PlacingId, PlacingAt.X, PlacingAt.Y) == null;
+            var ghostOk = PlacingId != null && Town.WhyNotApply(g, PlacingId, PlacingAt.X, PlacingAt.Y) == null;
             view.Render(g, Live, new WorldView.Opts
             {
                 Scene = Scene,
@@ -304,7 +307,7 @@ namespace BorderLord.App
 
         void OnTap(Vector3 w)
         {
-            if (Modal != null) return;
+            if (Modal != null || G0.Story.Showing != null) return;
             var t = WorldView.ToTile(Scene, w);
             if (Scene == Sim.Town && PlacingId != null)
             {
@@ -314,7 +317,7 @@ namespace BorderLord.App
                 PlacingAt = at;
                 // 滑鼠：點一下就蓋；觸控：第一下選位置，第二下（同位置）確定
                 bool mouse = Input.touchCount == 0;
-                if ((mouse || same) && Actions.WhyNotBuild(G0, PlacingId, at.X, at.Y) == null) ConfirmPlace();
+                if ((mouse || same) && Town.WhyNotApply(G0, PlacingId, at.X, at.Y) == null) ConfirmPlace();
                 return;
             }
             if (Scene == Sim.Town && RoadMode) return;
@@ -443,10 +446,11 @@ namespace BorderLord.App
             var center = WorldView.ToTile(Sim.Town, Rig.Cam.transform.position);
             Tile best = new Tile(center.X - s.W / 2, center.Y - s.H / 2);
             int bestD = int.MaxValue;
+            var reserved = Town.Reserved(G0);
             for (int y = 0; y < World.TownH; y++)
                 for (int x = 0; x < World.TownW; x++)
                 {
-                    if (World.WhyNotPlace(G0.Buildings, id, x, y) != null) continue;
+                    if (World.WhyNotPlace(reserved, id, x, y) != null) continue;
                     int d = Mathf.Abs(x - (center.X - s.W / 2)) + Mathf.Abs(y - (center.Y - s.H / 2));
                     if (d < bestD)
                     {
@@ -461,14 +465,24 @@ namespace BorderLord.App
         public void ConfirmPlace()
         {
             if (PlacingId == null) return;
-            if (Actions.Build(G0, PlacingId, PlacingAt.X, PlacingAt.Y) != null)
+            // 蓋建築要先向領主申請：費用先交給領主保管，隔天早上有答覆
+            if (Town.Apply(G0, PlacingId, PlacingAt.X, PlacingAt.Y) != null)
             {
                 PlacingId = null;
                 SaveNow();
+                ui.PanelChanged();
             }
         }
 
         public void CancelPlace() => PlacingId = null;
+
+        /// <summary>看完劇情的一個場景</summary>
+        public void FinishStory()
+        {
+            Story.Finish(G0);
+            SaveNow();
+            ui.PanelChanged();
+        }
 
         public void StartRoads()
         {

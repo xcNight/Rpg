@@ -44,7 +44,7 @@ namespace BorderLord.App
         public static string Bag(Dictionary<string, int> bag, string sep = "・") =>
             string.Join(sep, bag.Where(kv => kv.Value > 0).Select(kv => $"{Data.Mats[kv.Key].Name} {kv.Value}"));
 
-        public static string Who(Adventurer m) => m.Id == G.LordId ? "領主（你）" : m.Name;
+        public static string Who(Adventurer m) => m.Id == G.MasterId ? "公會長（你）" : m.Name;
 
         public static string Pct(double a, double b) => b <= 0 ? "0" : ((int)(a / b * 100)).ToString();
     }

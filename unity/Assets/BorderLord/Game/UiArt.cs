@@ -431,6 +431,36 @@ namespace BorderLord.App
                 ".kkkkkkkkkk.",
                 "............",
             },
+            ["trust"] = new[]
+            {
+                "............",
+                ".kkk...kkk..",
+                "kRRrk.kRrrk.",
+                "kRrrrkrrrrok",
+                "kRrrrrrrrrok",
+                "krrrrrrrrrok",
+                ".krrrrrrrok.",
+                "..krrrrrok..",
+                "...krrrok...",
+                "....krok....",
+                ".....kk.....",
+                "............",
+            },
+            ["master"] = new[]
+            {
+                "....kkkk....",
+                "...kBbbBk...",
+                "..kB....Bk..",
+                ".kkkkkkkkkk.",
+                "kbbbbbbbbbbk",
+                "kbBBByyBBBbk",
+                "kbbbbYobbbbk",
+                "kbbbbkkbbbbk",
+                "kbbbbbbbbbbk",
+                "kBbbbbbbbbBk",
+                ".kkkkkkkkkk.",
+                "............",
+            },
             ["pause"] = new[]
             {
                 "............",

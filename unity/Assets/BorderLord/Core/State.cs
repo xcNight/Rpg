@@ -65,7 +65,7 @@ namespace BorderLord.Core
         public int Kills;
         /// <summary>這趟陣亡的人（已經從名冊移除）</summary>
         public List<int> Dead = new List<int>();
-        /// <summary>這趟曾經倒下的人（領主倒下要昏迷休養）</summary>
+        /// <summary>這趟曾經倒下的人（公會長倒下要昏迷休養）</summary>
         public List<int> Ko = new List<int>();
         /// <summary>打完的層數</summary>
         public int FloorsCleared;
@@ -132,6 +132,27 @@ namespace BorderLord.Core
         public int Expeditions, Kills, Income;
     }
 
+    /// <summary>向領主提出的建設申請（新建或升級）</summary>
+    public sealed class Permit
+    {
+        public int Id;
+        /// <summary>建築種類</summary>
+        public string Building;
+        /// <summary>新建的位置（左上角）；升級時是原建築的位置</summary>
+        public int X, Y;
+        /// <summary>升級的對象（0 代表新建）</summary>
+        public int Uid;
+        /// <summary>申請蓋到幾級</summary>
+        public int Lv;
+        public int Day;
+        /// <summary>pending 審核中、conditional 附條件通過（等玩家決定要不要多付）</summary>
+        public string Status = Town.Pending;
+        /// <summary>送出時先付的金幣與礦石（駁回或撤回時退還）</summary>
+        public int Gold, Mats;
+        /// <summary>附條件通過時要多付的金幣</summary>
+        public int Extra;
+    }
+
     public sealed class Over
     {
         public bool Won;
@@ -140,7 +161,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -151,6 +172,18 @@ namespace BorderLord.Core
         public Ledger Ledger = new Ledger();
         public int Gold;
         public int Fame;
+        /// <summary>領主對公會長的信任度（0～100）</summary>
+        public double Trust;
+        /// <summary>上次結算時的聲望（聲望的增減會影響信任度）</summary>
+        public int FameSeen;
+        /// <summary>還沒結案的建設申請</summary>
+        public List<Permit> Applications = new List<Permit>();
+        /// <summary>被駁回的建築種類 → 到第幾天（含）之前不能再申請</summary>
+        public Dictionary<string, int> ApplyBlock = new Dictionary<string, int>();
+        /// <summary>昨天繳給領主的稅（給介面顯示）</summary>
+        public int LastTax;
+        /// <summary>劇情進度</summary>
+        public StoryState Story = new StoryState();
         /// <summary>倉庫裡的素材</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();
         /// <summary>商店做好、等著賣的商品</summary>
@@ -174,9 +207,9 @@ namespace BorderLord.Core
         /// <summary>已經攻破的地城數量；下一個可挑戰的是 Cleared</summary>
         public int Cleared;
         /// <summary>rest、patrol、oversee、recruit、train</summary>
-        public string LordAction = "rest";
-        /// <summary>領主昏迷到第幾天（含）</summary>
-        public int LordOutUntil;
+        public string MasterAction = "rest";
+        /// <summary>公會長昏迷到第幾天（含）</summary>
+        public int MasterOutUntil;
         /// <summary>最近發生的事（舊的在前）</summary>
         public List<string> Log = new List<string>();
         public List<Report> Reports = new List<Report>();
@@ -188,8 +221,9 @@ namespace BorderLord.Core
 
     public static class G
     {
-        public const int LordId = 0;
+        public const int MasterId = 0;
         public const int LogMax = 60;
+        public const int StartGold = 600;
 
         public static void AddLog(Game g, string line)
         {
@@ -230,7 +264,7 @@ namespace BorderLord.Core
             return M.Round(c.Def + c.GDef * (a.Lv - 1) + Data.ArmorDef * a.Armor);
         }
         /// <summary>粗略的戰力，給介面與機器人參考</summary>
-        public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Lord ? 1.1 : 1));
+        public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Master ? 1.1 : 1));
 
         /// <summary>加經驗並處理升級，回傳升了幾級</summary>
         public static int GainXp(Adventurer a, double xp)
@@ -276,20 +310,26 @@ namespace BorderLord.Core
                 Seed = seed,
                 Rng = seed,
                 Day = 1,
-                Gold = 400,
+                Gold = StartGold,
                 NextId = 1,
                 NextUid = 2,
-                // 公會在城鎮中央，門口對著大街
-                Buildings = new List<Placed> { new Placed { Uid = 1, Id = Data.Guild, X = 12, Y = 8, Lv = 1, Building = 0 } },
+                // 公會在城鎮中央，門口對著大街（領主把一棟空置的舊倉庫借給公會）；領主宅邸在北邊
+                Buildings = new List<Placed>
+                {
+                    new Placed { Uid = 1, Id = Data.Guild, X = 12, Y = 8, Lv = 1, Building = 0 },
+                    new Placed { Uid = 2, Id = Data.Manor, X = 17, Y = 3, Lv = 1, Building = 0, Owner = Data.OwnerLord },
+                },
                 Roads = World.StartingRoads(),
+                Trust = Town.StartTrust,
             };
-            var lordA = new Adventurer { Id = LordId, Name = "你", Cls = Data.Lord, Lv = 1, Joined = 1 };
+            g.NextUid = 3;
+            var lordA = new Adventurer { Id = MasterId, Name = "諾亞", Cls = Data.Master, Lv = 1, Joined = 1 };
             lordA.Hp = MaxHp(lordA);
             g.Members.Add(lordA);
             // 開局兩位：一位戰士與一位隨機職業
             g.Members.Add(MakeAdventurer(g, Data.Warrior, 1));
             g.Members.Add(MakeAdventurer(g, Pick(g, Data.HireClasses.Where(c => c != Data.Warrior).ToList()), 1));
-            AddLog(g, "你接下了這塊邊境領地。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
+            AddLog(g, "你在石溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
             return g;
         }
 
@@ -307,11 +347,11 @@ namespace BorderLord.Core
         public static HashSet<int> BusyIds(Game g) => new HashSet<int>(g.Expeditions.SelectMany(e => e.Party));
         /// <summary>已經離開城鎮的遠征隊員（集合中的人還在鎮上）</summary>
         public static HashSet<int> AwayIds(Game g) => new HashSet<int>(g.Expeditions.Where(e => e.Phase != Phase.Gather).SelectMany(e => e.Party));
-        public static Adventurer Lord(Game g) => g.Members.First(m => m.Id == LordId);
+        public static Adventurer Master(Game g) => g.Members.First(m => m.Id == MasterId);
         public static Adventurer Member(Game g, int id) => g.Members.FirstOrDefault(m => m.Id == id);
-        public static bool LordAvailable(Game g) => !BusyIds(g).Contains(LordId) && g.LordOutUntil < g.Day;
-        /// <summary>公會成員（不含領主）人數</summary>
-        public static int HiredCount(Game g) => g.Members.Count(m => m.Id != LordId);
+        public static bool MasterAvailable(Game g) => !BusyIds(g).Contains(MasterId) && g.MasterOutUntil < g.Day;
+        /// <summary>公會成員（不含公會長）人數</summary>
+        public static int HiredCount(Game g) => g.Members.Count(m => m.Id != MasterId);
         public static int Capacity(Game g) => Data.GuildCapacity(Math.Max(1, LevelOf(g, Data.Guild)));
 
         // ── 素材（袋子是「素材 → 數量」） ──

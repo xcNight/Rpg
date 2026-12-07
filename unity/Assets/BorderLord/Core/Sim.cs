@@ -100,13 +100,13 @@ namespace BorderLord.Core
         public const double DaySeconds = 24;
         public const double Step = 0.1;
 
-        /// <summary>公會抽成：地城戰利品金幣有多少交給領主，其餘由存活的隊員平分</summary>
+        /// <summary>公會抽成：地城戰利品金幣有多少交給公會，其餘由存活的隊員平分</summary>
         public const double GuildCut = 0.5;
         /// <summary>地城裡倒下的人在該層結束時的死亡率</summary>
         public const double DownDeath = 0.25;
         /// <summary>全滅時，沒人能把倒下的人拖回來</summary>
         public const double WipeDeath = 0.55;
-        public const int LordKoDays = 3;
+        public const int MasterKoDays = 3;
 
         const double Walk = 56; // 單位／秒（路上）
         const double MonWalk = 16;
@@ -155,7 +155,7 @@ namespace BorderLord.Core
             var (w, h) = SceneSize(s);
             return new Tile(Math.Max(0, Math.Min(w - 1, (int)Math.Floor(x / TS))), Math.Max(0, Math.Min(h - 1, (int)Math.Floor(y / TS))));
         }
-        static string Label(Adventurer m) => m.Id == G.LordId ? "領主" : m.Name;
+        static string Label(Adventurer m) => m.Id == G.MasterId ? "公會長" : m.Name;
         static Expedition ExpOf(Game g, string s) => IsDungeon(s) ? g.Expeditions.FirstOrDefault(e => DungeonScene(e) == s) : null;
 
         static void AddFx(Live live, string scene, double x, double y, string text, string color)
@@ -363,9 +363,9 @@ namespace BorderLord.Core
             {
                 if (Go(Data.Inn) || Go(Data.Guild)) return;
             }
-            if (m.Id == G.LordId)
+            if (m.Id == G.MasterId)
             {
-                DecideLord(g, live, u, ToFieldFn, Go);
+                DecideMaster(g, live, u, ToFieldFn, Go);
                 return;
             }
             // 錢夠、店裡有貨就去買裝備
@@ -409,9 +409,9 @@ namespace BorderLord.Core
             }
         }
 
-        static void DecideLord(Game g, Live live, Unit u, Func<bool> toField, Func<string, bool> go)
+        static void DecideMaster(Game g, Live live, Unit u, Func<bool> toField, Func<string, bool> go)
         {
-            string act = G.LordAvailable(g) ? g.LordAction : "rest";
+            string act = G.MasterAvailable(g) ? g.MasterAction : "rest";
             bool Stand(Placed b, double wait)
             {
                 if (b == null) return false;
@@ -466,7 +466,7 @@ namespace BorderLord.Core
             }
             u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = InsideTime.TryGetValue(b.Id, out var it) ? it : 3, Door = door };
             var at = Center(door);
-            double patrol = G.LordAvailable(g) && g.LordAction == "patrol" ? 1.5 : 1;
+            double patrol = G.MasterAvailable(g) && g.MasterAction == "patrol" ? 1.5 : 1;
             void Income(int amount)
             {
                 g.Gold += amount;
@@ -481,7 +481,7 @@ namespace BorderLord.Core
                 m.Gold -= pay;
                 Income(M.Round(pay * patrol));
             }
-            if (m.Id == G.LordId)
+            if (m.Id == G.MasterId)
             {
                 if (b.Id == Data.Guild) m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
                 return;
@@ -776,8 +776,8 @@ namespace BorderLord.Core
             if (u.Cd > 0) return;
             u.Cd = Cooldown(m);
             u.Swing = live.Clock;
-            bool lordNear = m.Id != G.LordId && live.Units.Any(x => x.Id == G.LordId && x.Scene == u.Scene && !x.Downed && Dist(x, u) < 90);
-            double power = G.Atk(m) * (lordNear || m.Id == G.LordId ? 1.1 : 1);
+            bool lordNear = m.Id != G.MasterId && live.Units.Any(x => x.Id == G.MasterId && x.Scene == u.Scene && !x.Downed && Dist(x, u) < 90);
+            double power = G.Atk(m) * (lordNear || m.Id == G.MasterId ? 1.1 : 1);
             var targets = m.Cls == Data.Mage ? foes.Where(x => Dist(x, target) < 28).ToList() : new List<Monster> { target };
             foreach (var t in targets)
             {
@@ -830,10 +830,10 @@ namespace BorderLord.Core
                 if (got.Count > 0) AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(got), "#d8f0ff");
                 return;
             }
-            // 城外：一半歸領主，一半由出手的人平分
+            // 城外：一半歸公會，一半由出手的人平分
             killer.Kills++;
             var helpers = mon.HitBy.Select(id => G.Member(g, id)).Where(x => x != null).ToList();
-            var share = helpers.Where(x => x.Id != G.LordId).ToList();
+            var share = helpers.Where(x => x.Id != G.MasterId).ToList();
             int cut = M.Round(mon.Gold * (share.Count > 0 ? 0.5 : 1));
             g.Gold += cut;
             g.Ledger.Hunt += cut;
@@ -867,14 +867,14 @@ namespace BorderLord.Core
             {
                 mon.Cd -= dt;
                 bool inDungeon = IsDungeon(mon.Scene);
-                // 找目標：地城裡全場都看得到，戰士與領主比較會被盯上；城外只追附近的
+                // 找目標：地城裡全場都看得到，戰士與公會長比較會被盯上；城外只追附近的
                 Unit target = null;
                 double best = inDungeon ? double.PositiveInfinity : 60;
                 foreach (var u in live.Units)
                 {
                     if (u.Scene != mon.Scene || u.Downed || u.Goal.Type == Goal.ToTown) continue;
                     double d = Dist(u, mon);
-                    if (inDungeon && (u.Cls == Data.Warrior || u.Cls == Data.Lord)) d *= 0.6;
+                    if (inDungeon && (u.Cls == Data.Warrior || u.Cls == Data.Master)) d *= 0.6;
                     if (d < best)
                     {
                         best = d;
@@ -1142,7 +1142,7 @@ namespace BorderLord.Core
                 {
                     var m = G.Member(g, u.Id);
                     if (m == null) continue;
-                    if (m.Id != G.LordId && G.Rand(g) < DeathChance(WipeDeath)) Kill(m, $"💀 {m.Name}沒能回來。");
+                    if (m.Id != G.MasterId && G.Rand(g) < DeathChance(WipeDeath)) Kill(m, $"💀 {m.Name}沒能回來。");
                     else m.Hp = 1;
                 }
                 e.Lines.Add("倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。");
@@ -1166,7 +1166,7 @@ namespace BorderLord.Core
                 if (!u.Downed) continue;
                 var m = G.Member(g, u.Id);
                 if (m == null) continue;
-                if (m.Id != G.LordId && G.Rand(g) < DeathChance(DownDeath - (priestUp ? 0.15 : 0))) Kill(m, $"💀 {m.Name}倒下後再也沒有起來。");
+                if (m.Id != G.MasterId && G.Rand(g) < DeathChance(DownDeath - (priestUp ? 0.15 : 0))) Kill(m, $"💀 {m.Name}倒下後再也沒有起來。");
                 else
                 {
                     m.Hp = 1;
@@ -1215,7 +1215,7 @@ namespace BorderLord.Core
             foreach (int id in e.Party) live.WasAway.Add(id);
             int gold = M.Round(e.Gold);
             int lordGold = M.Round(gold * GuildCut);
-            var survivors = e.Party.Select(id => G.Member(g, id)).Where(x => x != null && x.Id != G.LordId).ToList();
+            var survivors = e.Party.Select(id => G.Member(g, id)).Where(x => x != null && x.Id != G.MasterId).ToList();
             int each = survivors.Count > 0 ? (gold - lordGold) / survivors.Count : 0;
             foreach (var x in survivors) x.Gold += each;
             g.Gold += lordGold;
@@ -1223,10 +1223,10 @@ namespace BorderLord.Core
             g.Stats.Income += lordGold;
             string bag = Economy.BagText(e.Items);
             var extra = new List<string> { $"戰利品：金幣 {gold}（公會抽成 {lordGold}）{(bag.Length > 0 ? $"、素材 {bag}" : "")}。" };
-            if (e.Party.Contains(G.LordId) && e.Ko.Contains(G.LordId))
+            if (e.Party.Contains(G.MasterId) && e.Ko.Contains(G.MasterId))
             {
-                g.LordOutUntil = g.Day + LordKoDays - 1;
-                extra.Add($"領主在地城中倒下，需要休養 {LordKoDays} 天。");
+                g.MasterOutUntil = g.Day + MasterKoDays - 1;
+                extra.Add($"公會長在地城中倒下，需要休養 {MasterKoDays} 天。");
             }
             int fame = 0;
             if (e.Result == "cleared")
@@ -1236,6 +1236,11 @@ namespace BorderLord.Core
                 if (e.Dungeon == g.Cleared)
                 {
                     g.Cleared++;
+                    // 領主的懸賞：第一次攻破時，領主撥一筆賞金給公會
+                    int bounty = BorderLord.Core.Town.ClearBounty(e.Dungeon);
+                    g.Gold += bounty;
+                    g.Stats.Income += bounty;
+                    extra.Add($"💰 領主{BorderLord.Core.Town.LordName}撥了 {bounty} 金幣的賞金給公會。");
                     if (e.Dungeon + 1 < Data.Dungeons.Length) extra.Add($"🗺️ 新的地城開放了：{Data.Dungeons[e.Dungeon + 1].Name}。");
                 }
             }
@@ -1264,15 +1269,15 @@ namespace BorderLord.Core
             live.Clock += dt;
             Sync(g, live);
 
-            // 鎮上的被動回血：基本＋神殿；領主休息時更多
+            // 鎮上的被動回血：基本＋神殿；公會長休息時更多
             int temple = G.LevelOf(g, Data.Temple);
-            bool rest = G.LordAvailable(g) && g.LordAction == "rest";
+            bool rest = G.MasterAvailable(g) && g.MasterAction == "rest";
             foreach (var m in g.Members)
             {
                 if (!BelongsInTown(g, m.Id)) continue;
                 var u = live.Units.FirstOrDefault(x => x.Id == m.Id);
                 if (u != null && u.Scene != Town) continue;
-                double perDay = Day.BaseHeal + 0.1 * temple + (m.Id == G.LordId && rest ? 0.3 : 0);
+                double perDay = Day.BaseHeal + 0.1 * temple + (m.Id == G.MasterId && rest ? 0.3 : 0);
                 m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * perDay * dt / DaySeconds);
             }
 

@@ -16,7 +16,17 @@ namespace BorderLord.App
 
         readonly RectTransform safe, labelLayer;
         readonly List<Text> labelPool = new List<Text>();
-        readonly Text hudDate, hudGold, hudOre, hudFame, ticker, banner, dungeonBanner;
+        readonly Text hudDate, hudGold, hudOre, hudFame, hudTrust, ticker, banner, dungeonBanner;
+        readonly GameObject goalBox;
+        readonly Text goalText;
+        // 劇情對話框
+        readonly GameObject storyBox, storyPortraitBox, storyNameBox;
+        readonly RectTransform storyPortraitRt, storyNameRt;
+        readonly Image storyPortrait;
+        readonly Text storyName, storyText, storyHint;
+        string storyScene;
+        int storyIdx;
+        float storyChars;
         readonly Image hudSky;
         readonly GameObject paused;
         readonly RectTransform hudClock;
@@ -45,10 +55,10 @@ namespace BorderLord.App
         float refreshT;
         bool panelDirty = true, modalDirty = true;
 
-        static readonly (string id, string name)[] Nav = { ("build", "建設"), ("quest", "地城"), ("board", "委託"), ("guild", "冒險者"), ("store", "倉庫"), ("lord", "領主") };
+        static readonly (string id, string name)[] Nav = { ("build", "建設"), ("quest", "地城"), ("board", "委託"), ("guild", "冒險者"), ("store", "倉庫"), ("master", "公會長") };
         static readonly Dictionary<string, string> PanelTitles = new Dictionary<string, string>
         {
-            ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託告示板", ["guild"] = "冒險者公會", ["store"] = "倉庫與生產", ["lord"] = "領主",
+            ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託告示板", ["guild"] = "冒險者公會", ["store"] = "倉庫與生產", ["master"] = "公會長",
         };
         const float NavH = 150;
 
@@ -67,11 +77,11 @@ namespace BorderLord.App
         {
             var cell = UiKit.Node("stat", parent);
             UiKit.HLayout(cell, 0, 8).childAlignment = TextAnchor.MiddleLeft;
-            UiKit.Icon(cell.transform, icon, 40);
-            var t = UiKit.Label(cell.transform, "", 32, Theme.Light);
+            UiKit.Icon(cell.transform, icon, 36);
+            var t = UiKit.Label(cell.transform, "", 30, Theme.Light);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Shade(t);
-            UiKit.Layout(t.gameObject, prefW: 120);
+            UiKit.Layout(t.gameObject, prefW: 82);
             return t;
         }
 
@@ -111,11 +121,12 @@ namespace BorderLord.App
             UiKit.Layout(hudDate.gameObject, flexW: 1);
             var row2 = UiKit.Node("res", hud.transform);
             Top(UiKit.Rt(row2), 26, 74, 22, 50);
-            var r2 = UiKit.HLayout(row2, 0, 18);
+            var r2 = UiKit.HLayout(row2, 0, 12);
             r2.childAlignment = TextAnchor.MiddleLeft;
             hudGold = StatLabel(row2.transform, "gold");
             hudOre = StatLabel(row2.transform, "ore");
             hudFame = StatLabel(row2.transform, "fame");
+            hudTrust = StatLabel(row2.transform, "trust");
             var clock = UiKit.Node("clock", hud.transform);
             Top(UiKit.Rt(clock), 28, 134, 28, 14);
             UiKit.VLayout(clock);
@@ -161,6 +172,25 @@ namespace BorderLord.App
             cr.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             chipScroll.viewport = UiKit.Rt(chipView);
             chipScroll.content = chipRow;
+
+            // 章節目標（點了打開公會長面板）
+            var goal = UiKit.Frame(safe, UiKit.PlankSprite, "goal");
+            goalBox = goal.gameObject;
+            UiKit.Anchor(goal.rectTransform, 0, 1, 0, 1);
+            goal.rectTransform.pivot = new Vector2(0, 1);
+            goal.rectTransform.anchoredPosition = new Vector2(14, -300);
+            goal.rectTransform.sizeDelta = new Vector2(820, 70);
+            var gb = goalBox.AddComponent<Button>();
+            gb.transition = Selectable.Transition.None;
+            gb.onClick.AddListener(() => m.OpenPanel("master"));
+            goalBox.AddComponent<PressFx>().Pressed = 0.97f;
+            var gIcon = UiKit.Icon(goal.transform, "board", 40);
+            gIcon.rectTransform.anchorMin = gIcon.rectTransform.anchorMax = new Vector2(0, 0.5f);
+            gIcon.rectTransform.anchoredPosition = new Vector2(38, 3);
+            goalText = UiKit.Label(goal.transform, "", 26, Theme.Light);
+            goalText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Shade(goalText);
+            UiKit.Anchor(goalText.rectTransform, 0, 0, 1, 1, 70, 8, 20, 4);
 
             // 擺放／鋪路的提示列
             var bb = UiKit.Frame(safe, UiKit.WoodSprite, "banner");
@@ -321,6 +351,119 @@ namespace BorderLord.App
             sb.transition = Selectable.Transition.None;
             modalList = new ListView(sheet.transform);
             UiKit.Anchor(modalList.Root, 0, 0, 1, 1, 22, 40, 22, 30);
+
+            // 劇情對話框（最上層）：點任何地方繼續
+            var st = UiKit.Box(safe, new Color(0.05f, 0.03f, 0.01f, 0.35f), "story");
+            storyBox = st.gameObject;
+            UiKit.Anchor(st.rectTransform, 0, 0, 1, 1);
+            var stb = storyBox.AddComponent<Button>();
+            stb.transition = Selectable.Transition.None;
+            stb.onClick.AddListener(StoryTap);
+            var box = UiKit.Frame(st.transform, UiKit.BoardSprite, "box");
+            box.raycastTarget = false;
+            UiKit.Anchor(box.rectTransform, 0, 0, 1, 0, 8, 30, 8, -(NavH + 300));
+            storyText = UiKit.Label(box.transform, "", 34, Theme.Fg, TextAnchor.UpperLeft);
+            UiKit.Anchor(storyText.rectTransform, 0, 0, 1, 1, 48, 100, 48, 64);
+            storyHint = UiKit.Label(box.transform, "點一下繼續 ▼", 24, Theme.Muted, TextAnchor.LowerRight);
+            UiKit.Anchor(storyHint.rectTransform, 0, 0, 1, 0, 0, 38, 48, 0).sizeDelta = new Vector2(-48, 40);
+            var skip = UiKit.StyledButton(box.transform, "跳過", () =>
+            {
+                if (g.Story.Showing != null) m.FinishStory();
+            }, 26, UiArt.ButtonStyle.Dark);
+            var skRt = skip.GetComponent<RectTransform>();
+            skRt.anchorMin = skRt.anchorMax = new Vector2(0, 0);
+            skRt.pivot = new Vector2(0, 0);
+            skRt.anchoredPosition = new Vector2(40, 26);
+            skRt.sizeDelta = new Vector2(120, 64);
+            // 頭像與名牌（貼在對話框上緣）
+            var pf = UiKit.Frame(st.transform, UiKit.WoodSprite, "portrait");
+            pf.raycastTarget = false;
+            storyPortraitBox = pf.gameObject;
+            storyPortraitRt = pf.rectTransform;
+            storyPortraitRt.anchorMin = storyPortraitRt.anchorMax = new Vector2(0, 0);
+            storyPortraitRt.pivot = new Vector2(0, 0);
+            storyPortraitRt.sizeDelta = new Vector2(220, 240);
+            var pin = UiKit.Box(pf.transform, new Color32(246, 233, 201, 255), "bg");
+            pin.raycastTarget = false;
+            UiKit.Anchor(pin.rectTransform, 0, 0, 1, 1, 14, 18, 14, 14);
+            storyPortrait = UiKit.Box(pin.transform, Color.white, "face");
+            storyPortrait.raycastTarget = false;
+            storyPortrait.preserveAspect = true;
+            UiKit.Anchor(storyPortrait.rectTransform, 0, 0, 1, 1, 6, 0, 6, 6);
+            var np = UiKit.Frame(st.transform, UiKit.PlankSprite, "name");
+            np.raycastTarget = false;
+            storyNameBox = np.gameObject;
+            storyNameRt = np.rectTransform;
+            storyNameRt.anchorMin = storyNameRt.anchorMax = new Vector2(0, 0);
+            storyNameRt.pivot = new Vector2(0, 0);
+            storyNameRt.sizeDelta = new Vector2(300, 70);
+            storyName = UiKit.Label(np.transform, "", 30, Theme.GoldLight, TextAnchor.MiddleCenter);
+            storyName.fontStyle = FontStyle.Bold;
+            UiKit.Shade(storyName);
+            UiKit.Anchor(storyName.rectTransform, 0, 0, 1, 1, 10, 8, 10, 2);
+            storyBox.SetActive(false);
+        }
+
+        // ── 劇情對話框 ──
+        void StoryTap()
+        {
+            var sc = Story.SceneOf(g.Story.Showing);
+            if (sc == null) return;
+            string full = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)].Text;
+            // 字還在一個一個出現時，先把這句顯示完
+            if (storyChars < full.Length)
+            {
+                storyChars = full.Length;
+                return;
+            }
+            storyIdx++;
+            storyChars = 0;
+            if (storyIdx >= sc.Lines.Length) m.FinishStory();
+        }
+
+        void RefreshStory()
+        {
+            var sc = Story.SceneOf(g.Story.Showing);
+            storyBox.SetActive(sc != null);
+            if (sc == null)
+            {
+                storyScene = null;
+                return;
+            }
+            if (sc.Id != storyScene)
+            {
+                storyScene = sc.Id;
+                storyIdx = 0;
+                storyChars = 0;
+            }
+            var line = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)];
+            storyChars = Mathf.Min(line.Text.Length, storyChars + Time.unscaledDeltaTime * 40);
+            storyText.text = line.Text.Substring(0, (int)storyChars);
+            bool narrator = line.Who == Story.Narrator;
+            storyText.color = narrator ? Theme.Muted : Theme.Fg;
+            storyHint.text = storyIdx >= sc.Lines.Length - 1 ? "點一下結束 ▼" : "點一下繼續 ▼";
+            var sp = Story.SpeakerOf(g, line.Who);
+            storyPortraitBox.SetActive(sp.Look != null);
+            storyNameBox.SetActive(sp.Name != null);
+            // 公會長在左邊，其他人在右邊
+            bool left = line.Who == Story.You;
+            float boxTop = NavH + 300 + 30 - 40;
+            if (sp.Look != null)
+            {
+                storyPortrait.sprite = ArtLib.Portrait(sp.Look);
+                storyPortrait.rectTransform.localScale = new Vector3(left ? 1 : -1, 1, 1);
+                storyPortraitRt.anchorMin = storyPortraitRt.anchorMax = new Vector2(left ? 0 : 1, 0);
+                storyPortraitRt.pivot = new Vector2(left ? 0 : 1, 0);
+                storyPortraitRt.anchoredPosition = new Vector2(left ? 40 : -40, boxTop);
+            }
+            if (sp.Name != null)
+            {
+                storyName.text = sp.Name;
+                storyNameRt.sizeDelta = new Vector2(storyName.preferredWidth + 70, 70);
+                storyNameRt.anchorMin = storyNameRt.anchorMax = new Vector2(left ? 0 : 1, 0);
+                storyNameRt.pivot = new Vector2(left ? 0 : 1, 0);
+                storyNameRt.anchoredPosition = new Vector2(left ? (sp.Look != null ? 270 : 40) : (sp.Look != null ? -270 : -40), boxTop + 6);
+            }
         }
 
         public void PanelChanged()
@@ -359,6 +502,7 @@ namespace BorderLord.App
             hudGold.text = $"<color={Theme.GoldLightHex}>{g.Gold}</color>";
             hudOre.text = Core.G.Get(g.Items, Data.Ore).ToString();
             hudFame.text = g.Fame.ToString();
+            hudTrust.text = Town.TrustInt(g).ToString();
             hudClock.anchorMax = new Vector2(Mathf.Clamp01((float)(g.Time / Sim.DaySeconds)), 1);
             hudClock.GetComponent<Image>().enabled = g.Time > 0.2;
             if (speedShown != m.Speed)
@@ -367,7 +511,7 @@ namespace BorderLord.App
                 int[] speeds = { 0, 1, 2, 4 };
                 for (int i = 0; i < 4; i++) UiKit.SetButtonStyle(speedBtns[i], speeds[i] == m.Speed ? UiArt.ButtonStyle.Gold : UiArt.ButtonStyle.Dark);
             }
-            paused.SetActive(m.Speed == 0 && g.Over == null && m.Modal == null);
+            paused.SetActive(m.Speed == 0 && g.Over == null && m.Modal == null && g.Story.Showing == null);
             ticker.text = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 3)).Reverse().Select(Txt.Clean));
             RefreshChips();
             RefreshNav();
@@ -375,6 +519,8 @@ namespace BorderLord.App
             RefreshPip();
             RefreshDungeonBanner();
             RefreshLabels(labels);
+            RefreshStory();
+            RefreshGoal();
 
             // 面板與對話框：手指按著時不重建（以免打斷點擊）
             bool pressing = Input.GetMouseButton(0) || Input.touchCount > 0;
@@ -446,6 +592,14 @@ namespace BorderLord.App
             }
         }
 
+        void RefreshGoal()
+        {
+            var first = Story.Active(g).FirstOrDefault(x => !x.done);
+            bool show = first.o != null && !bannerBox.activeSelf && g.Story.Showing == null;
+            goalBox.SetActive(show);
+            if (show) goalText.text = "目標：" + first.o.Text(g);
+        }
+
         void RefreshNav()
         {
             foreach (var (id, _) in Nav)
@@ -469,10 +623,10 @@ namespace BorderLord.App
             {
                 var info = Data.Buildings[m.PlacingId];
                 var s = World.ShapeOf(m.PlacingId);
-                var why = Actions.WhyNotBuild(g, m.PlacingId, m.PlacingAt.X, m.PlacingAt.Y);
-                banner.text = $"放置 {info.Name}（{s.W}×{s.H}）：" + (why != null ? $"<color={Theme.WarnLightHex}>{why}</color>" : $"<color={Theme.GoodLightHex}>可以蓋在這裡</color>") + $"\n<size=26><color={Theme.LightMutedHex}>點地圖選位置，再點一次或按「確定」蓋下去</color></size>";
+                var why = Town.WhyNotApply(g, m.PlacingId, m.PlacingAt.X, m.PlacingAt.Y);
+                banner.text = $"申請興建 {info.Name}（{s.W}×{s.H}）：" + (why != null ? $"<color={Theme.WarnLightHex}>{why}</color>" : $"<color={Theme.GoodLightHex}>可以申請這塊地</color>") + $"\n<size=26><color={Theme.LightMutedHex}>點地圖選位置，再點一次或按「送出申請」；領主明天早上答覆</color></size>";
                 bannerOk.interactable = why == null;
-                UiKit.SetButtonText(bannerOk, "確定");
+                UiKit.SetButtonText(bannerOk, "送出申請");
                 bannerCancel.gameObject.SetActive(true);
             }
             else if (road)
@@ -501,7 +655,7 @@ namespace BorderLord.App
             if (!fight)
             {
                 int left = Mathf.Max(0, Mathf.CeilToInt((float)(Sim.TravelSeconds(e) - e.T)));
-                var names = string.Join("、", e.Party.Select(id => Core.G.Member(g, id)).Where(x => x != null).Select(x => x.Id == Core.G.LordId ? "領主" : x.Name));
+                var names = string.Join("、", e.Party.Select(id => Core.G.Member(g, id)).Where(x => x != null).Select(x => x.Id == Core.G.MasterId ? "公會長" : x.Name));
                 pipTravel.text = e.Phase == Phase.Back ? $"凱旋回城中……\n還要 {left} 秒\n\n<size=24>{names}</size>" : e.Phase == Phase.Out ? $"行軍前往{Data.Dungeons[e.Dungeon].Name}……\n還要 {left} 秒\n\n<size=24>{names}</size>" : "隊伍正從南門出發……";
             }
         }
@@ -566,7 +720,7 @@ namespace BorderLord.App
         {
             var e = g.Expeditions.FirstOrDefault(x => x.Party.Contains(a.Id));
             if (e != null) return $"{Data.Dungeons[e.Dungeon].Name}：{PhaseText(e)}";
-            if (a.Id == Core.G.LordId && !Core.G.LordAvailable(g)) return $"<color=#b3322a>昏迷休養中（到第 {g.LordOutUntil} 天）</color>";
+            if (a.Id == Core.G.MasterId && !Core.G.MasterAvailable(g)) return $"<color=#b3322a>昏迷休養中（到第 {g.MasterOutUntil} 天）</color>";
             var u = m.Live.Units.FirstOrDefault(x => x.Id == a.Id);
             if (u != null && u.Downed) return "<color=#b3322a>在城外倒下，正在撤回</color>";
             if (u != null && Sim.IsField(u.Scene))
@@ -588,7 +742,7 @@ namespace BorderLord.App
         {
             var c = Data.Classes[a.Cls];
             int max = Core.G.MaxHp(a);
-            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.LordId ? "" : $"・錢 {a.Gold}");
+            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・錢 {a.Gold}");
             if (extra != null) sub += "\n" + extra;
             return new Item
             {
@@ -629,39 +783,69 @@ namespace BorderLord.App
                 case "board": return BoardItems();
                 case "guild": return GuildItems();
                 case "store": return StoreItems();
-                default: return LordItems();
+                default: return MasterItems();
             }
+        }
+
+        /// <summary>一件申請的卡片（建設面板與領主宅邸都會用到）</summary>
+        Item PermitCard(Permit a)
+        {
+            var info = Data.Buildings[a.Building];
+            string what = a.Uid == 0 ? $"興建{info.Name}" : $"{info.Name}升到 {a.Lv} 級";
+            int aid = a.Id;
+            var btns = new List<Btn>();
+            string sub;
+            if (a.Status == Town.Conditional)
+            {
+                var why = Town.WhyNotAccept(g, a.Id);
+                sub = $"領主有些猶豫：多付 {a.Extra} 金幣就同意（{Town.ConditionDays} 天內沒決定會自動撤回）。" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "");
+                btns.Add(new Btn($"接受（{a.Extra} 金幣）", Do(() => Town.Accept(g, aid)), why == null) { Primary = true });
+            }
+            else sub = $"審核中，明天早上有答覆。已先付 {a.Gold} 金幣" + (a.Mats > 0 ? $"、礦石 {a.Mats}" : "") + "（駁回或撤回會退還）。";
+            string key = "withdraw:" + a.Id;
+            btns.Add(new Btn(Confirm(key, "撤回", "確定撤回？"), Twice(key, () => { Town.Withdraw(g, aid); m.SaveNow(); })) { Danger = true });
+            int need = Data.TrustFor(a.Building, a.Lv);
+            return new Item { Kind = Item.Card, Title = what, Right = $"需要信任 {need}", Sub = sub, Btns = btns, Selected = a.Status == Town.Conditional };
         }
 
         List<Item> BuildItems()
         {
+            int trust = Town.TrustInt(g);
             var items = new List<Item>
             {
-                Item.N("選一棟建築後，在地圖上點位置（綠色可以蓋、紅色不行，白色小方塊是門口），再按「確定」。點地圖上的建築可以升級或拆除。"),
-                new Item
-                {
-                    Kind = Item.Card, Title = "鋪路",
-                    Sub = $"冒險者走在石板路上比草地快。點或拖曳格子鋪路，再點一次拆掉（每格 {Data.RoadCost} 金幣，拆路不退費）。",
-                    Btns = new List<Btn> { new Btn(m.RoadMode ? "鋪路中" : "開始鋪路", () => m.StartRoads()) },
-                },
+                Item.N($"土地屬於領主{Town.LordName}。選一棟建築、在地圖上點位置後送出申請：費用先交給領主保管，隔天早上答覆；被駁回或撤回都會退還。目前的信任度是 {trust}（{Town.TrustLabel(g.Trust)}）。"),
             };
-            foreach (var id in Data.BuildingList)
+            if (g.Applications.Count > 0)
             {
-                if (id == Data.Guild) continue;
+                items.Add(Item.H($"申請中（{g.Applications.Count}／{Town.MaxApplications}）"));
+                foreach (var a in g.Applications) items.Add(PermitCard(a));
+            }
+            items.Add(Item.H("可以申請的建築"));
+            foreach (var id in Data.GuildBuildList)
+            {
                 var info = Data.Buildings[id];
                 var c = Data.BuildCost(id, 1);
-                var why = Actions.WhyNotAfford(g, id);
+                var why = Town.WhyNotApplyAny(g, id);
                 var s = World.ShapeOf(id);
+                int need = Data.TrustFor(id, 1);
                 string shape = $"{s.W}×{s.H}" + (s.Cells.Count < s.W * s.H ? "（異形）" : "");
+                string odds = trust >= need + 10 ? $"<color={Theme.GoodHex}>領主應該會同意</color>" : trust >= need ? $"<color={Theme.GoldHex}>領主可能會要求多付一筆錢</color>" : $"<color={Theme.WarnHex}>信任度不足，很可能被駁回</color>";
                 items.Add(new Item
                 {
                     Kind = Item.Card,
                     Title = info.Name,
-                    Right = shape,
-                    Sub = $"{Txt.Clean(info.Desc(1))}\n{c.Gold} 金幣" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""),
-                    Btns = new List<Btn> { new Btn("放置", () => m.StartPlacing(id), why == null) },
+                    Right = $"{shape}・需要信任 {need}",
+                    Sub = $"{Txt.Clean(info.Desc(1))}\n{c.Gold} 金幣" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天\n" + (why != null ? $"<color={Theme.WarnHex}>{why}</color>" : odds),
+                    Btns = new List<Btn> { new Btn("選位置申請", () => m.StartPlacing(id), why == null) },
                 });
             }
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "鋪路",
+                Sub = $"冒險者走在石板路上比草地快。點或拖曳格子鋪路，再點一次拆掉（每格 {Data.RoadCost} 金幣，拆路不退費；鋪路不用申請）。",
+                Btns = new List<Btn> { new Btn(m.RoadMode ? "鋪路中" : "開始鋪路", () => m.StartRoads()) },
+            });
+            items.Add(Item.N("民宅由領主自己興建，民宅的居民會到公會的店消費。"));
             return items;
         }
 
@@ -716,7 +900,7 @@ namespace BorderLord.App
                 var card = AdvCard(a, Status(a));
                 int id = a.Id;
                 card.Selected = m.Party.Contains(a.Id);
-                bool ko = a.Id == Core.G.LordId && g.LordOutUntil >= g.Day;
+                bool ko = a.Id == Core.G.MasterId && g.MasterOutUntil >= g.Day;
                 card.Dim = ko;
                 if (!ko)
                     card.OnClick = Do(() =>
@@ -825,10 +1009,10 @@ namespace BorderLord.App
             var busy = Core.G.BusyIds(g);
             foreach (var a in g.Members)
             {
-                var card = AdvCard(a, Status(a) + (a.Id == Core.G.LordId ? "" : $"・薪水 {Day.Salary(a)}／天"));
+                var card = AdvCard(a, Status(a) + (a.Id == Core.G.MasterId ? "" : $"・薪水 {Day.Salary(a)}／天"));
                 int id = a.Id;
                 card.Btns = new List<Btn> { new Btn("在地圖上找", () => m.FindUnit(id)) };
-                if (a.Id != Core.G.LordId && !busy.Contains(a.Id))
+                if (a.Id != Core.G.MasterId && !busy.Contains(a.Id))
                 {
                     string key = "dismiss:" + a.Id;
                     card.Btns.Add(new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
@@ -836,7 +1020,7 @@ namespace BorderLord.App
                 items.Add(card);
             }
             items.Add(Item.H("來訪的冒險者"));
-            if (g.Visitors.Count == 0) items.Add(Item.N("目前沒有冒險者來訪。蓋酒館、提高聲望，或讓領主張貼招募。地圖上名字前有「？」的就是來訪者。"));
+            if (g.Visitors.Count == 0) items.Add(Item.N("目前沒有冒險者來訪。蓋酒館、提高聲望，或讓公會長張貼招募。地圖上名字前有「？」的就是來訪者。"));
             items.AddRange(VisitorCards());
             return items;
         }
@@ -900,37 +1084,56 @@ namespace BorderLord.App
             return items;
         }
 
-        List<Item> LordItems()
+        /// <summary>領主的信任度與繳稅</summary>
+        Item LordCard() => new Item
         {
-            var l = Core.G.Lord(g);
-            bool can = Core.G.LordAvailable(g);
-            var items = new List<Item> { AdvCard(l, Status(l) + "\n" + Data.Classes[Data.Lord].Desc) };
-            items.Add(Item.H("領主要做什麼？"));
-            items.Add(Item.N(can ? "效果持續到你改變為止。「練劍」時你也會出城打怪。" : "領主現在無法行動。"));
-            foreach (var kv in Actions.LordActions)
+            Kind = Item.Card,
+            Title = $"信任度 {Town.TrustInt(g)}",
+            Right = Town.TrustLabel(g.Trust),
+            Sub = $"昨天繳稅 {g.LastTax} 金幣（每天 {Town.GuildTax(0)} 金幣加上當天收入的 5%）。\n準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",
+            Bars = new List<(float, Color)> { ((float)(g.Trust / 100), Theme.Bar) },
+        };
+
+        List<Item> MasterItems()
+        {
+            var l = Core.G.Master(g);
+            bool can = Core.G.MasterAvailable(g);
+            var items = new List<Item>();
+            items.Add(Item.H("目標"));
+            var goals = Story.Active(g);
+            if (goals.Count == 0) items.Add(Item.N("目前沒有目標。"));
+            foreach (var (o, done) in goals) items.Add(new Item { Kind = Item.Card, Title = (done ? "✔ " : "") + o.Text(g), Dim = done, Selected = !done });
+            items.Add(Item.H($"領主 {Town.LordName}"));
+            items.Add(LordCard());
+            items.Add(Item.H("公會長"));
+            items.Add(AdvCard(l, Status(l) + "\n" + Data.Classes[Data.Master].Desc));
+            items.Add(Item.H("公會長要做什麼？"));
+            items.Add(Item.N(can ? "效果持續到你改變為止。「練劍」時你也會出城打怪。" : "公會長現在無法行動。"));
+            foreach (var kv in Actions.MasterActions)
             {
                 string a = kv.Key;
-                items.Add(new Item { Kind = Item.Card, Title = kv.Value.Name, Sub = kv.Value.Desc, Selected = g.LordAction == a, Dim = !can, OnClick = can ? Do(() => Actions.SetLordAction(g, a)) : null });
+                items.Add(new Item { Kind = Item.Card, Title = kv.Value.Name, Sub = kv.Value.Desc, Selected = g.MasterAction == a, Dim = !can, OnClick = can ? Do(() => Actions.SetMasterAction(g, a)) : null });
             }
-            items.Add(Item.H("領主的裝備"));
+            items.Add(Item.H("公會長的裝備"));
             items.Add(Item.N("由金庫出錢、從商店庫存拿；商店等級越高能打造越好的。"));
             var gear = new List<Btn>();
             foreach (var k in new[] { Data.Weapon, Data.Armor })
             {
-                var why = Actions.WhyNotLordGear(g, k);
+                var why = Actions.WhyNotMasterGear(g, k);
                 int cur = l.GearOf(k);
                 string kind = k;
-                gear.Add(new Btn(why ?? $"打造 +{cur + 1} {(k == Data.Weapon ? "武器" : "防具")}（{Data.GearPrice(cur + 1)} 金幣）", Do(() => Actions.LordGear(g, kind)), why == null));
+                gear.Add(new Btn(why ?? $"打造 +{cur + 1} {(k == Data.Weapon ? "武器" : "防具")}（{Data.GearPrice(cur + 1)} 金幣）", Do(() => Actions.MasterGear(g, kind)), why == null));
             }
             items.Add(new Item { Kind = Item.Buttons, Btns = gear });
             items.Add(Item.H("最近發生的事"));
             items.Add(new Item { Kind = Item.Card, Sub = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 20)).Reverse().Select(Txt.Clean)), SubColor = Theme.Fg });
             items.Add(Item.H("怎麼玩？"));
-            items.Add(Item.N("・目標：一年（120 天）內攻破最深處的「深淵之門」，打倒深淵之主。\n" +
+            items.Add(Item.N("・你是石溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。\n" +
+                             "・目標：一年（120 天）內攻破最深處的「深淵之門」，打倒深淵之主（之後會改成主線故事）。\n" +
                              "・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。\n" +
                              "・建設：建築有不同的大小與形狀，可以擺在城鎮裡任何空地。冒險者在石板路上走得比較快。\n" +
                              "・冒險者會自己逛酒館、旅店、商店，也會到城外的練怪區打怪，在城外倒下不會死。\n" +
-                             "・出征：編好隊伍後，隊員先在公會集合，再一起出發。地城裡的陣亡是永久的；領主不會死，但會昏迷休養。\n" +
+                             "・出征：編好隊伍後，隊員先在公會集合，再一起出發。地城裡的陣亡是永久的；公會長不會死，但會昏迷休養。\n" +
                              "・素材與生產：商店用冒險者帶回的素材生產商品，冒險者只能買有庫存的東西。\n" +
                              "・進度會自動存檔。"));
             items.Add(Item.H("其他"));
@@ -957,7 +1160,30 @@ namespace BorderLord.App
             var b = g.Buildings.FirstOrDefault(x => x.Uid == m.ModalId);
             if (b == null) return new List<Item> { Item.N("這棟建築已經不在了。"), Item.Row(CloseBtn(m)) };
             var info = Data.Buildings[b.Id];
-            var why = Actions.WhyNotUpgrade(g, b.Uid);
+            if (b.Id == Data.Manor)
+            {
+                var list = new List<Item>
+                {
+                    Item.H($"{info.Name}"),
+                    Item.N($"領主{Town.LordName}住在這裡。鎮上的土地都屬於領地，建設申請在這裡審核。", Theme.Fg),
+                    LordCard(),
+                };
+                if (g.Applications.Count > 0)
+                {
+                    list.Add(Item.H("申請中"));
+                    foreach (var a in g.Applications) list.Add(PermitCard(a));
+                }
+                list.Add(Item.Row(CloseBtn(m)));
+                return list;
+            }
+            if (b.Owner != Data.OwnerGuild)
+                return new List<Item>
+                {
+                    Item.H($"{info.Name}（{b.Lv} 級）"),
+                    Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Lv)) + $"\n這是領主{Town.LordName}的建築。", Theme.Fg),
+                    Item.Row(CloseBtn(m)),
+                };
+            var why = Town.WhyNotApplyUpgrade(g, b.Uid);
             bool hasNext = b.Lv < Data.MaxBuildingLevel;
             var items = new List<Item>
             {
@@ -966,15 +1192,18 @@ namespace BorderLord.App
             };
             if (b.Id == Data.Weapon || b.Id == Data.Armor || b.Id == Data.Apothecary)
                 items.Add(Item.N(string.Join("・", Data.ItemList.Where(i => Data.Recipes[i].Shop == b.Id).Select(i => $"{Data.Recipes[i].Name} 庫存 {Economy.StockOf(g, i)}")) + "\n生產與庫存詳見「倉庫」。"));
-            if (hasNext)
+            var pending = g.Applications.FirstOrDefault(a => a.Uid == b.Uid);
+            if (pending != null) items.Add(PermitCard(pending));
+            else if (hasNext)
             {
                 var next = Data.BuildCost(b.Id, b.Lv + 1);
-                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{next.Gold} 金幣" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : "")));
+                int need = Data.TrustFor(b.Id, b.Lv + 1);
+                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{next.Gold} 金幣" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天・需要信任 {need}（目前 {Town.TrustInt(g)}）" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "")));
             }
             else items.Add(Item.N("已經是最高等級。"));
             var btns = new List<Btn>();
             int uid = b.Uid;
-            if (hasNext) btns.Add(new Btn("升級", Do(() => Actions.Upgrade(g, uid)), why == null) { Primary = true });
+            if (hasNext && pending == null) btns.Add(new Btn("申請升級", Do(() => Town.ApplyUpgrade(g, uid)), why == null) { Primary = true });
             if (Actions.WhyNotDemolish(g, b.Uid) == null)
             {
                 string key = "demolish:" + b.Uid;
@@ -1074,7 +1303,7 @@ namespace BorderLord.App
         List<Item> OverModal()
         {
             if (g.Over == null) return new List<Item> { Item.Row(CloseBtn(m)) };
-            var l = Core.G.Lord(g);
+            var l = Core.G.Master(g);
             return new List<Item>
             {
                 Item.H(g.Over.Won ? "邊境迎來和平" : "一年過去了"),
@@ -1082,7 +1311,7 @@ namespace BorderLord.App
                 new Item
                 {
                     Kind = Item.Card,
-                    Sub = $"領主 {l.Lv} 級・聲望 {g.Fame}・金幣 {g.Gold}\n出征 {g.Stats.Expeditions} 次・擊倒魔物 {g.Stats.Kills}・累計收入 {g.Stats.Income}\n公會成員 {Core.G.HiredCount(g)} 人・陣亡 {g.Dead.Count} 人",
+                    Sub = $"公會長 {l.Lv} 級・聲望 {g.Fame}・金幣 {g.Gold}\n出征 {g.Stats.Expeditions} 次・擊倒魔物 {g.Stats.Kills}・累計收入 {g.Stats.Income}\n公會成員 {Core.G.HiredCount(g)} 人・陣亡 {g.Dead.Count} 人",
                     SubColor = Theme.Fg,
                 },
                 Item.Row(new Btn("留下來看看", () => { m.OverSeen = true; m.Modal = null; ModalChanged(); }), new Btn("開始新的一局", () => m.NewGame()) { Primary = true }),

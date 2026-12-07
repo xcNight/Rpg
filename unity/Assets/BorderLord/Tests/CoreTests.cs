@@ -93,8 +93,10 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(1);
             Assert.That(g.Members.Count, Is.EqualTo(3));
-            Assert.That(g.Members[0].Id, Is.EqualTo(G.LordId));
-            Assert.That(g.Buildings.Select(b => b.Id), Is.EqualTo(new[] { Data.Guild }));
+            Assert.That(g.Members[0].Id, Is.EqualTo(G.MasterId));
+            Assert.That(g.Buildings.Select(b => b.Id), Is.EqualTo(new[] { Data.Guild, Data.Manor }));
+            Assert.That(g.Buildings[1].Owner, Is.EqualTo(Data.OwnerLord));
+            Assert.That(g.Trust, Is.EqualTo(Town.StartTrust));
             Assert.That(G.Capacity(g), Is.EqualTo(4));
             var d = World.DoorOf(T.GuildOf(g));
             Assert.That(g.Roads, Does.Contain(World.TileIndex(d.X, d.Y)));
@@ -109,7 +111,7 @@ namespace BorderLord.Tests
             var g = G.NewGame(1);
             var s = T.Spot(g, Data.Tavern);
             Assert.That(Actions.Build(g, Data.Tavern, s.X, s.Y), Is.Not.Null);
-            Assert.That(g.Gold, Is.EqualTo(400 - Data.BuildCost(Data.Tavern, 1).Gold));
+            Assert.That(g.Gold, Is.EqualTo(G.StartGold - Data.BuildCost(Data.Tavern, 1).Gold));
             Assert.That(G.LevelOf(g, Data.Tavern), Is.EqualTo(0));
             T.SkipDays(g, Data.BuildCost(Data.Tavern, 1).Days);
             Assert.That(G.LevelOf(g, Data.Tavern), Is.EqualTo(1));
@@ -159,16 +161,19 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 民宅收稅()
+        public void 民宅的稅歸領主_公會每天繳稅()
         {
             var g = G.NewGame(1);
             g.Members = new List<Adventurer> { g.Members[0] };
             var s = T.Spot(g, Data.House);
             Actions.Build(g, Data.House, s.X, s.Y);
+            Assert.That(g.Buildings.Last().Owner, Is.EqualTo(Data.OwnerLord));
             Day.EndDay(g);
             int before = g.Gold;
+            double trust = g.Trust;
             Day.EndDay(g);
-            Assert.That(g.Gold - before, Is.EqualTo(Data.HouseTax(1)));
+            Assert.That(before - g.Gold, Is.EqualTo(Town.GuildTax(0)));
+            Assert.That(g.Trust, Is.GreaterThan(trust));
         }
 
         [Test]
@@ -176,9 +181,9 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(1);
             Assert.That(Actions.ToggleRoad(g, 8, 15), Is.True);
-            Assert.That(g.Gold, Is.EqualTo(400 - Data.RoadCost));
+            Assert.That(g.Gold, Is.EqualTo(G.StartGold - Data.RoadCost));
             Assert.That(Actions.ToggleRoad(g, 8, 15), Is.False);
-            Assert.That(g.Gold, Is.EqualTo(400 - Data.RoadCost));
+            Assert.That(g.Gold, Is.EqualTo(G.StartGold - Data.RoadCost));
             Assert.That(Actions.WhyNotRoad(g, 0, 0), Is.EqualTo("只能鋪在城鎮裡"));
         }
     }
@@ -193,7 +198,7 @@ namespace BorderLord.Tests
             g.Visitors.Add(v);
             Actions.Recruit(g, v.Id);
             Assert.That(g.Members.Any(m => m.Id == v.Id), Is.True);
-            Assert.That(g.Gold, Is.EqualTo(310));
+            Assert.That(g.Gold, Is.EqualTo(G.StartGold - 90));
             var v2 = G.ToVisitor(G.MakeAdventurer(g, Data.Mage, 1), g.Day + 2, 10);
             g.Visitors.Add(v2);
             g.Members.Add(G.MakeAdventurer(g, Data.Rogue, 1));
@@ -223,13 +228,13 @@ namespace BorderLord.Tests
         public void 張貼招募一定有人來_督工讓施工快一天()
         {
             var g = G.NewGame(1);
-            Actions.SetLordAction(g, "recruit");
+            Actions.SetMasterAction(g, "recruit");
             Day.EndDay(g);
             Assert.That(g.Visitors.Count, Is.EqualTo(1));
             var h = G.NewGame(1);
             var s = T.Spot(h, Data.Tavern);
             Actions.Build(h, Data.Tavern, s.X, s.Y);
-            Actions.SetLordAction(h, "oversee");
+            Actions.SetMasterAction(h, "oversee");
             Day.EndDay(h);
             Assert.That(G.LevelOf(h, Data.Tavern), Is.EqualTo(1));
         }
@@ -331,7 +336,7 @@ namespace BorderLord.Tests
             Assert.That(g.Reports.Count, Is.EqualTo(1));
             Assert.That(g.Reports[0].Lines.Any(l => l.StartsWith("── 第 3 層")), Is.True);
             T.Run(g, 0.2, live);
-            var lordUnit = live.Units.First(u => u.Id == G.LordId);
+            var lordUnit = live.Units.First(u => u.Id == G.MasterId);
             Assert.That(lordUnit.Scene, Is.EqualTo(Sim.Town));
             Assert.That(lordUnit.Y, Is.GreaterThan((World.Exits["gate"].Edge.Y - 3) * World.TileSize));
         }
@@ -348,7 +353,7 @@ namespace BorderLord.Tests
                 Actions.Send(g, 2, g.Members.Select(m => m.Id).ToList());
                 T.Until(g, live, () => g.Expeditions.Count == 0, 600);
                 deaths = g.Dead.Count;
-                Assert.That(g.Members.Any(m => m.Id == G.LordId), Is.True);
+                Assert.That(g.Members.Any(m => m.Id == G.MasterId), Is.True);
             }
             Assert.That(deaths, Is.GreaterThan(0));
         }
@@ -429,14 +434,14 @@ namespace BorderLord.Tests
         public void 領主打造裝備要商店與庫存()
         {
             var g = G.NewGame(1);
-            Assert.That(Actions.WhyNotLordGear(g, Data.Weapon), Is.EqualTo("需要武器店"));
+            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Is.EqualTo("需要武器店"));
             T.Shop(g, Data.Weapon);
-            Assert.That(Actions.WhyNotLordGear(g, Data.Weapon), Does.Contain("缺貨"));
+            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Does.Contain("缺貨"));
             g.Stock["weapon1"] = 2;
-            Actions.LordGear(g, Data.Weapon);
-            Actions.LordGear(g, Data.Weapon);
-            Assert.That(G.Lord(g).Weapon, Is.EqualTo(2));
-            Assert.That(Actions.WhyNotLordGear(g, Data.Weapon), Is.EqualTo("升級商店才能打造更好的"));
+            Actions.MasterGear(g, Data.Weapon);
+            Actions.MasterGear(g, Data.Weapon);
+            Assert.That(G.Master(g).Weapon, Is.EqualTo(2));
+            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Is.EqualTo("升級商店才能打造更好的"));
         }
 
         [Test]
@@ -492,7 +497,7 @@ namespace BorderLord.Tests
                     Assert.That(Events.WhyNotChoose(g, i), Is.Null, $"{id} 第 {i} 個選項");
                     Assert.That(Events.Choose(g, i), Is.Not.Null);
                     Assert.That(g.Event, Is.Null);
-                    Assert.That(g.Members.Any(m => m.Id == G.LordId), Is.True);
+                    Assert.That(g.Members.Any(m => m.Id == G.MasterId), Is.True);
                 }
             }
         }
@@ -518,7 +523,7 @@ namespace BorderLord.Tests
             var s = T.Spot(g, Data.Tavern);
             Actions.Build(g, Data.Tavern, s.X, s.Y);
             Actions.ToggleRoad(g, 8, 15);
-            Actions.Send(g, 0, new List<int> { G.LordId, g.Members[1].Id });
+            Actions.Send(g, 0, new List<int> { G.MasterId, g.Members[1].Id });
             T.SkipDays(g, 3);
             string text = Save.Serialize(g);
             var back = Save.Deserialize(text);
@@ -542,7 +547,7 @@ namespace BorderLord.Tests
             Assert.That(Bad(g => g.Members.RemoveAt(0)), Is.Null);
             Assert.That(Bad(g => g.Buildings[0].Id = "castle"), Is.Null);
             Assert.That(Bad(g => g.Buildings.Add(new Placed { Uid = 9, Id = Data.House, X = 12, Y = 8, Lv = 1 })), Is.Null);
-            Assert.That(Bad(g => g.LordAction = "sleep"), Is.Null);
+            Assert.That(Bad(g => g.MasterAction = "sleep"), Is.Null);
             Assert.That(Bad(g => g.Items["gold"] = 3), Is.Null);
             Assert.That(Bad(g => { }), Is.Not.Null);
         }
@@ -565,10 +570,174 @@ namespace BorderLord.Tests
         [Test, Explicit]
         public void 平衡模擬_40局()
         {
-            var rs = Enumerable.Range(0, 40).Select(i => Bot.Play(i * 7919 + 1)).ToList();
+            // 環境變數 BOT_GAMES 可以改局數（局數越多誤差越小，40 局約 ±8%）
+            int n = int.TryParse(Environment.GetEnvironmentVariable("BOT_GAMES"), out var k) && k > 0 ? k : 40;
+            var rs = Enumerable.Range(0, n).Select(i => Bot.Play(i * 7919 + 1)).ToList();
             var won = rs.Where(r => r.Won).ToList();
-            TestContext.WriteLine($"勝率 {won.Count / 40.0:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
-                $"攻破地城分布 {string.Join(",", Enumerable.Range(0, 7).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.LordLv):F1} 級");
+            TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
+                $"攻破地城分布 {string.Join(",", Enumerable.Range(0, 7).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+        }
+
+        // ── 第一階段：領主、申請與劇情 ──
+        static Game Fresh(int seed = 1)
+        {
+            var g = G.NewGame(seed);
+            g.Members = new List<Adventurer> { g.Members[0] };
+            g.Gold = 2000;
+            return g;
+        }
+
+        [Test]
+        public void 申請先付費_隔天審核_第一件一定通過()
+        {
+            var g = Fresh();
+            var s = T.Spot(g, Data.Tavern);
+            int gold = g.Gold;
+            var a = Town.Apply(g, Data.Tavern, s.X, s.Y);
+            Assert.That(a, Is.Not.Null);
+            Assert.That(g.Gold, Is.EqualTo(gold - Data.BuildCost(Data.Tavern, 1).Gold));
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Tavern), Is.False);
+            // 申請中的位置不能再用
+            Assert.That(Town.WhyNotApply(g, Data.Inn, s.X, s.Y), Is.Not.Null);
+            Day.EndDay(g);
+            Assert.That(g.Applications, Is.Empty);
+            var t = g.Buildings.Single(b => b.Id == Data.Tavern);
+            Assert.That(t.Owner, Is.EqualTo(Data.OwnerGuild));
+            Assert.That(t.Building, Is.GreaterThan(0));
+            Assert.That(g.Story.Flags, Does.Contain("granted"));
+        }
+
+        [Test]
+        public void 信任度不足會駁回_退費並且暫時不能再申請()
+        {
+            var g = Fresh();
+            g.Story.Flags.Add("granted");
+            g.Trust = 5;
+            var s = T.Spot(g, Data.Temple);
+            g.Items[Data.Ore] = 50;
+            int gold = g.Gold;
+            Town.Apply(g, Data.Temple, s.X, s.Y);
+            Day.EndDay(g);
+            Assert.That(g.Applications, Is.Empty);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Temple), Is.False);
+            Assert.That(g.Gold, Is.EqualTo(gold - Town.GuildTax(0)));
+            Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Does.Contain("駁回"));
+            T.SkipDays(g, Town.RejectCooldown);
+            Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Is.Null);
+        }
+
+        [Test]
+        public void 信任度剛好夠時可能附條件_付錢就開工()
+        {
+            for (int seed = 1; seed < 40; seed++)
+            {
+                var g = Fresh(seed);
+                g.Story.Flags.Add("granted");
+                g.Trust = Data.TrustFor(Data.Inn, 1);
+                var s = T.Spot(g, Data.Inn);
+                Town.Apply(g, Data.Inn, s.X, s.Y);
+                Day.EndDay(g);
+                var a = g.Applications.FirstOrDefault();
+                if (a == null) continue;
+                Assert.That(a.Status, Is.EqualTo(Town.Conditional));
+                int gold = g.Gold;
+                Town.Accept(g, a.Id);
+                Assert.That(g.Gold, Is.EqualTo(gold - a.Extra));
+                Assert.That(g.Buildings.Any(b => b.Id == Data.Inn), Is.True);
+                return;
+            }
+            Assert.Fail("40 個種子都直接通過，附條件的情況沒有出現");
+        }
+
+        [Test]
+        public void 撤回申請全額退費()
+        {
+            var g = Fresh();
+            var s = T.Spot(g, Data.Weapon);
+            g.Items[Data.Ore] = 5;
+            int gold = g.Gold;
+            var a = Town.Apply(g, Data.Weapon, s.X, s.Y);
+            Town.Withdraw(g, a.Id);
+            Assert.That(g.Gold, Is.EqualTo(gold));
+            Assert.That(G.Get(g.Items, Data.Ore), Is.EqualTo(5));
+            Assert.That(g.Applications, Is.Empty);
+        }
+
+        [Test]
+        public void 領主的建築不能升級或拆除_民宅不能申請()
+        {
+            var g = Fresh();
+            var manor = g.Buildings.First(b => b.Id == Data.Manor);
+            Assert.That(Town.WhyNotApplyUpgrade(g, manor.Uid), Is.Not.Null);
+            Assert.That(Actions.WhyNotDemolish(g, manor.Uid), Is.Not.Null);
+            Assert.That(Town.WhyNotApplyAny(g, Data.House), Is.Not.Null);
+        }
+
+        [Test]
+        public void 升級也要申請_通過後才開始施工()
+        {
+            var g = Fresh();
+            g.Story.Flags.Add("granted");
+            g.Trust = 90;
+            g.Items[Data.Ore] = 50;
+            var guild = T.GuildOf(g);
+            Town.ApplyUpgrade(g, guild.Uid);
+            Assert.That(guild.Lv, Is.EqualTo(1));
+            Day.EndDay(g);
+            Assert.That(guild.Lv, Is.EqualTo(2));
+            Assert.That(guild.Building, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void 領主會自己在鎮上蓋民宅()
+        {
+            var g = Fresh();
+            g.Fame = 100;
+            T.SkipDays(g, 9);
+            var houses = g.Buildings.Where(b => b.Id == Data.House).ToList();
+            Assert.That(houses.Count, Is.GreaterThanOrEqualTo(2));
+            Assert.That(houses.All(h => h.Owner == Data.OwnerLord), Is.True);
+        }
+
+        [Test]
+        public void 劇情_開場_申請_攻破洞窟()
+        {
+            var g = Fresh();
+            Story.Check(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("arrive"));
+            Story.Finish(g);
+            Assert.That(g.Story.Showing, Is.Null);
+            Assert.That(Story.Active(g).Select(x => x.o.Id), Does.Contain("o_apply"));
+            var s = T.Spot(g, Data.Tavern);
+            Town.Apply(g, Data.Tavern, s.X, s.Y);
+            Story.Check(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("first_apply"));
+            Story.Finish(g);
+            Day.EndDay(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("first_granted"));
+            Story.Finish(g);
+            Assert.That(g.Story.Done, Does.Contain("o_apply"));
+            double trust = g.Trust;
+            g.Cleared = 1;
+            Story.Check(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("goblins_cleared"));
+            Story.Finish(g);
+            Assert.That(g.Trust, Is.EqualTo(trust + 10).Within(0.001));
+            Assert.That(g.Story.Done, Does.Contain("o_goblin"));
+        }
+
+        [Test]
+        public void 申請與劇情可以存檔讀回()
+        {
+            var g = Fresh();
+            Story.Check(g);
+            var s = T.Spot(g, Data.Tavern);
+            Town.Apply(g, Data.Tavern, s.X, s.Y);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Applications.Count, Is.EqualTo(1));
+            Assert.That(back.Story.Showing, Is.EqualTo("arrive"));
+            Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
         }
     }
 }

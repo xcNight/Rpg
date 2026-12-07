@@ -34,7 +34,7 @@ static class Program
             var img = PixArt.Building(b.Id, b.Lv);
             town.Blit(img, b.X * 16, (b.Y + s.H) * 16 - img.H);
         }
-        string[] cls = { Data.Lord, Data.Warrior, Data.Archer, Data.Mage, Data.Priest, Data.Rogue };
+        string[] cls = { Data.Master, Data.Warrior, Data.Archer, Data.Mage, Data.Priest, Data.Rogue, "noble" };
         for (int i = 0; i < cls.Length; i++)
         {
             var p = PixArt.Person(cls[i], i, i % 2 == 0 ? Pose.Idle : Pose.Step);

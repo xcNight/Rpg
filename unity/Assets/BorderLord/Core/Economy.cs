@@ -45,7 +45,7 @@ namespace BorderLord.Core
             int n = 0;
             foreach (var m in g.Members)
             {
-                if (m.Id == G.LordId) continue;
+                if (m.Id == G.MasterId) continue;
                 int cur = m.GearOf(kind);
                 if (Data.GearTier(cur + 1) == tier && cur < 6) n++;
             }

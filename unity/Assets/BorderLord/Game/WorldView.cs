@@ -188,6 +188,12 @@ namespace BorderLord.App
             // 路牌與入口的文字
             if (o.Scene == Sim.Town)
             {
+                foreach (var a in g.Applications)
+                {
+                    if (a.Uid != 0) continue;
+                    var sh = World.ShapeOf(a.Building);
+                    Labels.Add(new WorldLabel { Pos = new Vector3(a.X + sh.W / 2f, -(a.Y + sh.H / 2f) + 0.2f, 0), Text = (a.Status == Town.Conditional ? "待你決定：" : "申請中：") + Data.Buildings[a.Building].Name, Color = new Color(1, 0.9f, 0.6f), Size = 20, Alpha = 1 });
+                }
                 foreach (var kv in SignTiles())
                 {
                     string text = kv.Key == "gate" ? "往地城" : SignText(g, kv.Key);
@@ -264,6 +270,7 @@ namespace BorderLord.App
                 sr.color = b.Uid == o.SelectedBuilding ? new Color(1, 0.95f, 0.75f) : Color.white;
 
                 if (o.Scene != Sim.Town) continue;
+                if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
                 // 施工天數、等級、商店狀態
                 var top = new Vector3(b.X + s.W / 2f, -b.Y + 0.4f, 0);
                 if (b.Building > 0) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -(b.Y + s.H) - 0.1f, 0), Text = $"施工 {b.Building} 天", Color = new Color(1, 0.97f, 0.84f), Size = 20, Alpha = 1 });
@@ -374,9 +381,9 @@ namespace BorderLord.App
                 SetBar(v, a == null ? 0 : (float)(a.Hp / G.MaxHp(a)), new Color(0.37f, 0.82f, 0.44f), 0.9f, -0.25f, showBar);
                 if (a != null && u.Scene == o.Scene)
                 {
-                    string name = a.Id == G.LordId ? "領主" : a.Name;
+                    string name = a.Id == G.MasterId ? "公會長" : a.Name;
                     string text = u.Visitor ? "？" + name : u.Downed && !inDungeon ? "（倒下）" + name : name;
-                    var color = u.Visitor ? new Color(1, 0.84f, 0.42f) : a.Id == G.LordId ? new Color(1, 0.88f, 0.54f) : Color.white;
+                    var color = u.Visitor ? new Color(1, 0.84f, 0.42f) : a.Id == G.MasterId ? new Color(1, 0.88f, 0.54f) : Color.white;
                     Labels.Add(new WorldLabel { Pos = pos + new Vector3(0, 1.55f, 0), Text = text, Color = color, Size = 22, Alpha = 1 });
                 }
             }
@@ -438,6 +445,13 @@ namespace BorderLord.App
                 quads.Add((door, new Color(1, 1, 1, 0.75f), 0.4f));
             }
             if (o.RoadMode && o.Hover.HasValue) quads.Add((o.Hover.Value, new Color(1, 0.84f, 0.42f, 0.5f), 0.94f));
+            // 申請中的新建築：先用黃色標出位置
+            foreach (var a in g.Applications)
+            {
+                if (a.Uid != 0) continue;
+                var (cells, _) = World.PlacedCells(a.Building, a.X, a.Y);
+                foreach (var cell in cells) quads.Add((cell, new Color(1, 0.82f, 0.35f, 0.35f), 0.9f));
+            }
             for (int i = 0; i < quads.Count; i++)
             {
                 if (i >= ghostPool.Count) ghostPool.Add(NewSprite("ghost", root, ArtLib.White, OrderGhost));
