@@ -1,10 +1,11 @@
 // 程式畫圖用的小畫布：座標原點在左上角、y 往下（和網頁版的 canvas 一樣），最後轉成 Unity 的 Texture2D／Sprite。
 // 沒有自製美術圖時，所有佔位圖案都由這裡畫出來。
+// 這個檔案只用到 Color32 與 Mathf，可以在 Unity 以外編譯（tools/ArtPreview 用來輸出預覽圖）；轉成貼圖的部分在 PixUnity.cs。
 using UnityEngine;
 
 namespace BorderLord.App
 {
-    public sealed class Pix
+    public sealed partial class Pix
     {
         public readonly int W, H;
         readonly Color32[] px;
@@ -87,19 +88,92 @@ namespace BorderLord.App
                 }
         }
 
-        public Texture2D ToTexture()
+        public Color32 Get(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? new Color32(0, 0, 0, 0) : px[(H - 1 - y) * W + x];
+
+        /// <summary>直接覆蓋一個點（不混色）</summary>
+        public void Set(int x, int y, Color32 c)
         {
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            t.SetPixels32(px);
-            t.Apply(false, false);
-            return t;
+            if (x < 0 || y < 0 || x >= W || y >= H) return;
+            px[(H - 1 - y) * W + x] = c;
         }
 
-        /// <summary>pivot 是 0～1 的比例（0.5, 0 代表底部中央）；一格 16 像素 = 1 個 Unity 單位</summary>
-        public Sprite ToSprite(Vector2 pivot, float ppu = 16)
+        /// <summary>依覆蓋比例（0～1）混色畫一個點，給反鋸齒的圓角用</summary>
+        public void Blend(int x, int y, Color32 c, float cover)
         {
-            var t = ToTexture();
-            return Sprite.Create(t, new UnityEngine.Rect(0, 0, W, H), pivot, ppu, 0, SpriteMeshType.FullRect);
+            if (cover <= 0) return;
+            if (cover >= 1)
+            {
+                Dot(x, y, c);
+                return;
+            }
+            c.a = (byte)(c.a * cover);
+            Dot(x, y, c);
+        }
+
+        /// <summary>外框：在圖案外圍一圈透明的點畫上顏色（人物、魔物、樹）</summary>
+        public void Outline(Color32 c, int threshold = 100)
+        {
+            var src = (Color32[])px.Clone();
+            bool Solid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && src[(H - 1 - y) * W + x].a >= threshold;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    if (Solid(x, y)) continue;
+                    if (Solid(x - 1, y) || Solid(x + 1, y) || Solid(x, y - 1) || Solid(x, y + 1)) px[(H - 1 - y) * W + x] = c;
+                }
+        }
+
+        /// <summary>內框：圖案最外圈的點改成框線色（建築這種佔滿格子、外面沒有空間的圖）</summary>
+        public void InnerOutline(Color32 c, int threshold = 100)
+        {
+            var src = (Color32[])px.Clone();
+            bool Solid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && src[(H - 1 - y) * W + x].a >= threshold;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    if (!Solid(x, y)) continue;
+                    if (!Solid(x - 1, y) || !Solid(x + 1, y) || !Solid(x, y - 1) || !Solid(x, y + 1)) px[(H - 1 - y) * W + x] = c;
+                }
+        }
+
+        public static Color32 Mix(Color32 a, Color32 b, float t)
+        {
+            t = Mathf.Clamp01(t);
+            return new Color32((byte)(a.r + (b.r - a.r) * t), (byte)(a.g + (b.g - a.g) * t), (byte)(a.b + (b.b - a.b) * t), (byte)(a.a + (b.a - a.a) * t));
+        }
+
+        /// <summary>變亮（k > 1）或變暗（k < 1）</summary>
+        public static Color32 Mul(Color32 c, float k) => new Color32((byte)Mathf.Clamp(c.r * k, 0, 255), (byte)Mathf.Clamp(c.g * k, 0, 255), (byte)Mathf.Clamp(c.b * k, 0, 255), c.a);
+
+        public static Color32 Alpha(Color32 c, float a)
+        {
+            c.a = (byte)Mathf.Clamp(a * 255, 0, 255);
+            return c;
+        }
+
+        /// <summary>平滑的值雜訊（0～1），s 是格子大小</summary>
+        public static float Noise(float x, float y, float s, int k = 0)
+        {
+            x /= s;
+            y /= s;
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float fx = x - x0, fy = y - y0;
+            fx = fx * fx * (3 - 2 * fx);
+            fy = fy * fy * (3 - 2 * fy);
+            float a = Hash(x0, y0, k), b = Hash(x0 + 1, y0, k), c = Hash(x0, y0 + 1, k), d = Hash(x0 + 1, y0 + 1, k);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        /// <summary>用字元畫的小圖：每個字元查 palette 的顏色，'.' 是透明</summary>
+        public static Pix FromRows(string[] rows, System.Collections.Generic.Dictionary<char, Color32> palette)
+        {
+            int h = rows.Length, w = 0;
+            foreach (var r in rows) w = Mathf.Max(w, r.Length);
+            var p = new Pix(w, h);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                    if (palette.TryGetValue(rows[y][x], out var c)) p.Set(x, y, c);
+            return p;
         }
 
         /// <summary>和網頁版相同的雜湊，讓佔位地面的花紋位置一致</summary>

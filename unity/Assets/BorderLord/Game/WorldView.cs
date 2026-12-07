@@ -361,7 +361,7 @@ namespace BorderLord.App
                 if (artBase != null) sp = AnimFrame("units/" + artBase, t, u.Id, moving, swingAge, downed, out lying);
                 if (sp == null)
                 {
-                    var pose = downed ? ArtLib.Pose.Down : swingAge < 0.18f ? ArtLib.Pose.Swing : moving && (int)(t * 8 + u.Id) % 2 == 1 ? ArtLib.Pose.Step : ArtLib.Pose.Idle;
+                    var pose = downed ? Pose.Down : swingAge < 0.18f ? Pose.Swing : moving && (int)(t * 8 + u.Id) % 2 == 1 ? Pose.Step : Pose.Idle;
                     sp = ArtLib.Person(u.Cls, u.Id, pose);
                 }
                 v.Body.sprite = sp;
@@ -411,8 +411,9 @@ namespace BorderLord.App
                 float lunge = swingAge < 0.15f ? 0.12f : 0;
                 v.Go.transform.position = pos + new Vector3(0, lunge, 0);
                 Sprite sp = null;
-                if (Data.MonsterSlug.TryGetValue(m.Name, out var slug)) sp = AnimFrame("monsters/" + slug, t, m.Id, moving, swingAge, false, out _);
-                if (sp == null) sp = ArtLib.MonsterBlob(m.Rank, m.Boss, (int)(t * 3 + m.Id) % 2 == 0);
+                string slug = null;
+                if (Data.MonsterSlug.TryGetValue(m.Name, out slug)) sp = AnimFrame("monsters/" + slug, t, m.Id, moving, swingAge, false, out _);
+                if (sp == null) sp = ArtLib.Monster(slug, m.Rank, m.Boss, (int)(t * 3 + m.Id) % 2);
                 v.Body.sprite = sp;
                 v.Body.flipX = v.Face < 0;
                 SetBar(v, (float)(m.Hp / m.MaxHp), new Color(0.9f, 0.64f, 0.24f), m.Boss ? 1.4f : 0.9f, -0.25f, true);

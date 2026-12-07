@@ -16,21 +16,32 @@ namespace BorderLord.App
 
         readonly RectTransform safe, labelLayer;
         readonly List<Text> labelPool = new List<Text>();
-        readonly Text hudDate, hudRes, ticker, paused, banner, dungeonBanner;
+        readonly Text hudDate, hudGold, hudOre, hudFame, ticker, banner, dungeonBanner;
+        readonly Image hudSky;
+        readonly GameObject paused;
         readonly RectTransform hudClock;
         readonly Button[] speedBtns = new Button[4];
+        int speedShown = -1;
         readonly RectTransform chipRow;
         string chipSig;
         readonly GameObject bannerBox;
         readonly Button bannerOk, bannerCancel;
         readonly GameObject panelBox, modalBox;
+        readonly RectTransform panelRt, sheetRt;
+        readonly CanvasGroup panelGroup, modalGroup;
+        readonly Vector2 panelBase, sheetBase;
+        float panelAnim = 1, modalAnim = 1;
+        bool panelWasOpen, modalWasOpen;
         readonly Text panelTitle;
         readonly ListView panelList, modalList;
-        readonly Dictionary<string, Button> navBtns = new Dictionary<string, Button>();
+        readonly Dictionary<string, Text> navLabels = new Dictionary<string, Text>();
+        readonly Dictionary<string, GameObject> navGlows = new Dictionary<string, GameObject>();
+        readonly Dictionary<string, RectTransform> navIcons = new Dictionary<string, RectTransform>();
+        readonly Dictionary<string, GameObject> navBadgeBox = new Dictionary<string, GameObject>();
         readonly Dictionary<string, Text> navBadges = new Dictionary<string, Text>();
         readonly GameObject pipBox, pipRawGo;
         readonly Text pipTitle, pipTravel;
-        readonly Button pipMinBtn;
+        readonly Image pipMinIcon;
         float refreshT;
         bool panelDirty = true, modalDirty = true;
 
@@ -40,6 +51,29 @@ namespace BorderLord.App
             ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託告示板", ["guild"] = "冒險者公會", ["store"] = "倉庫與生產", ["lord"] = "領主",
         };
         const float NavH = 150;
+
+        /// <summary>貼齊父物件上緣：左右邊距、距離上緣、高度</summary>
+        static RectTransform Top(RectTransform rt, float left, float top, float right, float height)
+        {
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(1, 1);
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.offsetMin = new Vector2(left, -top - height);
+            rt.offsetMax = new Vector2(-right, -top);
+            return rt;
+        }
+
+        static Text StatLabel(Transform parent, string icon)
+        {
+            var cell = UiKit.Node("stat", parent);
+            UiKit.HLayout(cell, 0, 8).childAlignment = TextAnchor.MiddleLeft;
+            UiKit.Icon(cell.transform, icon, 40);
+            var t = UiKit.Label(cell.transform, "", 32, Theme.Light);
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Shade(t);
+            UiKit.Layout(t.gameObject, prefW: 120);
+            return t;
+        }
 
         public GameUi(GameMain main)
         {
@@ -60,38 +94,49 @@ namespace BorderLord.App
             labelLayer = UiKit.Rt(UiKit.Node("labels", safe));
             UiKit.Anchor(labelLayer, 0, 0, 1, 1);
 
-            // 左上：日期、資源、一天的進度
-            var hud = UiKit.Box(safe, Theme.Overlay, "hud");
+            // 左上：日期、資源、一天的進度（木框）
+            var hud = UiKit.Frame(safe, UiKit.WoodSprite, "hud");
             UiKit.Anchor(hud.rectTransform, 0, 1, 0, 1);
             hud.rectTransform.pivot = new Vector2(0, 1);
-            hud.rectTransform.anchoredPosition = new Vector2(20, -20);
-            hud.rectTransform.sizeDelta = new Vector2(600, 170);
+            hud.rectTransform.anchoredPosition = new Vector2(14, -14);
+            hud.rectTransform.sizeDelta = new Vector2(612, 182);
             hud.raycastTarget = false;
-            hudDate = UiKit.Label(hud.transform, "", 34, Theme.Fg);
-            UiKit.Anchor(hudDate.rectTransform, 0, 1, 1, 1, 22, 0, 16, 12).sizeDelta = new Vector2(-38, 56);
-            hudDate.rectTransform.anchoredPosition = new Vector2(3, -40);
-            hudRes = UiKit.Label(hud.transform, "", 34, Theme.Fg);
-            UiKit.Anchor(hudRes.rectTransform, 0, 1, 1, 1, 22, 0, 16, 0).sizeDelta = new Vector2(-38, 56);
-            hudRes.rectTransform.anchoredPosition = new Vector2(3, -96);
-            var clockBg = UiKit.Box(hud.transform, new Color(1, 1, 1, 0.18f), "clock");
-            UiKit.Anchor(clockBg.rectTransform, 0, 0, 1, 0, 22, 18, 22, 0).sizeDelta = new Vector2(-44, 10);
-            clockBg.rectTransform.anchoredPosition = new Vector2(0, 23);
-            hudClock = UiKit.Box(clockBg.transform, Theme.Gold, "fill").rectTransform;
-            UiKit.Anchor(hudClock, 0, 0, 0, 1);
+            var row1 = UiKit.Node("date", hud.transform);
+            Top(UiKit.Rt(row1), 26, 18, 22, 52);
+            UiKit.HLayout(row1, 0, 10).childAlignment = TextAnchor.MiddleLeft;
+            hudSky = UiKit.Icon(row1.transform, "sun", 44);
+            hudDate = UiKit.Label(row1.transform, "", 32, Theme.Light);
+            hudDate.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Shade(hudDate);
+            UiKit.Layout(hudDate.gameObject, flexW: 1);
+            var row2 = UiKit.Node("res", hud.transform);
+            Top(UiKit.Rt(row2), 26, 74, 22, 50);
+            var r2 = UiKit.HLayout(row2, 0, 18);
+            r2.childAlignment = TextAnchor.MiddleLeft;
+            hudGold = StatLabel(row2.transform, "gold");
+            hudOre = StatLabel(row2.transform, "ore");
+            hudFame = StatLabel(row2.transform, "fame");
+            var clock = UiKit.Node("clock", hud.transform);
+            Top(UiKit.Rt(clock), 28, 134, 28, 14);
+            UiKit.VLayout(clock);
+            hudClock = UiKit.Bar(clock.transform, 0, Theme.GoldLight, 14);
 
             // 右上：速度
-            var speed = UiKit.Box(safe, Theme.Overlay, "speed");
+            var speed = UiKit.Frame(safe, UiKit.WoodSprite, "speed");
             UiKit.Anchor(speed.rectTransform, 1, 1, 1, 1);
             speed.rectTransform.pivot = new Vector2(1, 1);
-            speed.rectTransform.anchoredPosition = new Vector2(-20, -20);
-            speed.rectTransform.sizeDelta = new Vector2(4 * 104 + 22, 112);
-            var sh = UiKit.HLayout(speed.gameObject, 10, 6);
+            speed.rectTransform.anchoredPosition = new Vector2(-14, -14);
+            speed.rectTransform.sizeDelta = new Vector2(410, 124);
+            var sh = UiKit.HLayout(speed.gameObject, 0, 6);
+            sh.padding = new RectOffset(20, 20, 18, 24);
             sh.childForceExpandWidth = true;
             int[] speeds = { 0, 1, 2, 4 };
             for (int i = 0; i < 4; i++)
             {
                 int s = speeds[i];
-                speedBtns[i] = UiKit.Button(speed.transform, s == 0 ? "暫停" : s + "×", () => m.Speed = s, 30);
+                speedBtns[i] = s == 0
+                    ? UiKit.IconButton(speed.transform, "pause", () => m.Speed = 0, UiArt.ButtonStyle.Dark, 40)
+                    : UiKit.StyledButton(speed.transform, s + "×", () => m.Speed = s, 32, UiArt.ButtonStyle.Dark);
             }
 
             // 場景標籤（可左右捲）
@@ -99,8 +144,8 @@ namespace BorderLord.App
             var chipsRt = UiKit.Rt(chips);
             UiKit.Anchor(chipsRt, 0, 1, 1, 1);
             chipsRt.pivot = new Vector2(0, 1);
-            chipsRt.anchoredPosition = new Vector2(20, -205);
-            chipsRt.sizeDelta = new Vector2(-40, 90);
+            chipsRt.anchoredPosition = new Vector2(14, -204);
+            chipsRt.sizeDelta = new Vector2(-28, 92);
             var chipScroll = chips.AddComponent<ScrollRect>();
             chipScroll.vertical = false;
             chipScroll.movementType = ScrollRect.MovementType.Clamped;
@@ -112,22 +157,23 @@ namespace BorderLord.App
             chipRow.anchorMin = new Vector2(0, 0);
             chipRow.anchorMax = new Vector2(0, 1);
             chipRow.pivot = new Vector2(0, 0.5f);
-            UiKit.HLayout(cr, 0, 12);
+            UiKit.HLayout(cr, 0, 10);
             cr.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             chipScroll.viewport = UiKit.Rt(chipView);
             chipScroll.content = chipRow;
 
             // 擺放／鋪路的提示列
-            var bb = UiKit.Box(safe, Theme.Overlay, "banner");
+            var bb = UiKit.Frame(safe, UiKit.WoodSprite, "banner");
             bannerBox = bb.gameObject;
             UiKit.Anchor(bb.rectTransform, 0.5f, 1, 0.5f, 1);
             bb.rectTransform.pivot = new Vector2(0.5f, 1);
-            bb.rectTransform.anchoredPosition = new Vector2(0, -310);
-            bb.rectTransform.sizeDelta = new Vector2(1000, 220);
-            banner = UiKit.Label(bb.transform, "", 32, Theme.Fg, TextAnchor.MiddleCenter);
-            UiKit.Anchor(banner.rectTransform, 0, 0.45f, 1, 1, 20, 0, 20, 10);
+            bb.rectTransform.anchoredPosition = new Vector2(0, -306);
+            bb.rectTransform.sizeDelta = new Vector2(1010, 236);
+            banner = UiKit.Label(bb.transform, "", 31, Theme.Light, TextAnchor.MiddleCenter);
+            UiKit.Shade(banner);
+            UiKit.Anchor(banner.rectTransform, 0, 0.47f, 1, 1, 30, 0, 30, 16);
             var bbRow = UiKit.Node("row", bb.transform);
-            UiKit.Anchor(UiKit.Rt(bbRow), 0, 0, 1, 0.45f, 30, 16, 30, 0);
+            UiKit.Anchor(UiKit.Rt(bbRow), 0, 0, 1, 0.47f, 36, 24, 36, 2);
             var bbh = UiKit.HLayout(bbRow, 0, 20);
             bbh.childForceExpandWidth = true;
             bannerOk = UiKit.Button(bbRow.transform, "確定", () =>
@@ -141,94 +187,140 @@ namespace BorderLord.App
                 m.RoadMode = false;
             }, 32);
 
-            paused = UiKit.Label(safe, "暫停中", 44, Theme.Fg, TextAnchor.MiddleCenter, true);
-            UiKit.Anchor(paused.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f).sizeDelta = new Vector2(400, 100);
+            var pz = UiKit.Frame(safe, UiKit.PlankSprite, "paused");
+            paused = pz.gameObject;
+            pz.raycastTarget = false;
+            UiKit.Anchor(pz.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f).sizeDelta = new Vector2(300, 100);
+            var pzText = UiKit.Label(pz.transform, "暫停中", 40, Theme.GoldLight, TextAnchor.MiddleCenter);
+            UiKit.Shade(pzText);
+            UiKit.Anchor(pzText.rectTransform, 0, 0, 1, 1, 0, 6, 0, 0);
 
-            dungeonBanner = UiKit.Label(safe, "", 52, Theme.Gold, TextAnchor.MiddleCenter, true);
+            dungeonBanner = UiKit.Label(safe, "", 54, Theme.GoldLight, TextAnchor.MiddleCenter, true);
+            dungeonBanner.fontStyle = FontStyle.Bold;
             UiKit.Anchor(dungeonBanner.rectTransform, 0, 0.72f, 1, 0.72f).sizeDelta = new Vector2(0, 100);
 
             // 左下：最近的訊息
-            ticker = UiKit.Label(safe, "", 28, Theme.Fg, TextAnchor.LowerLeft, true);
-            UiKit.Anchor(ticker.rectTransform, 0, 0, 0.56f, 0, 24, 0, 0, 0);
+            ticker = UiKit.Label(safe, "", 28, Theme.Light, TextAnchor.LowerLeft, true);
+            UiKit.Anchor(ticker.rectTransform, 0, 0, 0.54f, 0, 24, 0, 0, 0);
             ticker.rectTransform.pivot = new Vector2(0, 0);
-            ticker.rectTransform.anchoredPosition = new Vector2(24, NavH + 20);
+            ticker.rectTransform.anchoredPosition = new Vector2(24, NavH + 24);
             ticker.rectTransform.sizeDelta = new Vector2(-24, 200);
 
             // 右下：戰鬥小視窗
-            var pip = UiKit.Box(safe, Theme.Overlay, "pip");
+            var pip = UiKit.Frame(safe, UiKit.WoodSprite, "pip");
             pipBox = pip.gameObject;
             UiKit.Anchor(pip.rectTransform, 1, 0, 1, 0);
             pip.rectTransform.pivot = new Vector2(1, 0);
-            pip.rectTransform.anchoredPosition = new Vector2(-20, NavH + 20);
-            pip.rectTransform.sizeDelta = new Vector2(480, 380);
+            pip.rectTransform.anchoredPosition = new Vector2(-14, NavH + 16);
+            pip.rectTransform.sizeDelta = new Vector2(500, 400);
             var pipHead = UiKit.Node("head", pip.transform);
-            UiKit.Anchor(UiKit.Rt(pipHead), 0, 1, 1, 1).sizeDelta = new Vector2(0, 72);
-            UiKit.Rt(pipHead).anchoredPosition = new Vector2(0, -36);
-            var ph = UiKit.HLayout(pipHead, 6, 6);
-            pipTitle = UiKit.Label(pipHead.transform, "", 26, Theme.Fg);
+            Top(UiKit.Rt(pipHead), 20, 16, 20, 66);
+            UiKit.HLayout(pipHead, 0, 6);
+            pipTitle = UiKit.Label(pipHead.transform, "", 25, Theme.Light);
+            UiKit.Shade(pipTitle);
             UiKit.Layout(pipTitle.gameObject, flexW: 1);
-            UiKit.Layout(UiKit.Button(pipHead.transform, "‹", () => CyclePip(-1), 30).gameObject, prefW: 64);
-            UiKit.Layout(UiKit.Button(pipHead.transform, "›", () => CyclePip(1), 30).gameObject, prefW: 64);
-            pipMinBtn = UiKit.Button(pipHead.transform, "－", () => m.PipMin = !m.PipMin, 30);
-            UiKit.Layout(pipMinBtn.gameObject, prefW: 64);
-            UiKit.Layout(UiKit.Button(pipHead.transform, "✕", () => m.SetPip(false), 30).gameObject, prefW: 64);
-            pipRawGo = UiKit.Node("view", pip.transform);
-            UiKit.Anchor(UiKit.Rt(pipRawGo), 0, 0, 1, 1, 8, 8, 8, 76);
-            var raw = pipRawGo.AddComponent<RawImage>();
+            UiKit.Layout(UiKit.IconButton(pipHead.transform, "left", () => CyclePip(-1), UiArt.ButtonStyle.Wood, 30).gameObject, prefW: 64);
+            UiKit.Layout(UiKit.IconButton(pipHead.transform, "right", () => CyclePip(1), UiArt.ButtonStyle.Wood, 30).gameObject, prefW: 64);
+            var minBtn = UiKit.IconButton(pipHead.transform, "minus", () => m.PipMin = !m.PipMin, UiArt.ButtonStyle.Wood, 30);
+            pipMinIcon = minBtn.transform.Find("icon").GetComponent<Image>();
+            UiKit.Layout(minBtn.gameObject, prefW: 64);
+            UiKit.Layout(UiKit.IconButton(pipHead.transform, "close", () => m.SetPip(false), UiArt.ButtonStyle.Red, 30).gameObject, prefW: 64);
+            pipRawGo = UiKit.Box(pip.transform, new Color32(31, 18, 10, 255), "view").gameObject;
+            UiKit.Anchor(UiKit.Rt(pipRawGo), 0, 0, 1, 1, 18, 24, 18, 90);
+            var rawGo = UiKit.Node("raw", pipRawGo.transform);
+            UiKit.Anchor(UiKit.Rt(rawGo), 0, 0, 1, 1, 4, 4, 4, 4);
+            var raw = rawGo.AddComponent<RawImage>();
             raw.texture = m.PipTex;
             pipRawGo.AddComponent<Button>().onClick.AddListener(() =>
             {
                 var e = m.PipTarget();
                 if (e != null && e.Phase == Phase.Fight) m.SetScene(Sim.DungeonScene(e));
             });
-            pipTravel = UiKit.Label(pip.transform, "", 30, Theme.Fg, TextAnchor.MiddleCenter);
-            UiKit.Anchor(pipTravel.rectTransform, 0, 0, 1, 1, 16, 16, 16, 80);
+            pipTravel = UiKit.Label(pip.transform, "", 30, Theme.Light, TextAnchor.MiddleCenter);
+            UiKit.Shade(pipTravel);
+            UiKit.Anchor(pipTravel.rectTransform, 0, 0, 1, 1, 24, 28, 24, 90);
 
-            // 面板（從下方滑出）
-            var panel = UiKit.Box(safe, Theme.Bg, "panel");
+            // 面板（羊皮紙，從下方滑出；標題是一塊凸出上緣的木牌）
+            var panel = UiKit.Frame(safe, UiKit.BoardSprite, "panel");
             panelBox = panel.gameObject;
-            UiKit.Anchor(panel.rectTransform, 0, 0, 1, 0.6f, 0, NavH, 0, 0);
-            var head = UiKit.Node("head", panel.transform);
-            UiKit.Anchor(UiKit.Rt(head), 0, 1, 1, 1).sizeDelta = new Vector2(0, 110);
-            UiKit.Rt(head).anchoredPosition = new Vector2(0, -55);
-            var hh = UiKit.HLayout(head, 20, 10);
-            panelTitle = UiKit.Label(head.transform, "", 42, Theme.Gold);
-            panelTitle.fontStyle = FontStyle.Bold;
-            UiKit.Layout(panelTitle.gameObject, flexW: 1);
-            UiKit.Layout(UiKit.Button(head.transform, "關閉", () => m.ClosePanel(), 32).gameObject, prefW: 160);
+            panelRt = panel.rectTransform;
+            panelGroup = panelBox.AddComponent<CanvasGroup>();
+            UiKit.Anchor(panelRt, 0, 0, 1, 0.6f, 4, NavH - 24, 4, 0);
+            panelBase = panelRt.anchoredPosition;
             panelList = new ListView(panel.transform);
-            UiKit.Anchor(panelList.Root, 0, 0, 1, 1, 0, 0, 0, 110);
+            UiKit.Anchor(panelList.Root, 0, 0, 1, 1, 22, 30, 22, 72);
+            var head = UiKit.Frame(panel.transform, UiKit.WoodSprite, "head");
+            Top(head.rectTransform, 70, -34, 70, 110);
+            var hh = UiKit.HLayout(head.gameObject, 0, 10);
+            hh.padding = new RectOffset(36, 22, 18, 24);
+            hh.childAlignment = TextAnchor.MiddleLeft;
+            panelTitle = UiKit.Label(head.transform, "", 42, Theme.GoldLight);
+            panelTitle.fontStyle = FontStyle.Bold;
+            UiKit.Shade(panelTitle, 0.85f);
+            UiKit.Layout(panelTitle.gameObject, flexW: 1);
+            UiKit.Layout(UiKit.IconButton(head.transform, "close", () => m.ClosePanel(), UiArt.ButtonStyle.Red, 36).gameObject, prefW: 80);
 
-            // 底部導覽
-            var nav = UiKit.Box(safe, new Color32(27, 29, 37, 255), "nav");
-            UiKit.Anchor(nav.rectTransform, 0, 0, 1, 0).sizeDelta = new Vector2(0, NavH);
-            nav.rectTransform.pivot = new Vector2(0.5f, 0);
-            nav.rectTransform.anchoredPosition = Vector2.zero;
-            var nh = UiKit.HLayout(nav.gameObject, 0, 0);
+            // 底部導覽（木框，下緣與兩側超出畫面）
+            var nav = UiKit.Frame(safe, UiKit.WoodSprite, "nav");
+            UiKit.Anchor(nav.rectTransform, 0, 0, 1, 0, -14, -34, -14, -(NavH + 0));
+            var navRow = UiKit.Node("row", nav.transform);
+            UiKit.Anchor(UiKit.Rt(navRow), 0, 0, 1, 1, 30, 34, 30, 10);
+            var nh = UiKit.HLayout(navRow, 0, 0);
             nh.childForceExpandWidth = true;
             foreach (var (id, name) in Nav)
             {
-                var b = UiKit.Button(nav.transform, name, () => m.TogglePanel(id), 36);
-                b.GetComponent<Image>().color = new Color(0, 0, 0, 0);
-                navBtns[id] = b;
-                var badge = UiKit.Label(b.transform, "", 26, Color.white, TextAnchor.MiddleCenter);
-                var badgeBg = badge.gameObject.AddComponent<Outline>();
-                badgeBg.effectColor = new Color(0.9f, 0.33f, 0.24f);
-                badgeBg.effectDistance = new Vector2(3, -3);
-                UiKit.Anchor(badge.rectTransform, 0.62f, 0.62f, 0.62f, 0.62f).sizeDelta = new Vector2(60, 40);
-                navBadges[id] = badge;
+                string pid = id;
+                var cell = UiKit.Box(navRow.transform, new Color(0, 0, 0, 0), "nav " + id);
+                var b = cell.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => m.TogglePanel(pid));
+                cell.gameObject.AddComponent<PressFx>().Pressed = 0.9f;
+                var glow = UiKit.Box(cell.transform, Color.white, "glow");
+                glow.sprite = UiKit.GlowSprite;
+                glow.raycastTarget = false;
+                UiKit.Anchor(glow.rectTransform, 0.5f, 0.5f, 0.5f, 0.5f).sizeDelta = new Vector2(190, 130);
+                navGlows[id] = glow.gameObject;
+                var icon = UiKit.Icon(cell.transform, id, 60);
+                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(0.5f, 1);
+                icon.rectTransform.pivot = new Vector2(0.5f, 1);
+                icon.rectTransform.anchoredPosition = new Vector2(0, -6);
+                navIcons[id] = icon.rectTransform;
+                var label = UiKit.Label(cell.transform, name, 30, Theme.LightMuted, TextAnchor.LowerCenter);
+                UiKit.Shade(label);
+                UiKit.Anchor(label.rectTransform, 0, 0, 1, 0, 0, 2, 0, 0).sizeDelta = new Vector2(0, 40);
+                label.rectTransform.pivot = new Vector2(0.5f, 0);
+                label.rectTransform.anchoredPosition = new Vector2(0, 2);
+                navLabels[id] = label;
+                var badge = UiKit.Box(cell.transform, Color.white, "badge");
+                badge.sprite = UiKit.BadgeSprite;
+                badge.raycastTarget = false;
+                badge.rectTransform.anchorMin = badge.rectTransform.anchorMax = new Vector2(0.5f, 1);
+                badge.rectTransform.anchoredPosition = new Vector2(38, -14);
+                badge.rectTransform.sizeDelta = new Vector2(44, 44);
+                var bt = UiKit.Label(badge.transform, "", 24, Color.white, TextAnchor.MiddleCenter);
+                bt.fontStyle = FontStyle.Bold;
+                bt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                UiKit.Anchor(bt.rectTransform, 0, 0, 1, 1, 0, 2, 0, 0);
+                navBadgeBox[id] = badge.gameObject;
+                navBadges[id] = bt;
             }
 
             // 對話框（最上層）
-            var modal = UiKit.Box(safe, new Color(0.04f, 0.05f, 0.07f, 0.6f), "modal");
+            var modal = UiKit.Box(safe, Theme.Dim, "modal");
             modalBox = modal.gameObject;
+            modalGroup = modalBox.AddComponent<CanvasGroup>();
             UiKit.Anchor(modal.rectTransform, 0, 0, 1, 1);
-            modal.gameObject.AddComponent<Button>().onClick.AddListener(() => m.CloseModal());
-            var sheet = UiKit.Box(modal.transform, Theme.Bg, "sheet");
-            UiKit.Anchor(sheet.rectTransform, 0, 0, 1, 0.72f);
-            sheet.gameObject.AddComponent<Button>(); // 點在框內不要關掉
+            var mb = modal.gameObject.AddComponent<Button>();
+            mb.transition = Selectable.Transition.None;
+            mb.onClick.AddListener(() => m.CloseModal());
+            var sheet = UiKit.Frame(modal.transform, UiKit.BoardSprite, "sheet");
+            sheetRt = sheet.rectTransform;
+            UiKit.Anchor(sheetRt, 0, 0, 1, 0.72f, 4, -14, 4, 0);
+            sheetBase = sheetRt.anchoredPosition;
+            var sb = sheet.gameObject.AddComponent<Button>(); // 點在框內不要關掉
+            sb.transition = Selectable.Transition.None;
             modalList = new ListView(sheet.transform);
-            UiKit.Anchor(modalList.Root, 0, 0, 1, 1, 0, 10, 0, 10);
+            UiKit.Anchor(modalList.Root, 0, 0, 1, 1, 22, 40, 22, 30);
         }
 
         public void PanelChanged()
@@ -262,13 +354,20 @@ namespace BorderLord.App
 
             int hour = (int)(6 + g.Time / Sim.DaySeconds * 18);
             int remain = Mathf.Max(0, Data.YearDays - g.Day + 1);
-            hudDate.text = $"{Data.DateLabel(Mathf.Min(g.Day, Data.YearDays))}  {hour}:00  <color=#a9a79f>剩 {remain} 天</color>";
-            hudRes.text = $"<color=#f0c674>金幣 {g.Gold}</color>　礦石 {Core.G.Get(g.Items, Data.Ore)}　聲望 {g.Fame}";
-            hudClock.anchorMax = new Vector2((float)(g.Time / Sim.DaySeconds), 1);
-            int[] speeds = { 0, 1, 2, 4 };
-            for (int i = 0; i < 4; i++) speedBtns[i].GetComponent<Image>().color = speeds[i] == m.Speed ? Theme.BtnPrimary : Theme.Btn;
-            for (int i = 0; i < 4; i++) speedBtns[i].GetComponentInChildren<Text>().color = speeds[i] == m.Speed ? new Color32(30, 28, 22, 255) : Theme.Fg;
-            paused.gameObject.SetActive(m.Speed == 0 && g.Over == null);
+            hudDate.text = $"{Data.DateLabel(Mathf.Min(g.Day, Data.YearDays))}  {hour}:00  <size=26><color={Theme.LightMutedHex}>剩 {remain} 天</color></size>";
+            hudSky.sprite = UiKit.IconSprite(WorldView.Darkness(g.Time) > 0.12f ? "moon" : "sun");
+            hudGold.text = $"<color={Theme.GoldLightHex}>{g.Gold}</color>";
+            hudOre.text = Core.G.Get(g.Items, Data.Ore).ToString();
+            hudFame.text = g.Fame.ToString();
+            hudClock.anchorMax = new Vector2(Mathf.Clamp01((float)(g.Time / Sim.DaySeconds)), 1);
+            hudClock.GetComponent<Image>().enabled = g.Time > 0.2;
+            if (speedShown != m.Speed)
+            {
+                speedShown = m.Speed;
+                int[] speeds = { 0, 1, 2, 4 };
+                for (int i = 0; i < 4; i++) UiKit.SetButtonStyle(speedBtns[i], speeds[i] == m.Speed ? UiArt.ButtonStyle.Gold : UiArt.ButtonStyle.Dark);
+            }
+            paused.SetActive(m.Speed == 0 && g.Over == null && m.Modal == null);
             ticker.text = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 3)).Reverse().Select(Txt.Clean));
             RefreshChips();
             RefreshNav();
@@ -280,8 +379,7 @@ namespace BorderLord.App
             // 面板與對話框：手指按著時不重建（以免打斷點擊）
             bool pressing = Input.GetMouseButton(0) || Input.touchCount > 0;
             refreshT += Time.unscaledDeltaTime;
-            panelBox.SetActive(m.Panel != null);
-            modalBox.SetActive(m.Modal != null);
+            Animate();
             if (!pressing && (panelDirty || modalDirty || refreshT > 0.4f))
             {
                 refreshT = 0;
@@ -292,6 +390,33 @@ namespace BorderLord.App
                 }
                 if (m.Modal != null) modalList.Render(ModalItems(), modalDirty);
                 panelDirty = modalDirty = false;
+            }
+        }
+
+        /// <summary>面板從下方滑上來、對話框淡入並放大一點</summary>
+        void Animate()
+        {
+            float dt = Time.unscaledDeltaTime;
+            bool panelOpen = m.Panel != null, modalOpen = m.Modal != null;
+            if (panelOpen && !panelWasOpen) panelAnim = 0;
+            if (modalOpen && !modalWasOpen) modalAnim = 0;
+            panelWasOpen = panelOpen;
+            modalWasOpen = modalOpen;
+            panelBox.SetActive(panelOpen);
+            modalBox.SetActive(modalOpen);
+            if (panelOpen)
+            {
+                panelAnim = Mathf.Min(1, panelAnim + dt / 0.22f);
+                float e = 1 - Mathf.Pow(1 - panelAnim, 3);
+                panelRt.anchoredPosition = panelBase + new Vector2(0, -(1 - e) * 420);
+                panelGroup.alpha = 0.4f + 0.6f * e;
+            }
+            if (modalOpen)
+            {
+                modalAnim = Mathf.Min(1, modalAnim + dt / 0.2f);
+                float e = 1 - Mathf.Pow(1 - modalAnim, 3);
+                modalGroup.alpha = e;
+                sheetRt.anchoredPosition = sheetBase + new Vector2(0, -(1 - e) * 160);
             }
         }
 
@@ -314,10 +439,10 @@ namespace BorderLord.App
             foreach (var (label, scene, enabled) in chips)
             {
                 var sc = scene;
-                var b = UiKit.Button(chipRow, label, () => m.SetScene(sc), 28, sc == m.Scene);
+                var b = UiKit.StyledButton(chipRow, label, () => m.SetScene(sc), 28, sc == m.Scene ? UiArt.ButtonStyle.Gold : enabled ? UiArt.ButtonStyle.Wood : UiArt.ButtonStyle.Dark);
                 b.interactable = enabled;
                 var t = b.GetComponentInChildren<Text>();
-                UiKit.Layout(b.gameObject, prefW: t.preferredWidth + 48);
+                UiKit.Layout(b.gameObject, prefW: t.preferredWidth + 56);
             }
         }
 
@@ -325,10 +450,13 @@ namespace BorderLord.App
         {
             foreach (var (id, _) in Nav)
             {
-                var t = navBtns[id].GetComponentInChildren<Text>();
-                t.color = m.Panel == id ? Theme.Gold : Theme.Muted;
+                bool on = m.Panel == id;
+                navLabels[id].color = on ? Theme.GoldLight : Theme.LightMuted;
+                navGlows[id].SetActive(on);
+                navIcons[id].localScale = on ? new Vector3(1.12f, 1.12f, 1) : Vector3.one;
                 int n = id == "quest" ? g.Unread : id == "board" ? g.Quests.Count(q => !q.Accepted) : 0;
-                navBadges[id].text = n > 0 ? n.ToString() : "";
+                navBadgeBox[id].SetActive(n > 0);
+                navBadges[id].text = n > 9 ? "9+" : n.ToString();
             }
         }
 
@@ -342,14 +470,14 @@ namespace BorderLord.App
                 var info = Data.Buildings[m.PlacingId];
                 var s = World.ShapeOf(m.PlacingId);
                 var why = Actions.WhyNotBuild(g, m.PlacingId, m.PlacingAt.X, m.PlacingAt.Y);
-                banner.text = $"放置 {info.Name}（{s.W}×{s.H}）：" + (why != null ? $"<color=#ff9e8a>{why}</color>" : "<color=#9ce0a8>可以蓋在這裡</color>") + "\n<size=26><color=#a9a79f>點地圖選位置，再點一次或按「確定」蓋下去</color></size>";
+                banner.text = $"放置 {info.Name}（{s.W}×{s.H}）：" + (why != null ? $"<color={Theme.WarnLightHex}>{why}</color>" : $"<color={Theme.GoodLightHex}>可以蓋在這裡</color>") + $"\n<size=26><color={Theme.LightMutedHex}>點地圖選位置，再點一次或按「確定」蓋下去</color></size>";
                 bannerOk.interactable = why == null;
                 UiKit.SetButtonText(bannerOk, "確定");
                 bannerCancel.gameObject.SetActive(true);
             }
             else if (road)
             {
-                banner.text = $"鋪路：點或拖曳格子鋪路／拆路（每格 {Data.RoadCost} 金幣）\n<size=26><color=#a9a79f>雙指可以移動地圖</color></size>";
+                banner.text = $"鋪路：點或拖曳格子鋪路／拆路（每格 {Data.RoadCost} 金幣）\n<size=26><color={Theme.LightMutedHex}>雙指可以移動地圖</color></size>";
                 bannerOk.interactable = true;
                 UiKit.SetButtonText(bannerOk, "完成");
                 bannerCancel.gameObject.SetActive(false);
@@ -364,9 +492,9 @@ namespace BorderLord.App
             var e = m.PipTarget();
             int n = g.Expeditions.Count(x => x.Phase != Phase.Gather);
             pipTitle.text = $"{Data.Dungeons[e.Dungeon].Name}・{PhaseText(e)}";
-            UiKit.SetButtonText(pipMinBtn, m.PipMin ? "＋" : "－");
+            pipMinIcon.sprite = UiKit.IconSprite(m.PipMin ? "plus" : "minus");
             var rt = pipBox.GetComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(480, m.PipMin ? 76 : 380);
+            rt.sizeDelta = new Vector2(500, m.PipMin ? 110 : 400);
             bool fight = e.Phase == Phase.Fight;
             pipRawGo.SetActive(!m.PipMin && fight);
             pipTravel.gameObject.SetActive(!m.PipMin && !fight);
@@ -438,16 +566,16 @@ namespace BorderLord.App
         {
             var e = g.Expeditions.FirstOrDefault(x => x.Party.Contains(a.Id));
             if (e != null) return $"{Data.Dungeons[e.Dungeon].Name}：{PhaseText(e)}";
-            if (a.Id == Core.G.LordId && !Core.G.LordAvailable(g)) return $"<color=#ff8a80>昏迷休養中（到第 {g.LordOutUntil} 天）</color>";
+            if (a.Id == Core.G.LordId && !Core.G.LordAvailable(g)) return $"<color=#b3322a>昏迷休養中（到第 {g.LordOutUntil} 天）</color>";
             var u = m.Live.Units.FirstOrDefault(x => x.Id == a.Id);
-            if (u != null && u.Downed) return "<color=#ff8a80>在城外倒下，正在撤回</color>";
+            if (u != null && u.Downed) return "<color=#b3322a>在城外倒下，正在撤回</color>";
             if (u != null && Sim.IsField(u.Scene))
             {
                 var f = Data.Fields[Sim.FieldOf(u.Scene)];
                 return u.Goal.Type == Goal.ToTown ? $"從{f.Name}回來中" : $"在{f.Name}打怪";
             }
             if (u != null && u.Goal.Type == Goal.ToField) return $"前往{Data.Fields[u.Goal.Field].Name}";
-            if (a.Hp < Core.G.MaxHp(a) * 0.5) return "<color=#ff8a80>在鎮上養傷</color>";
+            if (a.Hp < Core.G.MaxHp(a) * 0.5) return "<color=#b3322a>在鎮上養傷</color>";
             if (u != null && u.Goal.Type == Goal.Inside)
             {
                 var b = g.Buildings.FirstOrDefault(x => x.Uid == u.Goal.Uid);
@@ -530,7 +658,7 @@ namespace BorderLord.App
                     Kind = Item.Card,
                     Title = info.Name,
                     Right = shape,
-                    Sub = $"{Txt.Clean(info.Desc(1))}\n{c.Gold} 金幣" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天" + (why != null ? $"\n<color=#ff8a80>{why}</color>" : ""),
+                    Sub = $"{Txt.Clean(info.Desc(1))}\n{c.Gold} 金幣" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""),
                     Btns = new List<Btn> { new Btn("放置", () => m.StartPlacing(id), why == null) },
                 });
             }
@@ -605,9 +733,9 @@ namespace BorderLord.App
             if (sel.Count > 0)
             {
                 double avg = sel.Average(x => x.Lv);
-                if (avg < dd.Rank) hints.Add($"<color=#ff8a80>平均 {avg:F1} 級，低於建議的 {dd.Rank} 級，很可能有人回不來。</color>");
+                if (avg < dd.Rank) hints.Add($"<color=#b3322a>平均 {avg:F1} 級，低於建議的 {dd.Rank} 級，很可能有人回不來。</color>");
                 var hurt = sel.Where(x => x.Hp < Core.G.MaxHp(x) * 0.6).ToList();
-                if (hurt.Count > 0) hints.Add($"<color=#ff8a80>{string.Join("、", hurt.Select(Txt.Who))}還帶著傷。</color>");
+                if (hurt.Count > 0) hints.Add($"<color=#b3322a>{string.Join("、", hurt.Select(Txt.Who))}還帶著傷。</color>");
                 if (!sel.Any(x => x.Cls == Data.Priest)) hints.Add("沒有牧師：倒下的人比較容易死。");
             }
             if (hints.Count > 0) items.Add(Item.N(string.Join("\n", hints)));
@@ -629,7 +757,7 @@ namespace BorderLord.App
                     Kind = Item.Card,
                     Title = Txt.Clean(r.Title),
                     Right = Data.DateLabel(r.Day),
-                    Sub = open ? string.Join("\n", r.Lines.Select(l => l.StartsWith("──") ? $"<color=#f0c674>{Txt.Clean(l.Substring(2))}</color>" : Txt.Clean(l))) : "點一下展開",
+                    Sub = open ? string.Join("\n", r.Lines.Select(l => l.StartsWith("──") ? $"<color=#a35a0c>{Txt.Clean(l.Substring(2))}</color>" : Txt.Clean(l))) : "點一下展開",
                     SubColor = open ? Theme.Fg : (Color?)null,
                     OnClick = Do(() => m.OpenReport = m.OpenReport == ri ? -1 : ri),
                 });
@@ -672,7 +800,7 @@ namespace BorderLord.App
             {
                 Kind = Item.Card,
                 Title = Txt.Clean(Quests.Title(q)),
-                Sub = $"委託人：{Quests.Client(q)}・報酬 {reward}・" + (left <= 2 ? $"<color=#ff8a80>剩 {left} 天</color>" : $"剩 {left} 天") + (q.Accepted ? $"\n進度：{QuestProgress(q)}" : ""),
+                Sub = $"委託人：{Quests.Client(q)}・報酬 {reward}・" + (left <= 2 ? $"<color=#b3322a>剩 {left} 天</color>" : $"剩 {left} 天") + (q.Accepted ? $"\n進度：{QuestProgress(q)}" : ""),
                 Btns = btns,
             };
         }
@@ -718,7 +846,7 @@ namespace BorderLord.App
             foreach (var v in g.Visitors.Where(x => only < 0 || x.Id == only))
             {
                 var why = Actions.WhyNotRecruit(g, v.Id);
-                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n待到第 {v.Until} 天" + (why != null ? $"\n<color=#ff8a80>{why}</color>" : ""));
+                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n待到第 {v.Until} 天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""));
                 int vid = v.Id;
                 card.Btns = new List<Btn>
                 {
@@ -765,7 +893,7 @@ namespace BorderLord.App
                     Title = $"{info.Name}（{lv} 級）",
                     Right = status,
                     Sub = string.Join("\n", lines),
-                    Bars = c != null ? new List<(float, Color)> { ((float)(c.T / Economy.CraftTime(c.Item, lv)), Theme.Gold) } : null,
+                    Bars = c != null ? new List<(float, Color)> { ((float)(c.T / Economy.CraftTime(c.Item, lv)), Theme.Bar) } : null,
                     Btns = new List<Btn> { new Btn(off ? "恢復生產" : "暫停生產", Do(() => Economy.ToggleCraft(g, shop))) },
                 });
             }
@@ -841,7 +969,7 @@ namespace BorderLord.App
             if (hasNext)
             {
                 var next = Data.BuildCost(b.Id, b.Lv + 1);
-                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{next.Gold} 金幣" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天" + (why != null ? $"\n<color=#ff8a80>{why}</color>" : "")));
+                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{next.Gold} 金幣" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : "")));
             }
             else items.Add(Item.N("已經是最高等級。"));
             var btns = new List<Btn>();

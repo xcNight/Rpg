@@ -9,21 +9,26 @@ using UnityEngine.UI;
 
 namespace BorderLord.App
 {
+    /// <summary>奇幻風配色：羊皮紙上用深棕色的字，木框上用奶油色的字</summary>
     public static class Theme
     {
-        public static readonly Color Bg = new Color32(25, 27, 34, 255);
-        public static readonly Color Card = new Color32(42, 46, 58, 255);
-        public static readonly Color CardSel = new Color32(74, 66, 40, 255);
-        public static readonly Color Fg = new Color32(236, 233, 225, 255);
-        public static readonly Color Muted = new Color32(169, 167, 159, 255);
-        public static readonly Color Gold = new Color32(240, 198, 116, 255);
-        public static readonly Color Warn = new Color32(255, 138, 128, 255);
-        public static readonly Color Good = new Color32(127, 217, 154, 255);
-        public static readonly Color Btn = new Color32(60, 66, 82, 255);
-        public static readonly Color BtnPrimary = new Color32(240, 198, 116, 255);
-        public static readonly Color Overlay = new Color32(18, 20, 28, 215);
-        public static readonly Color Hp = new Color32(95, 209, 111, 255);
-        public static readonly Color Xp = new Color32(143, 162, 240, 255);
+        // 羊皮紙（面板、卡片）上
+        public static readonly Color Fg = new Color32(58, 36, 18, 255);
+        public static readonly Color Muted = new Color32(118, 90, 62, 255);
+        public static readonly Color Gold = new Color32(122, 58, 16, 255);
+        public static readonly Color Warn = new Color32(186, 52, 40, 255);
+        public static readonly Color Good = new Color32(61, 122, 50, 255);
+        public const string WarnHex = "#b3322a", GoldHex = "#a35a0c", GoodHex = "#3d7a32";
+        // 木框（資源列、導覽列、提示列）上
+        public static readonly Color Light = new Color32(251, 239, 210, 255);
+        public static readonly Color LightMuted = new Color32(210, 187, 146, 255);
+        public static readonly Color GoldLight = new Color32(255, 212, 122, 255);
+        public const string LightMutedHex = "#d2bb92", GoldLightHex = "#ffd47a", WarnLightHex = "#ff9e7e", GoodLightHex = "#b4e89a";
+        public static readonly Color TextDark = new Color32(59, 36, 16, 255);
+        public static readonly Color Dim = new Color(0.06f, 0.03f, 0.01f, 0.62f);
+        public static readonly Color Hp = new Color32(92, 184, 74, 255);
+        public static readonly Color Xp = new Color32(74, 120, 208, 255);
+        public static readonly Color Bar = new Color32(224, 160, 48, 255);
     }
 
     /// <summary>清單裡的一項：標題、說明、卡片或一排按鈕</summary>
@@ -118,6 +123,69 @@ namespace BorderLord.App
             return img;
         }
 
+        // ── 程式畫的介面圖（快取） ──
+        static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+
+        static Sprite Nine(string key, Func<UiArt.Nine> make)
+        {
+            if (sprites.TryGetValue(key, out var sp)) return sp;
+            var n = make();
+            sp = n.Pix.ToUiSprite(new Vector4(n.L, n.B, n.R, n.T));
+            sprites[key] = sp;
+            return sp;
+        }
+
+        public static Sprite BoardSprite => Nine("board", UiArt.Board);
+        public static Sprite WoodSprite => Nine("wood", UiArt.WoodFrame);
+        public static Sprite PlankSprite => Nine("plank", UiArt.Plank);
+        public static Sprite CardSprite(bool selected) => Nine("card" + selected, () => UiArt.Card(selected));
+        public static Sprite ButtonSprite(UiArt.ButtonStyle s) => Nine("btn" + s, () => UiArt.Button(s));
+        public static Sprite TrackSprite => Nine("track", UiArt.Track);
+        public static Sprite FillSprite => Nine("fill", UiArt.BarFill);
+        public static Sprite DividerSprite => Nine("divider", UiArt.Divider);
+
+        static Sprite Plain(string key, Func<Pix> make, bool smooth)
+        {
+            if (sprites.TryGetValue(key, out var sp)) return sp;
+            var p = make();
+            sp = p.ToUiSprite(Vector4.zero, smooth ? 200 : 100, smooth);
+            sprites[key] = sp;
+            return sp;
+        }
+
+        public static Sprite BadgeSprite => Plain("badge", UiArt.Badge, true);
+        public static Sprite GlowSprite => Plain("glow", UiArt.Glow, true);
+        public static Sprite IconSprite(string name) => Plain("icon:" + name, () => UiArt.Icon(name), false);
+
+        /// <summary>九宮格的框（木框、羊皮紙、卡片……）</summary>
+        public static Image Frame(Transform parent, Sprite sprite, string name = "frame")
+        {
+            var img = Box(parent, Color.white, name);
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            return img;
+        }
+
+        /// <summary>像素小圖示（12×12 放大顯示）</summary>
+        public static Image Icon(Transform parent, string name, float size)
+        {
+            var img = Box(parent, Color.white, "icon");
+            img.sprite = IconSprite(name);
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.rectTransform.sizeDelta = new Vector2(size, size);
+            Layout(img.gameObject, size, size);
+            return img;
+        }
+
+        /// <summary>淺色字加上淡淡的陰影，放在木框上比較清楚</summary>
+        public static void Shade(Text t, float alpha = 0.7f)
+        {
+            var s = t.gameObject.AddComponent<Shadow>();
+            s.effectColor = new Color(0.08f, 0.04f, 0.01f, alpha);
+            s.effectDistance = new Vector2(2, -2);
+        }
+
         public static Text Label(Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool outline = false)
         {
             var go = Node("text", parent);
@@ -131,28 +199,60 @@ namespace BorderLord.App
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = true;
             t.raycastTarget = false;
+            t.lineSpacing = 1.1f;
             if (outline)
             {
                 var o = go.AddComponent<Outline>();
-                o.effectColor = new Color(0, 0, 0, 0.85f);
+                o.effectColor = new Color(0.1f, 0.05f, 0.02f, 0.9f);
                 o.effectDistance = new Vector2(2, -2);
             }
             return t;
         }
 
+        static Color TextColor(UiArt.ButtonStyle s) => s == UiArt.ButtonStyle.Gold ? Theme.TextDark : Theme.Light;
+
+        public static UiArt.ButtonStyle StyleOf(bool primary, bool danger) => primary ? UiArt.ButtonStyle.Gold : danger ? UiArt.ButtonStyle.Red : UiArt.ButtonStyle.Wood;
+
+        /// <summary>按鈕：立體的圓角按鈕，按下會縮一下；文字留出按鈕底部的厚度</summary>
         public static Button Button(Transform parent, string text, Action onClick, int size = 34, bool primary = false, bool danger = false)
+            => StyledButton(parent, text, onClick, size, StyleOf(primary, danger));
+
+        public static Button StyledButton(Transform parent, string text, Action onClick, int size, UiArt.ButtonStyle style)
         {
-            var img = Box(parent, primary ? Theme.BtnPrimary : Theme.Btn, "button");
+            var img = Frame(parent, ButtonSprite(style), "button");
             var b = img.gameObject.AddComponent<Button>();
             var colors = b.colors;
-            colors.highlightedColor = new Color(1.1f, 1.1f, 1.1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.8f);
-            colors.disabledColor = new Color(1, 1, 1, 0.4f);
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.06f, 1.06f, 1.06f);
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f);
+            colors.disabledColor = new Color(0.62f, 0.6f, 0.58f, 0.8f);
+            colors.fadeDuration = 0.06f;
             b.colors = colors;
-            var t = Label(img.transform, text, size, primary ? new Color32(30, 28, 22, 255) : danger ? Theme.Warn : Theme.Fg, TextAnchor.MiddleCenter);
-            Anchor(t.rectTransform, 0, 0, 1, 1, 12, 4, 12, 4);
+            img.gameObject.AddComponent<PressFx>();
+            var t = Label(img.transform, text, size, TextColor(style), TextAnchor.MiddleCenter);
+            Anchor(t.rectTransform, 0, 0, 1, 1, 14, 9, 14, 3);
+            if (style != UiArt.ButtonStyle.Gold) Shade(t, 0.55f);
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;
+        }
+
+        /// <summary>只有圖示的方形按鈕</summary>
+        public static Button IconButton(Transform parent, string icon, Action onClick, UiArt.ButtonStyle style = UiArt.ButtonStyle.Wood, float iconSize = 36)
+        {
+            var b = StyledButton(parent, "", onClick, 20, style);
+            var ic = Icon(b.transform, icon, iconSize);
+            var rt = ic.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0, 3);
+            return b;
+        }
+
+        /// <summary>切換按鈕的樣式（速度鈕、場景標籤的選中狀態）</summary>
+        public static void SetButtonStyle(Button b, UiArt.ButtonStyle style)
+        {
+            b.GetComponent<Image>().sprite = ButtonSprite(style);
+            var t = b.GetComponentInChildren<Text>();
+            if (t != null) t.color = TextColor(style);
         }
 
         public static void SetButtonText(Button b, string text) => b.GetComponentInChildren<Text>().text = text;
@@ -191,13 +291,18 @@ namespace BorderLord.App
             return h;
         }
 
-        /// <summary>一條進度條（血量、經驗、生產進度）</summary>
-        public static void Bar(Transform parent, float ratio, Color color, float height = 12)
+        /// <summary>一條圓角進度條（血量、經驗、生產進度）；回傳填色的 RectTransform 方便之後更新</summary>
+        public static RectTransform Bar(Transform parent, float ratio, Color color, float height = 14)
         {
-            var bg = Box(parent, new Color(1, 1, 1, 0.12f), "bar");
+            var bg = Frame(parent, TrackSprite, "bar");
+            bg.raycastTarget = false;
             Layout(bg.gameObject, height);
-            var fill = Box(bg.transform, color, "fill");
+            var fill = Frame(bg.transform, FillSprite, "fill");
+            fill.raycastTarget = false;
+            fill.color = color;
             Anchor(fill.rectTransform, 0, 0, Mathf.Clamp01(ratio), 1);
+            fill.enabled = ratio > 0.01f;
+            return fill.rectTransform;
         }
     }
 
@@ -230,7 +335,8 @@ namespace BorderLord.App
             content.pivot = new Vector2(0.5f, 1);
             content.offsetMin = new Vector2(0, 0);
             content.offsetMax = new Vector2(0, 0);
-            UiKit.VLayout(c, 24, 16);
+            var cv = UiKit.VLayout(c, 22, 14);
+            cv.padding = new RectOffset(26, 26, 22, 30);
             c.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.viewport = UiKit.Rt(viewport);
             scroll.content = content;
@@ -258,24 +364,36 @@ namespace BorderLord.App
             {
                 case Item.Header:
                 {
-                    var t = UiKit.Label(content, it.Title, 38, Theme.Gold);
+                    var h = UiKit.Node("header", content);
+                    var v = UiKit.VLayout(h, 0, 2);
+                    v.padding = new RectOffset(4, 0, 12, 0);
+                    var t = UiKit.Label(h.transform, it.Title, 38, Theme.Gold);
                     t.fontStyle = FontStyle.Bold;
+                    var line = UiKit.Frame(h.transform, UiKit.DividerSprite, "divider");
+                    line.raycastTarget = false;
+                    UiKit.Layout(line.gameObject, 12);
                     return;
                 }
                 case Item.Note:
-                    UiKit.Label(content, it.Sub, 30, it.SubColor ?? Theme.Muted);
+                    UiKit.Label(content, it.Sub, 29, it.SubColor ?? Theme.Muted);
                     return;
                 case Item.Buttons:
                     ButtonRow(content, it.Btns);
                     return;
             }
             // 卡片
-            var card = UiKit.Box(content, it.Selected ? Theme.CardSel : Theme.Card, "card");
-            if (it.Dim) card.color = new Color(card.color.r, card.color.g, card.color.b, 0.55f);
-            UiKit.VLayout(card.gameObject, 22, 8);
+            var card = UiKit.Frame(content, UiKit.CardSprite(it.Selected), "card");
+            if (it.Dim) card.gameObject.AddComponent<CanvasGroup>().alpha = 0.55f;
+            var vl = UiKit.VLayout(card.gameObject, 0, 8);
+            vl.padding = new RectOffset(26, 26, 20, 26);
             if (it.OnClick != null)
             {
                 var b = card.gameObject.AddComponent<Button>();
+                var colors = b.colors;
+                colors.pressedColor = new Color(0.9f, 0.88f, 0.84f);
+                colors.highlightedColor = Color.white;
+                b.colors = colors;
+                card.gameObject.AddComponent<PressFx>().Pressed = 0.97f;
                 var act = it.OnClick;
                 b.onClick.AddListener(() => act());
             }
@@ -283,16 +401,16 @@ namespace BorderLord.App
             {
                 var row = UiKit.Node("title", card.transform);
                 UiKit.HLayout(row, 0, 12);
-                var t = UiKit.Label(row.transform, it.Title ?? "", 34, it.Dim ? Theme.Muted : Theme.Fg);
+                var t = UiKit.Label(row.transform, it.Title ?? "", 34, Theme.Fg);
                 t.fontStyle = FontStyle.Bold;
                 UiKit.Layout(t.gameObject, flexW: 1);
                 if (it.Right != null)
                 {
-                    var r = UiKit.Label(row.transform, it.Right, 28, Theme.Muted, TextAnchor.MiddleRight);
+                    var r = UiKit.Label(row.transform, it.Right, 27, Theme.Muted, TextAnchor.MiddleRight);
                     UiKit.Layout(r.gameObject, flexW: 0);
                 }
             }
-            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, 29, it.SubColor ?? Theme.Muted);
+            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, 28, it.SubColor ?? Theme.Muted);
             if (it.Bars != null) foreach (var (ratio, color) in it.Bars) UiKit.Bar(card.transform, ratio, color);
             if (it.Btns != null && it.Btns.Count > 0) ButtonRow(card.transform, it.Btns);
         }
@@ -302,7 +420,7 @@ namespace BorderLord.App
             var row = UiKit.Node("buttons", parent);
             var h = UiKit.HLayout(row, 0, 14);
             h.childForceExpandWidth = true;
-            UiKit.Layout(row, 92);
+            UiKit.Layout(row, 96);
             foreach (var b in btns)
             {
                 var act = b.Act;

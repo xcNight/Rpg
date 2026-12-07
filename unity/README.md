@@ -43,11 +43,20 @@
 | `GameUi.cs` | 所有介面：資源列、速度、場景標籤、底部導覽與六個面板、對話框、小視窗、名字與飄字 |
 | `WorldView.cs` | 把模擬畫成 Sprite：地面、道路、建築、人物、魔物、血條、擺放預覽、日夜 |
 | `CameraRig.cs` | 鏡頭與地圖輸入（拖曳、縮放、點擊、畫路） |
-| `ArtLib.cs`、`Pix.cs` | 圖案來源：有自製圖就用，沒有就程式畫佔位圖 |
-| `UiKit.cs`、`Txt.cs` | 建立 uGUI 元件的工具、中文字型、emoji 轉文字 |
+| `ArtLib.cs` | 圖案來源：有自製圖就用，沒有就用 `PixArt` 畫的佔位圖 |
+| `PixArt.cs` | 程式畫的地圖佔位圖（像素風、有外框）：地面、城牆、樹、建築、人物、魔物 |
+| `UiArt.cs` | 程式畫的介面圖（奇幻風）：木框、羊皮紙、立體按鈕、進度條、像素小圖示 |
+| `Pix.cs`、`PixUnity.cs` | 畫圖用的小畫布；轉成 Unity 貼圖的部分另外放 |
+| `UiKit.cs`、`PressFx.cs`、`Txt.cs` | 建立 uGUI 元件的工具（配色、九宮格框、按鈕、清單）、按下的縮放回饋、中文字型、emoji 轉文字 |
 
 - `Editor/ArtImporter.cs`：自製美術圖自動設成像素風格式。
 - `Resources/Art/`：放自製美術圖的地方。
+
+`../tools/ArtPreview/` 在沒有 Unity 的環境把程式畫的圖輸出成 PNG（城鎮全景、建築各等級、人物、魔物、練怪區、地城、介面元件），方便檢查：
+
+```bash
+cd tools/ArtPreview && dotnet run -- ../../preview
+```
 
 `../tools/UnityCheck/` 用 NuGet 上的 UnityEngine 2021.3 參考組件，在沒有 Unity 的環境對 `Core` 與 `Game` 做編譯檢查（`dotnet build`）。能在那裡編譯，表示只用到 Unity 2021.3 以來都有的 API。
 

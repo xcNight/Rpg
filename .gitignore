@@ -2,3 +2,7 @@ node_modules
 dist
 tools/CoreTests/bin
 tools/CoreTests/obj
+tools/ArtPreview/bin
+tools/ArtPreview/obj
+tools/UnityCheck/bin
+tools/UnityCheck/obj
