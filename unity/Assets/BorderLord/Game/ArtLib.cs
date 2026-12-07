@@ -147,7 +147,7 @@ namespace BorderLord.App
         }
 
         // ── 地面（整個場景一張） ──
-        public static Sprite TownGround() => Cached("ground:town", () => PixArt.TownGround().ToSprite(new Vector2(0, 1)));
+        public static Sprite TownGround(int expand = 0) => Cached("ground:town:" + expand, () => PixArt.TownGround(expand).ToSprite(new Vector2(0, 1)));
         public static Sprite FieldGround(string f) => Cached("ground:" + f, () => PixArt.FieldGround(f).ToSprite(new Vector2(0, 1)));
         public static Sprite DungeonGround(int d) => Cached("ground:dungeon" + d, () => PixArt.DungeonGround(d).ToSprite(new Vector2(0, 1)));
 

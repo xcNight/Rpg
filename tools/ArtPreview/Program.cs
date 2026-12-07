@@ -41,6 +41,8 @@ static class Program
             town.Blit(p, (6 + i * 2) * 16 - 4, 17 * 16 - 16);
         }
         Png.Save(town, Out("town.png"), 3);
+        // 擴建後的城鎮地面（電腦版）
+        for (int lv = 1; lv <= World.MaxExpand; lv++) Png.Save(PixArt.TownGround(lv), Out($"town_expand{lv}.png"), 2);
 
         // 建築：每棟工地、1～3 級
         int bw = 0;

@@ -299,6 +299,10 @@ namespace BorderLord.Core
         public Dictionary<string, int> BoostsToday = new Dictionary<string, int>();
         /// <summary>城鎮規模（0 村、1 鎮、2 城），見 Growth</summary>
         public int Stage;
+        /// <summary>地圖擴建了幾次（0～World.MaxExpand）</summary>
+        public int Expand;
+        /// <summary>這一局可以擴建地圖（電腦版；手機版畫面小，不擴建）</summary>
+        public bool BigMap;
         // ── 突襲 ──
         /// <summary>安排好或進行中的突襲（null 是沒有）</summary>
         public Raid Raid;

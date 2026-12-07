@@ -172,11 +172,11 @@ namespace BorderLord.Core
                 foreach (var b in g.Buildings) h = h * 31 + b.Uid * 7 + b.X * 131 + b.Y * 17;
                 foreach (var r in g.Roads) h = h * 31 + r;
             }
-            string sig = $"{g.Buildings.Count}:{g.Roads.Count}:{h}";
+            string sig = $"{g.Buildings.Count}:{g.Roads.Count}:{h}:{g.Expand}";
             if (live.TownGrid == null || live.TownKey != sig)
             {
                 live.TownKey = sig;
-                live.TownGrid = World.TownGrid(g.Buildings, g.Roads);
+                live.TownGrid = World.TownGrid(g.Buildings, g.Roads, g.Expand);
             }
             return live.TownGrid;
         }
@@ -501,9 +501,10 @@ namespace BorderLord.Core
         {
             for (int i = 0; i < 6; i++)
             {
-                var t = new Tile(World.X0 + (int)Math.Floor(G.Rand(g) * (World.X1 - World.X0 + 1)), World.Y0 + (int)Math.Floor(G.Rand(g) * (World.Y1 - World.Y0 + 1)));
+                var (bx0, by0, bx1, by1) = World.Bounds(g.Expand);
+                var t = new Tile(bx0 + (int)Math.Floor(G.Rand(g) * (bx1 - bx0 + 1)), by0 + (int)Math.Floor(G.Rand(g) * (by1 - by0 + 1)));
                 var grid = TownWalkGrid(g, live);
-                if (!World.InTown(t.X, t.Y) || grid.Cost[t.Y * grid.W + t.X] == 0) continue;
+                if (!World.InTown(t.X, t.Y, g.Expand) || grid.Cost[t.Y * grid.W + t.X] == 0) continue;
                 if (WalkTo(g, live, u, t))
                 {
                     u.Goal = Goal.Of(Goal.Wander);

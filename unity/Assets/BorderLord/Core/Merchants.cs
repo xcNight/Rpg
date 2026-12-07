@@ -217,8 +217,9 @@ namespace BorderLord.Core
         {
             // 用地：公會附近、能放 2×2 店的 3×3 空地
             Tile? spot = null;
-            for (int y = World.Y0; y <= World.Y1 - 2 && spot == null; y++)
-                for (int x = World.X0; x <= World.X1 - 2 && spot == null; x++)
+            var (bx0, by0, bx1, by1) = World.Bounds(g.Expand);
+            for (int y = by0; y <= by1 - 2 && spot == null; y++)
+                for (int x = bx0; x <= bx1 - 2 && spot == null; x++)
                 {
                     var t = new Tile(x, y);
                     if (PlotFree(g, t, 3, 3)) spot = t;
@@ -235,7 +236,7 @@ namespace BorderLord.Core
             var occ = World.Occupancy(Town.Reserved(g));
             for (int y = t.Y; y < t.Y + h; y++)
                 for (int x = t.X; x < t.X + w; x++)
-                    if (!World.InTown(x, y) || occ[World.TileIndex(x, y)] != 0) return false;
+                    if (!World.InTown(x, y, g.Expand) || World.IsExitPath(x, y) || occ[World.TileIndex(x, y)] != 0) return false;
             return true;
         }
 
@@ -347,7 +348,7 @@ namespace BorderLord.Core
             else
             {
                 var shop = new[] { Data.Apothecary, Data.Inn, Data.Weapon, Data.Tavern, Data.Armor }.FirstOrDefault(id => !ShopsOf(g, m).Any(b => b.Id == id)) ?? Data.Apothecary;
-                if (World.WhyNotPlace(g.Buildings, shop, t.X, t.Y) == null) OpenShop(g, m, shop, new Tile(t.X, t.Y));
+                if (World.WhyNotPlace(g.Buildings, shop, t.X, t.Y, g.Expand) == null) OpenShop(g, m, shop, new Tile(t.X, t.Y));
                 log.Add($"📜 三方談判：領主把市集用地給了{m.Name}，他在那裡開了一間{Data.Buildings[shop].Name}。");
             }
         }

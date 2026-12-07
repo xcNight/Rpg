@@ -89,6 +89,7 @@ namespace BorderLord.Core
         static bool Valid(Game g)
         {
             if (g == null || g.V != Game.Version) return false;
+            if (g.Expand < 0 || g.Expand > World.MaxExpand) return false;
             if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
             if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;
             if (g.Ledger == null || g.Stats == null || g.Log == null || g.Reports == null || g.Dead == null) return false;
@@ -104,7 +105,7 @@ namespace BorderLord.Core
             {
                 if (b == null || b.Id == null || !Data.Buildings.ContainsKey(b.Id) || !uids.Add(b.Uid)) return false;
                 if (b.Lv < 1 || b.Lv > Data.MaxBuildingLevel || b.Building < 0) return false;
-                if (World.PlacedCells(b.Id, b.X, b.Y).cells.Any(c => !World.InTown(c.X, c.Y))) return false;
+                if (World.PlacedCells(b.Id, b.X, b.Y).cells.Any(c => !World.InTown(c.X, c.Y, g.Expand))) return false;
             }
             int cellCount = g.Buildings.Sum(b => World.PlacedCells(b.Id, b.X, b.Y).cells.Count);
             if (World.Occupancy(g.Buildings).Count(v => v != 0) != cellCount) return false;

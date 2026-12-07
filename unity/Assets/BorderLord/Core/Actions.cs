@@ -13,7 +13,7 @@ namespace BorderLord.Core
         // 玩家蓋建築要先向領主申請（Town.Apply），審核通過才開工。
         // 這裡的 Build／Upgrade 是「直接開工」，給測試與內部使用，不經過審核。
         /// <summary>能不能在 (x, y) 蓋（x, y 是建築形狀的左上角）</summary>
-        public static string WhyNotBuild(Game g, string id, int x, int y) => WhyNotAfford(g, id) ?? World.WhyNotPlace(g.Buildings, id, x, y);
+        public static string WhyNotBuild(Game g, string id, int x, int y) => WhyNotAfford(g, id) ?? World.WhyNotPlace(g.Buildings, id, x, y, g.Expand);
 
         /// <summary>不看位置，只看錢與數量</summary>
         public static string WhyNotAfford(Game g, string id)
@@ -97,7 +97,7 @@ namespace BorderLord.Core
         // ── 道路 ──
         public static string WhyNotRoad(Game g, int x, int y)
         {
-            if (!World.InTown(x, y)) return "只能鋪在城鎮裡";
+            if (!World.InTown(x, y, g.Expand)) return "只能鋪在城鎮裡";
             if (World.Occupancy(g.Buildings)[World.TileIndex(x, y)] != 0) return "這裡有建築";
             if (!g.Roads.Contains(World.TileIndex(x, y)) && g.Gold < Data.RoadCost) return "金幣不足";
             return null;

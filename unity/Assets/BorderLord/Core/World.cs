@@ -52,8 +52,17 @@ namespace BorderLord.Core
 
         // ── 城鎮地圖 ──
         public const int TownW = 30, TownH = 22;
-        /// <summary>可以蓋建築與鋪路的範圍（含）</summary>
+        /// <summary>可以蓋建築與鋪路的範圍（含）：還沒擴建時</summary>
         public const int X0 = 5, Y0 = 3, X1 = 24, Y1 = 18;
+        /// <summary>地圖最多擴建幾次（電腦版：城鎮規模變成「鎮」「城」時城牆各往外推一格）</summary>
+        public const int MaxExpand = 2;
+
+        /// <summary>擴建 lv 次之後能蓋的範圍（含）。地圖本身（TownW×TownH）不變，只是城牆往外推</summary>
+        public static (int x0, int y0, int x1, int y1) Bounds(int lv)
+        {
+            lv = Math.Max(0, Math.Min(MaxExpand, lv));
+            return (X0 - lv, Y0 - lv, X1 + lv, Y1 + lv);
+        }
 
         public sealed class Exit
         {
@@ -78,7 +87,11 @@ namespace BorderLord.Core
             return o;
         }
 
-        public static bool InTown(int x, int y) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1;
+        public static bool InTown(int x, int y, int lv = 0)
+        {
+            var (x0, y0, x1, y1) = Bounds(lv);
+            return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+        }
         public static bool IsExitPath(int x, int y) => Exits.Values.Any(e => e.Path.Any(t => t.X == x && t.Y == y));
         public static int TileIndex(int x, int y) => y * TownW + x;
 
@@ -132,11 +145,13 @@ namespace BorderLord.Core
         }
 
         /// <summary>能不能放：null 代表可以，否則是原因</summary>
-        public static string WhyNotPlace(List<Placed> buildings, string id, int x, int y)
+        public static string WhyNotPlace(List<Placed> buildings, string id, int x, int y, int lv = 0)
         {
             var (cells, door) = PlacedCells(id, x, y);
-            if (cells.Any(c => !InTown(c.X, c.Y))) return "超出城鎮範圍";
-            if (!InTown(door.X, door.Y) && !IsExitPath(door.X, door.Y)) return "門口在城外";
+            if (cells.Any(c => !InTown(c.X, c.Y, lv))) return "超出城鎮範圍";
+            // 擴建後，出入城的小路有一段在城牆內，不能蓋在上面
+            if (cells.Any(c => IsExitPath(c.X, c.Y))) return "會擋住出入城的路";
+            if (!InTown(door.X, door.Y, lv) && !IsExitPath(door.X, door.Y)) return "門口在城外";
             var occ = Occupancy(buildings);
             if (cells.Any(c => occ[TileIndex(c.X, c.Y)] != 0)) return "和其他建築重疊";
             if (occ[TileIndex(door.X, door.Y)] != 0) return "門口被擋住了";
@@ -154,7 +169,7 @@ namespace BorderLord.Core
         public const float RoadCostWalk = 1f;
         public const float GrassCostWalk = 1.7f;
 
-        public static WalkGrid TownGrid(List<Placed> buildings, List<int> roads)
+        public static WalkGrid TownGrid(List<Placed> buildings, List<int> roads, int lv = 0)
         {
             var cost = new float[TownW * TownH];
             var occ = Occupancy(buildings);
@@ -164,7 +179,7 @@ namespace BorderLord.Core
                 {
                     int i = TileIndex(x, y);
                     if (IsExitPath(x, y)) cost[i] = RoadCostWalk;
-                    else if (InTown(x, y) && occ[i] == 0) cost[i] = road.Contains(i) ? RoadCostWalk : GrassCostWalk;
+                    else if (InTown(x, y, lv) && occ[i] == 0) cost[i] = road.Contains(i) ? RoadCostWalk : GrassCostWalk;
                 }
             return new WalkGrid { W = TownW, H = TownH, Cost = cost };
         }

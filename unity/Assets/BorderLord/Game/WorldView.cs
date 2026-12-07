@@ -90,10 +90,11 @@ namespace BorderLord.App
         /// <summary>城鎮出口路牌所在的格子（給點擊判斷用）</summary>
         public static Dictionary<string, Tile> SignTiles() => new Dictionary<string, Tile>
         {
-            ["gate"] = new Tile(16, 20),
-            ["east"] = new Tile(27, 10),
-            ["north"] = new Tile(12, 1),
-            ["west"] = new Tile(2, 11),
+            // 放在地圖最外圈，城牆擴建之後也不會被圍進城裡
+            ["gate"] = new Tile(16, 21),
+            ["east"] = new Tile(28, 10),
+            ["north"] = new Tile(12, 0),
+            ["west"] = new Tile(1, 11),
         };
 
         // ── 物件工具 ──
@@ -111,7 +112,7 @@ namespace BorderLord.App
         {
             if (grounds.ContainsKey(scene)) return;
             Sprite sp;
-            if (scene == Sim.Town) sp = ArtLib.TownGround();
+            if (scene == Sim.Town) sp = ArtLib.TownGround(townExpand);
             else if (Sim.IsField(scene)) sp = ArtLib.FieldGround(Sim.FieldOf(scene));
             else return;
             AddGround(scene, sp);
@@ -160,9 +161,23 @@ namespace BorderLord.App
             public Tile? Hover;
         }
 
+        /// <summary>目前畫的城鎮地面是擴建幾次的版本</summary>
+        int townExpand;
+
         public void Render(Game g, Live live, Opts o)
         {
             Labels.Clear();
+            // 城牆擴建了：換一張地面
+            if (g.Expand != townExpand)
+            {
+                townExpand = g.Expand;
+                if (grounds.TryGetValue(Sim.Town, out var old))
+                {
+                    Object.Destroy(old);
+                    grounds.Remove(Sim.Town);
+                }
+                Ground(Sim.Town);
+            }
             float t = (float)live.Clock;
 
             // 地面：練怪區（開放的）與正在打的地城

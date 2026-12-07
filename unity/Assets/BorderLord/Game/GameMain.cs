@@ -201,6 +201,14 @@ namespace BorderLord.App
         void Use(Game g)
         {
             G0 = g;
+            // 電腦版的局可以擴建地圖（舊存檔、從手機匯入的存檔也一樣）；已經長大的城鎮馬上擴建
+            if (!Edition.Lite && !g.BigMap)
+            {
+                g.BigMap = true;
+                var log = new List<string>();
+                Growth.Expand(g, log);
+                foreach (var line in log) Core.G.AddLog(g, line);
+            }
             Live = Sim.MakeLive(G0);
             seenDepart.Clear();
             foreach (var e in G0.Expeditions.Where(x => x.Phase != Phase.Gather)) seenDepart.Add(e.Id);
@@ -587,18 +595,18 @@ namespace BorderLord.App
                     var exit = Data.Fields[f].Exit;
                     var sign = signs[exit];
                     bool near = World.Exits[exit].Path.Any(p => Mathf.Abs(p.X - t.X) + Mathf.Abs(p.Y - t.Y) <= 1) || (Mathf.Abs(sign.X - t.X) <= 1 && Mathf.Abs(sign.Y - t.Y) <= 1);
-                    if (near && !World.InTown(t.X, t.Y))
+                    if (near && !World.InTown(t.X, t.Y, G0.Expand))
                     {
                         if (G0.Fame >= Data.Fields[f].Fame) SetScene(Sim.FieldScene(f));
                         return;
                     }
                 }
-                if (World.Exits["gate"].Path.Any(p => Mathf.Abs(p.X - t.X) <= 1 && p.Y == t.Y) && !World.InTown(t.X, t.Y))
+                if (World.Exits["gate"].Path.Any(p => Mathf.Abs(p.X - t.X) <= 1 && p.Y == t.Y) && !World.InTown(t.X, t.Y, G0.Expand))
                 {
                     OpenPanel("quest");
                     return;
                 }
-                if (World.InTown(t.X, t.Y)) OpenPanel("build");
+                if (World.InTown(t.X, t.Y, G0.Expand)) OpenPanel("build");
                 return;
             }
             if (Sim.IsField(Scene))
@@ -692,7 +700,7 @@ namespace BorderLord.App
             for (int y = 0; y < World.TownH; y++)
                 for (int x = 0; x < World.TownW; x++)
                 {
-                    if (World.WhyNotPlace(reserved, id, x, y) != null) continue;
+                    if (World.WhyNotPlace(reserved, id, x, y, G0.Expand) != null) continue;
                     int d = Mathf.Abs(x - (center.X - s.W / 2)) + Mathf.Abs(y - (center.Y - s.H / 2));
                     if (d < bestD)
                     {

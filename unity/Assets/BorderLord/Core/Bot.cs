@@ -117,10 +117,12 @@ namespace BorderLord.Core
             Sim.RunDay(g, live);
         }
 
-        public static BotSummary Play(int seed, int maxDays = 0)
+        /// <summary>bigMap：模擬電腦版（城鎮長大時地圖會擴建）</summary>
+        public static BotSummary Play(int seed, int maxDays = 0, bool bigMap = false)
         {
             if (maxDays <= 0) maxDays = Data.YearDays;
             var g = G.NewGame(seed);
+            g.BigMap = bigMap;
             var live = Sim.MakeLive(g);
             // 主線完成（打倒深淵之主、看完結局）或一年過去就結束
             while (!g.Story.Flags.Contains("main_done") && g.Day <= maxDays) PlayDay(g, live);

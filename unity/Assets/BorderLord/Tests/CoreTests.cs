@@ -129,6 +129,50 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 地圖擴建_城鎮長大才擴建_只有電腦版()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 99999;
+            var log = new List<string>();
+            // 手機版（BigMap 是 false）不擴建
+            g.Stage = 2;
+            Growth.Expand(g, log);
+            Assert.That(g.Expand, Is.EqualTo(0));
+            Assert.That(Actions.WhyNotBuild(g, Data.House, World.X1 + 1, World.Y0), Is.EqualTo("超出城鎮範圍"));
+            // 電腦版：鎮擴建一次、城擴建兩次
+            g.BigMap = true;
+            g.Stage = 1;
+            Growth.Expand(g, log);
+            Assert.That(g.Expand, Is.EqualTo(1));
+            g.Stage = 2;
+            Growth.Expand(g, log);
+            Assert.That(g.Expand, Is.EqualTo(2));
+            Assert.That(log.Count, Is.EqualTo(2));
+            var (x0, y0, x1, y1) = World.Bounds(g.Expand);
+            Assert.That(x1 - x0 + 1, Is.EqualTo(24));
+            Assert.That(y1 - y0 + 1, Is.EqualTo(20));
+            // 新的範圍可以蓋、可以鋪路；還是不能超出新的城牆
+            Assert.That(Actions.WhyNotBuild(g, Data.House, x0, y0), Is.Null);
+            Assert.That(Actions.WhyNotRoad(g, x1, y1), Is.Null);
+            Assert.That(Actions.WhyNotBuild(g, Data.House, x1 + 1, y0), Is.EqualTo("超出城鎮範圍"));
+            // 出入城的小路有一段被圍進城裡，不能蓋在上面
+            var west = World.Exits["west"].Path.First(t => World.InTown(t.X, t.Y, g.Expand));
+            Assert.That(Actions.WhyNotBuild(g, Data.House, west.X, west.Y), Is.EqualTo("會擋住出入城的路"));
+            // 蓋在新範圍的建築，存檔讀得回來；城外的人走得進來
+            Actions.Build(g, Data.House, x0, y0);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Expand, Is.EqualTo(2));
+            var grid = World.TownGrid(g.Buildings, g.Roads, g.Expand);
+            var path = World.FindPath(grid, World.Exits["west"].Edge, World.DoorOf(T.GuildOf(g)));
+            Assert.That(path, Is.Not.Empty);
+            // 擴建後機器人照常玩幾天
+            var live = Sim.MakeLive(g);
+            for (int d = 0; d < 5; d++) Bot.PlayDay(g, live);
+            Assert.That(g.Over, Is.Null);
+        }
+
+        [Test]
         public void 不同建築有不同形狀()
         {
             Assert.That(World.PlacedCells(Data.House, 0, 0).cells.Count, Is.EqualTo(1));
@@ -665,7 +709,9 @@ namespace BorderLord.Tests
             int n = int.TryParse(Environment.GetEnvironmentVariable("BOT_GAMES"), out var k) && k > 0 ? k : 40;
             // 環境變數 BOT_DAYS 可以改最多玩幾天（預設 120 天）
             int days = int.TryParse(Environment.GetEnvironmentVariable("BOT_DAYS"), out var dd) && dd > 0 ? dd : Data.YearDays;
-            var rs = Enumerable.Range(0, n).Select(i => Bot.Play(i * 7919 + 1, days)).ToList();
+            // 環境變數 BOT_BIGMAP=1 模擬電腦版（地圖會擴建）
+            bool big = Environment.GetEnvironmentVariable("BOT_BIGMAP") == "1";
+            var rs = Enumerable.Range(0, n).Select(i => Bot.Play(i * 7919 + 1, days, big)).ToList();
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
                 $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");

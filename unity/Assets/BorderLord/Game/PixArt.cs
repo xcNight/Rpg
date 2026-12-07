@@ -203,24 +203,26 @@ namespace BorderLord.App
 
         static bool OnTownPath(int x, int y) => World.IsExitPath(x, y);
 
-        public static Pix TownGround()
+        public static Pix TownGround(int expand = 0)
         {
+            var (x0, y0, x1, y1) = World.Bounds(expand);
+            bool In(int x, int y) => World.InTown(x, y, expand);
             var p = new Pix(World.TownW * TS, World.TownH * TS);
             for (int y = 0; y < World.TownH; y++)
                 for (int x = 0; x < World.TownW; x++)
                 {
-                    if (World.InTown(x, y)) GroundTile(p, "tiles/grass", x, y, TownGrass, 100);
+                    if (In(x, y)) GroundTile(p, "tiles/grass", x, y, TownGrass, 100);
                     else GroundTile(p, "tiles/grass_wild", x, y, WildGrass, 200);
                 }
             foreach (var e in World.Exits.Values)
                 foreach (var t in e.Path) DirtTile(p, t.X, t.Y, OnTownPath);
-            TownWall(p);
+            TownWall(p, x0, y0, x1, y1);
             // 城外的樹、草叢與花
             for (int y = 0; y < World.TownH; y++)
                 for (int x = 0; x < World.TownW; x++)
                 {
-                    if (World.InTown(x, y) || World.IsExitPath(x, y)) continue;
-                    bool near = x >= 4 && x <= 25 && y >= 2 && y <= 19;
+                    if (In(x, y) || World.IsExitPath(x, y)) continue;
+                    bool near = x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1;
                     float r = H(x, y, 7);
                     bool byPath = false;
                     foreach (var e in World.Exits.Values)
@@ -236,15 +238,15 @@ namespace BorderLord.App
                 }
             // 城內的小花
             Color32[] fc = { C("#f5f0ff"), C("#ffb3d1"), C("#ffe27a"), C("#a9c8ff") };
-            for (int y = 3; y <= 18; y++)
-                for (int x = 5; x <= 24; x++)
-                    if (H(x, y, 9) > 0.92f && !Decor(p, "tiles/flower", (int)(H(x, y, 7) * 97), x * TS + 8, y * TS + 10))
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                    if (!World.IsExitPath(x, y) && H(x, y, 9) > 0.92f && !Decor(p, "tiles/flower", (int)(H(x, y, 7) * 97), x * TS + 8, y * TS + 10))
                         Flower(p, x * TS + 3 + H(x, y, 4) * 10, y * TS + 3 + H(x, y, 5) * 10, fc[(int)(H(x, y, 6) * 4)]);
             return p;
         }
 
         /// <summary>城鎮四周的矮石牆，出口留空、兩側有石柱</summary>
-        static void TownWall(Pix p)
+        static void TownWall(Pix p, int x0, int y0, int x1, int y1)
         {
             var top = C("#c3bbae");
             var face = C("#968e81");
@@ -300,34 +302,36 @@ namespace BorderLord.App
                 p.Rect(cx + 2, y0 + 3, 2, 7, Mul(face, 0.82f));
                 p.Rect(cx - 3, y0 + 6, 7, 1, dark);
             }
-            for (int x = 5; x <= 24; x++)
+            int wTop = y0 * TS - 9, wBottom = (y1 + 1) * TS - 1, wLeft = x0 * TS - 6, wRight = (x1 + 1) * TS;
+            for (int x = x0; x <= x1; x++)
             {
-                if (!World.IsExitPath(x, 2)) HWall(x, 3 * TS - 9);
-                if (!World.IsExitPath(x, 19)) HWall(x, 19 * TS - 1);
+                if (!World.IsExitPath(x, y0 - 1)) HWall(x, wTop);
+                if (!World.IsExitPath(x, y1 + 1)) HWall(x, wBottom);
             }
-            for (int y = 3; y <= 18; y++)
+            for (int y = y0; y <= y1; y++)
             {
-                if (!World.IsExitPath(4, y)) VWall(y, 5 * TS - 6);
-                if (!World.IsExitPath(25, y)) VWall(y, 25 * TS);
+                if (!World.IsExitPath(x0 - 1, y)) VWall(y, wLeft);
+                if (!World.IsExitPath(x1 + 1, y)) VWall(y, wRight);
             }
             // 四個角與出口兩側的石柱
-            Post(5 * TS - 3, 3 * TS - 11);
-            Post(25 * TS + 3, 3 * TS - 11);
-            Post(5 * TS - 3, 19 * TS - 3);
-            Post(25 * TS + 3, 19 * TS - 3);
-            for (int x = 5; x <= 24; x++)
+            int pl = x0 * TS - 3, pr = (x1 + 1) * TS + 3, pt = y0 * TS - 11, pb = (y1 + 1) * TS - 3;
+            Post(pl, pt);
+            Post(pr, pt);
+            Post(pl, pb);
+            Post(pr, pb);
+            for (int x = x0; x <= x1; x++)
             {
-                if (World.IsExitPath(x, 2) && !World.IsExitPath(x - 1, 2)) Post(x * TS - 2, 3 * TS - 11);
-                if (World.IsExitPath(x, 2) && !World.IsExitPath(x + 1, 2)) Post((x + 1) * TS + 2, 3 * TS - 11);
-                if (World.IsExitPath(x, 19) && !World.IsExitPath(x - 1, 19)) Post(x * TS - 2, 19 * TS - 3);
-                if (World.IsExitPath(x, 19) && !World.IsExitPath(x + 1, 19)) Post((x + 1) * TS + 2, 19 * TS - 3);
+                if (World.IsExitPath(x, y0 - 1) && !World.IsExitPath(x - 1, y0 - 1)) Post(x * TS - 2, pt);
+                if (World.IsExitPath(x, y0 - 1) && !World.IsExitPath(x + 1, y0 - 1)) Post((x + 1) * TS + 2, pt);
+                if (World.IsExitPath(x, y1 + 1) && !World.IsExitPath(x - 1, y1 + 1)) Post(x * TS - 2, pb);
+                if (World.IsExitPath(x, y1 + 1) && !World.IsExitPath(x + 1, y1 + 1)) Post((x + 1) * TS + 2, pb);
             }
-            for (int y = 3; y <= 18; y++)
+            for (int y = y0; y <= y1; y++)
             {
-                if (World.IsExitPath(4, y) && !World.IsExitPath(4, y - 1)) Post(5 * TS - 3, y * TS - 10);
-                if (World.IsExitPath(4, y) && !World.IsExitPath(4, y + 1)) Post(5 * TS - 3, (y + 1) * TS - 2);
-                if (World.IsExitPath(25, y) && !World.IsExitPath(25, y - 1)) Post(25 * TS + 3, y * TS - 10);
-                if (World.IsExitPath(25, y) && !World.IsExitPath(25, y + 1)) Post(25 * TS + 3, (y + 1) * TS - 2);
+                if (World.IsExitPath(x0 - 1, y) && !World.IsExitPath(x0 - 1, y - 1)) Post(pl, y * TS - 10);
+                if (World.IsExitPath(x0 - 1, y) && !World.IsExitPath(x0 - 1, y + 1)) Post(pl, (y + 1) * TS - 2);
+                if (World.IsExitPath(x1 + 1, y) && !World.IsExitPath(x1 + 1, y - 1)) Post(pr, y * TS - 10);
+                if (World.IsExitPath(x1 + 1, y) && !World.IsExitPath(x1 + 1, y + 1)) Post(pr, (y + 1) * TS - 2);
             }
         }
 

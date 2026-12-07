@@ -50,7 +50,7 @@ namespace BorderLord.Core
         {
             var why = WhyNotApplyAny(g, id);
             if (why != null) return why;
-            return World.WhyNotPlace(Reserved(g), id, x, y);
+            return World.WhyNotPlace(Reserved(g), id, x, y, g.Expand);
         }
 
         /// <summary>不看位置的檢查（給建築清單用）</summary>
@@ -127,7 +127,7 @@ namespace BorderLord.Core
             if (a == null) return "沒有這件申請";
             if (a.Status != Conditional) return "還在審核中";
             if (g.Gold < a.Extra) return "金幣不足";
-            if (a.Uid == 0 && World.WhyNotPlace(g.Buildings, a.Building, a.X, a.Y) != null) return "這塊地已經被用掉了";
+            if (a.Uid == 0 && World.WhyNotPlace(g.Buildings, a.Building, a.X, a.Y, g.Expand) != null) return "這塊地已經被用掉了";
             return null;
         }
 
@@ -191,7 +191,7 @@ namespace BorderLord.Core
                 }
                 if (a.Day >= g.Day) continue;
                 // 位置在審核期間被佔走（例如領主自己蓋了民宅）就退件
-                if (a.Uid == 0 && World.WhyNotPlace(g.Buildings, a.Building, a.X, a.Y) != null)
+                if (a.Uid == 0 && World.WhyNotPlace(g.Buildings, a.Building, a.X, a.Y, g.Expand) != null)
                 {
                     Refund(g, a);
                     g.Applications.Remove(a);
@@ -294,10 +294,11 @@ namespace BorderLord.Core
             var reserved = Reserved(g);
             Tile? best = null;
             int bestScore = int.MaxValue;
-            for (int y = World.Y0; y <= World.Y1; y++)
-                for (int x = World.X0; x <= World.X1; x++)
+            var (bx0, by0, bx1, by1) = World.Bounds(g.Expand);
+            for (int y = by0; y <= by1; y++)
+                for (int x = bx0; x <= bx1; x++)
                 {
-                    if (World.WhyNotPlace(reserved, id, x, y) != null) continue;
+                    if (World.WhyNotPlace(reserved, id, x, y, g.Expand) != null) continue;
                     var (cells, door) = World.PlacedCells(id, x, y);
                     // 領主與商人不佔用公會的用地與談判中的用地
                     if (edge && cells.Any(c => InPlot(g, c))) continue;

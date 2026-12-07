@@ -68,6 +68,16 @@ namespace BorderLord.Core
         };
 
         /// <summary>每天：城鎮規模變大時，有新的商人來開店（第二章之後）；規模變化寫進日誌</summary>
+        /// <summary>電腦版：城鎮規模變大時，領主把城牆往外推，能蓋的範圍變大</summary>
+        public static void Expand(Game g, List<string> log)
+        {
+            if (!g.BigMap) return;
+            int want = Math.Min(World.MaxExpand, g.Stage);
+            if (want <= g.Expand) return;
+            g.Expand = want;
+            log.Add($"🧱 領主{Town.LordName}下令把城牆往外推，石溪鎮擴建了！可以蓋建築與鋪路的範圍變大。");
+        }
+
         public static void Daily(Game g, List<string> log)
         {
             int stage = Stage(g);
@@ -76,6 +86,7 @@ namespace BorderLord.Core
                 log.Add($"🏘️ 石溪鎮的規模成長了：從「{Stages[g.Stage]}」變成「{Stages[stage]}」！領主會蓋更多民宅，也會有更多人來。");
                 g.Stage = stage;
             }
+            Expand(g, log);
             if (g.Story.Chapter < 3) return;
             int want = stage; // 鎮一位、城兩位
             int have = g.Merchants.Count(m => wanderers.Any(w => w.name == m.Name));
