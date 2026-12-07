@@ -1,0 +1,28 @@
+# 每次推送或開 PR 時自動檢查：
+# 1. 核心規則的單元測試（tools/CoreTests，含機器人平衡模擬）
+# 2. Unity 畫面程式的編譯檢查（tools/UnityCheck，用 UnityEngine 參考組件，不需要 Unity 編輯器）
+name: 測試
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 核心規則測試
+        working-directory: tools/CoreTests
+        run: dotnet test --logger "console;verbosity=normal"
+
+      - name: Unity 程式編譯檢查
+        working-directory: tools/UnityCheck
+        run: dotnet build -warnaserror:false
