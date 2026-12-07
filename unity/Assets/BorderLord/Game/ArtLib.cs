@@ -193,7 +193,7 @@ namespace BorderLord.App
         /// </summary>
         public static Sprite Portrait(string look) => UserSprite("portraits/" + look, new Vector2(0.5f, 0.5f)) ?? Cached("portrait:" + look, () =>
         {
-            var full = PixArt.Person(look, look == "noble" ? 2 : 0, Pose.Idle);
+            var full = PixArt.Person(look, look == "noble" ? 2 : look == "veteran" ? 5 : 0, Pose.Idle);
             var crop = new Pix(20, 19);
             for (int y = 0; y < crop.H; y++)
                 for (int x = 0; x < crop.W; x++) crop.Set(x, y, full.Get(x + 2, y + 1));

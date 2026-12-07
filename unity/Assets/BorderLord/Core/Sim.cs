@@ -1017,6 +1017,7 @@ namespace BorderLord.Core
                 AddFx(live, mon.Scene, mon.X, mon.Y - 24, "+" + Data.Mats[fd].Icon, "#d8f0ff");
             }
             Quests.OnFieldKill(g, f, km);
+            SideQuests.OnFieldKill(g, f);
         }
 
         static void StepMonsters(Game g, Live live, double dt)
@@ -1418,6 +1419,7 @@ namespace BorderLord.Core
             if (e.Result == "cleared")
             {
                 Quests.OnDungeonClear(g, e.Dungeon, e.Party);
+                SideQuests.OnDungeonClear(g, e.Dungeon, e.Party);
                 fame = e.Dungeon == g.Cleared ? Data.FirstClearFame(e.Dungeon) : 2 + e.Dungeon;
                 if (e.Dungeon == g.Cleared)
                 {

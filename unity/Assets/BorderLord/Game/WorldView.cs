@@ -280,7 +280,7 @@ namespace BorderLord.App
                     if (text != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.2f, 0), Text = text, Color = new Color(1, 0.93f, 0.75f), Size = 20, Alpha = 1 });
                 }
                 var owner = Merchants.Of(g, b.Owner);
-                if (owner != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 0.9f, 0), Text = $"{owner.Name}的{Data.Buildings[b.Id].Name}", Color = new Color(0.86f, 0.8f, 1), Size = 18, Alpha = 1 });
+                if (owner != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 0.9f, 0), Text = (SideQuests.HasOffer(g, owner.Name) ? "！" : "") + $"{owner.Name}的{Data.Buildings[b.Id].Name}", Color = new Color(0.86f, 0.8f, 1), Size = 18, Alpha = 1 });
                 if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
                 // 施工天數、等級、商店狀態
                 var top = new Vector3(b.X + s.W / 2f, -b.Y + 0.4f, 0);
@@ -394,6 +394,7 @@ namespace BorderLord.App
                 {
                     string name = a.Id == G.MasterId ? "公會長" : a.Name;
                     string text = u.Visitor ? "？" + name : u.Downed && !inDungeon ? "（倒下）" + name : name;
+                    if (!u.Visitor && SideQuests.HasOffer(g, a.Name)) text = "！" + text;
                     var color = u.Visitor ? new Color(1, 0.84f, 0.42f) : a.Id == G.MasterId ? new Color(1, 0.88f, 0.54f) : Color.white;
                     Labels.Add(new WorldLabel { Pos = pos + new Vector3(0, 1.55f, 0), Text = text, Color = color, Size = 22, Alpha = 1 });
                 }

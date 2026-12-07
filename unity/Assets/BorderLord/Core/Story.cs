@@ -18,6 +18,8 @@ namespace BorderLord.Core
         public List<string> Done = new List<string>();
         /// <summary>等著播放的場景（null 代表沒有）</summary>
         public string Showing;
+        /// <summary>排隊等著播的場景（例如支線的對話）</summary>
+        public List<string> Queue = new List<string>();
     }
 
     public sealed class StoryLine
@@ -83,7 +85,7 @@ namespace BorderLord.Core
 
     public static class Story
     {
-        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco", Keeper = "keeper";
+        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco", Keeper = "keeper", Rock = "rock";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
 
@@ -98,6 +100,7 @@ namespace BorderLord.Core
                 case Gerda: return new Speaker { Name = "流浪鐵匠 葛妲", Look = "smith" };
                 case Marco: return new Speaker { Name = "金秤商會 馬爾科", Look = "merchant" };
                 case Keeper: return new Speaker { Name = "灰袍旅人", Look = "keeper" };
+                case Rock: return new Speaker { Name = "老冒險者 洛克", Look = "veteran" };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -697,7 +700,23 @@ namespace BorderLord.Core
             },
         };
 
-        public static StoryScene SceneOf(string id) => Scenes.FirstOrDefault(s => s.Id == id);
+        static List<StoryScene> sideScenes;
+        public static StoryScene SceneOf(string id)
+        {
+            if (id == null) return null;
+            var s = Scenes.FirstOrDefault(x => x.Id == id);
+            if (s != null) return s;
+            sideScenes = sideScenes ?? SideQuests.Scenes.ToList();
+            return sideScenes.FirstOrDefault(x => x.Id == id);
+        }
+
+        /// <summary>播放一段場景（正在播別的就排隊）</summary>
+        public static void Play(Game g, string id)
+        {
+            if (SceneOf(id) == null) return;
+            if (g.Story.Showing == null) g.Story.Showing = id;
+            else g.Story.Queue.Add(id);
+        }
 
         /// <summary>目前顯示的目標（完成的排在後面，最多顯示最近完成的兩個）</summary>
         public static List<(Objective o, bool done)> Active(Game g)
@@ -722,7 +741,14 @@ namespace BorderLord.Core
                     g.Story.Done.Add(o.Id);
                     G.AddLog(g, $"✔ 目標完成：{o.Text(g)}");
                 }
+            SideQuests.Check(g);
             if (g.Story.Showing != null || g.Over != null) return;
+            if (g.Story.Queue.Count > 0)
+            {
+                g.Story.Showing = g.Story.Queue[0];
+                g.Story.Queue.RemoveAt(0);
+                return;
+            }
             foreach (var s in Scenes)
                 if (!g.Story.Seen.Contains(s.Id) && s.When(g))
                 {

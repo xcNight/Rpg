@@ -1342,5 +1342,63 @@ namespace BorderLord.Tests
             Assert.That(Boosts.Left(g, Boosts.Gold), Is.EqualTo(Boosts.Limit(Boosts.Gold)));
             Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
         }
+
+        // ── 支線 ──
+        [Test]
+        public void 支線_凱的成長_提出接受完成()
+        {
+            var g = G.NewGame(1);
+            Story.Check(g);
+            Assert.That(SideQuests.Status(g, "kai_first"), Is.Null);
+            g.Story.Showing = null;
+            g.Story.Chapter = 1;
+            Story.Check(g);
+            Assert.That(SideQuests.Status(g, "kai_first"), Is.EqualTo(SideQuests.Offered));
+            Assert.That(SideQuests.HasOffer(g, "凱"), Is.True);
+            g.Story.Showing = null;
+            SideQuests.Accept(g, "kai_first");
+            Assert.That(g.Story.Showing, Is.EqualTo("side_offer:kai_first"));
+            Story.Finish(g);
+            var kai = g.Members.First(m => m.Name == "凱");
+            kai.Weapon = 2;
+            kai.Armor = 2;
+            G.GainXp(kai, 2000);
+            int gold = g.Gold;
+            Story.Check(g);
+            Assert.That(SideQuests.Status(g, "kai_first"), Is.EqualTo(SideQuests.Done));
+            Assert.That(g.Gold, Is.EqualTo(gold + 100));
+            Assert.That(g.Story.Showing == "side_done:kai_first" || g.Story.Queue.Contains("side_done:kai_first"), Is.True);
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
+        public void 支線_老兵與鐵匠()
+        {
+            var g = G.NewGame(1);
+            DevTools.JumpTo(g, 3);
+            g.Story.Showing = null;
+            g.Discovered = 4;
+            g.Fame = 100;
+            Story.Check(g);
+            Assert.That(SideQuests.Status(g, "rock_last"), Is.EqualTo(SideQuests.Offered));
+            Assert.That(SideQuests.Status(g, "gerda_hammer"), Is.EqualTo(SideQuests.Offered));
+            SideQuests.Accept(g, "rock_last");
+            var rock = g.Members.Single(m => m.Name == "洛克");
+            Assert.That(rock.Soldier, Is.True);
+            SideQuests.OnDungeonClear(g, 3, new List<int> { G.MasterId, rock.Id });
+            SideQuests.Accept(g, "gerda_hammer");
+            for (int i = 0; i < 15; i++) SideQuests.OnFieldKill(g, Data.Forest);
+            Story.Check(g);
+            Assert.That(SideQuests.Status(g, "rock_last"), Is.EqualTo(SideQuests.Done));
+            Assert.That(SideQuests.Status(g, "gerda_hammer"), Is.EqualTo(SideQuests.Done));
+            // 對話排隊一個一個播
+            int plays = 0;
+            while (g.Story.Showing != null && plays < 10)
+            {
+                Story.Finish(g);
+                plays++;
+            }
+            Assert.That(g.Story.Queue, Is.Empty);
+        }
     }
 }

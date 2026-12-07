@@ -77,6 +77,8 @@ namespace BorderLord.Core
             if (g.Buildings.Count(b => b.Id == Data.Guild) != 1 || g.Buildings.Count(b => b.Id == Data.Manor) != 1) return false;
             if (g.Merchants == null || g.Plots == null || g.Merchants.Any(m => m == null || m.Name == null || m.Title == null || !Finite(m.PriceMul) || !Finite(m.BuyRate))) return false;
             if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord && Merchants.Of(g, b.Owner) == null)) return false;
+            if (g.Side == null || g.SideCount == null || g.Story.Queue == null) return false;
+            if (!g.Side.All(kv => SideQuests.Def(kv.Key) != null) || !g.Story.Queue.All(id => Story.SceneOf(id) != null)) return false;
             if (g.BoostsToday == null || !g.BoostsToday.All(kv => Boosts.All.Contains(kv.Key) && kv.Value >= 0)) return false;
             if (g.Raid != null && (g.Raid.Contrib == null || g.Raid.Count < 0 || !Finite(g.Raid.T))) return false;
             if (g.Talk != null && (g.Talk.Tried == null || Merchants.ById(g, g.Talk.Merchant) == null)) return false;

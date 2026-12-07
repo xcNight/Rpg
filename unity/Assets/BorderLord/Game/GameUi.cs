@@ -907,7 +907,7 @@ namespace BorderLord.App
                 navGlows[id].SetActive(on);
                 navIcons[id].localScale = on ? new Vector3(1.12f, 1.12f, 1) : Vector3.one;
                 int n = id == "quest" ? g.Unread : id == "board" ? g.Quests.Count(q => !q.Accepted) : 0;
-                bool fresh = Features.All.Any(f => Features.Panel(f) == id && Features.Fresh(g, f));
+                bool fresh = Features.All.Any(f => Features.Panel(f) == id && Features.Fresh(g, f)) || (id == "master" && g.Side.ContainsValue(SideQuests.Offered));
                 navBadgeBox[id].SetActive(n > 0 || fresh);
                 navBadges[id].text = n > 9 ? "9+" : n > 0 ? n.ToString() : "!";
             }
@@ -1891,6 +1891,35 @@ namespace BorderLord.App
             return items;
         }
 
+        /// <summary>支線：有人提出的、進行中的、完成的</summary>
+        void SideItems(List<Item> items)
+        {
+            var shown = SideQuests.Defs.Where(d => SideQuests.Status(g, d.Id) != null).ToList();
+            if (shown.Count == 0) return;
+            items.Add(Item.H("支線"));
+            foreach (var d in shown.OrderBy(d => System.Array.IndexOf(new[] { SideQuests.Offered, SideQuests.Active, SideQuests.Done, SideQuests.Failed }, SideQuests.Status(g, d.Id))))
+            {
+                string st = SideQuests.Status(g, d.Id);
+                string id = d.Id;
+                var card = new Item { Kind = Item.Card, Title = d.Title, Right = $"{d.Giver}的請求" };
+                if (st == SideQuests.Offered)
+                {
+                    var why = SideQuests.WhyNotAccept(g, d.Id);
+                    card.Sub = $"{d.Giver}有事想拜託你。\n獎勵：{d.RewardText}";
+                    card.Selected = true;
+                    card.Btns = new List<Btn> { new Btn(why ?? "聽聽看（接受）", Do(() => SideQuests.Accept(g, id)), why == null) { Primary = true } };
+                }
+                else if (st == SideQuests.Active)
+                    card.Sub = string.Join("\n", d.Steps.Select(x => (x.Done(g) ? "✔ " : "・") + x.Text(g))) + $"\n獎勵：{d.RewardText}";
+                else
+                {
+                    card.Sub = st == SideQuests.Done ? "已完成" : "沒辦法再進行了";
+                    card.Dim = true;
+                }
+                items.Add(card);
+            }
+        }
+
         /// <summary>一個獎勵按鈕（手機免費版看廣告換；買了去除廣告就直接領）</summary>
         Btn BoostBtn(string id, int target = 0)
         {
@@ -1914,6 +1943,7 @@ namespace BorderLord.App
             var goals = Story.Active(g);
             if (goals.Count == 0) items.Add(Item.N("目前沒有目標。"));
             foreach (var (o, done) in goals) items.Add(new Item { Kind = Item.Card, Title = (done ? "✔ " : "") + o.Text(g), Dim = done, Selected = !done });
+            SideItems(items);
             items.Add(Item.H("公會與城鎮"));
             int next = Growth.ToNext(g);
             items.Add(new Item
