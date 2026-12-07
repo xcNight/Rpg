@@ -59,7 +59,7 @@ namespace BorderLord.Core
             if (g.Over != null) return "這一局已經結束";
             if (!Data.IsGuildBuilding(id)) return "這是領主的建築";
             var info = Data.Buildings[id];
-            int count = G.BuildingsOf(g, id).Count() + g.Applications.Count(a => a.Building == id && a.Uid == 0);
+            int count = G.BuildingsOf(g, id).Count(b => b.Owner == Data.OwnerGuild) + g.Applications.Count(a => a.Building == id && a.Uid == 0);
             if (count >= info.Limit) return info.Limit == 1 ? "只能蓋一棟" : $"最多 {info.Limit} 棟";
             if (g.Applications.Count >= MaxApplications) return $"同時最多 {MaxApplications} 件申請";
             if (g.ApplyBlock.TryGetValue(id, out int until) && until >= g.Day) return $"剛被駁回，第 {until + 1} 天才能再申請";
@@ -198,7 +198,7 @@ namespace BorderLord.Core
                     log.Add($"📜 {name}預定的位置已經不能用了，申請退回，費用已退還。");
                     continue;
                 }
-                bool first = !g.Story.Flags.Contains("granted");
+                bool first = !g.Story.Flags.Contains("granted") || (a.Uid == 0 && Merchants.InGuildPlot(g, a.Building, a.X, a.Y));
                 double margin = g.Trust - Data.TrustFor(a.Building, a.Lv);
                 if (first || margin >= 10 || (margin >= 0 && G.Rand(g) < 0.4 + margin * 0.06))
                 {
@@ -274,6 +274,14 @@ namespace BorderLord.Core
             log.Add($"🏠 領主{LordName}在鎮上蓋了一間新民宅。");
         }
 
+        static bool InPlot(Game g, Tile c)
+        {
+            foreach (var p in g.Plots)
+                if (c.X >= p.X && c.X < p.X + 2 && c.Y >= p.Y && c.Y < p.Y + 3) return true;
+            var t = g.Talk;
+            return t != null && c.X >= t.X && c.X < t.X + t.W && c.Y >= t.Y && c.Y < t.Y + t.H;
+        }
+
         /// <summary>
         /// 找能蓋的位置（不佔用申請中的位置）。公會的建築優先門口在路上、離公會近；
         /// edge 為 true 時（領主的民宅）優先靠城鎮邊緣，把中間留給公會與商店。
@@ -291,6 +299,8 @@ namespace BorderLord.Core
                 {
                     if (World.WhyNotPlace(reserved, id, x, y) != null) continue;
                     var (cells, door) = World.PlacedCells(id, x, y);
+                    // 領主與商人不佔用公會的用地與談判中的用地
+                    if (edge && cells.Any(c => InPlot(g, c))) continue;
                     bool onRoad = roads.Contains(World.TileIndex(door.X, door.Y));
                     int eatsRoad = cells.Count(c => roads.Contains(World.TileIndex(c.X, c.Y)));
                     int dist = Math.Abs(door.X - gd.X) + Math.Abs(door.Y - gd.Y);

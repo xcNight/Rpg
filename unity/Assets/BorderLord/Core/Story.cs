@@ -32,6 +32,14 @@ namespace BorderLord.Core
         }
     }
 
+    public sealed class StoryChoice
+    {
+        public string Label;
+        /// <summary>不能選的原因（null 代表可以）</summary>
+        public Func<Game, string> Why = g => null;
+        public Action<Game> Run;
+    }
+
     public sealed class StoryScene
     {
         public string Id;
@@ -39,6 +47,8 @@ namespace BorderLord.Core
         public StoryLine[] Lines;
         /// <summary>播完之後的效果</summary>
         public Action<Game> Then;
+        /// <summary>最後一句之後要玩家選擇（null 代表沒有選擇）</summary>
+        public StoryChoice[] Choices;
     }
 
     public sealed class Objective
@@ -60,7 +70,7 @@ namespace BorderLord.Core
 
     public static class Story
     {
-        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron";
+        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
 
@@ -72,6 +82,8 @@ namespace BorderLord.Core
                 case Lord: return new Speaker { Name = "領主 " + Town.LordName, Look = "noble" };
                 case Kai: return new Speaker { Name = "凱（破曉之刃）", Look = Data.Warrior };
                 case Byron: return new Speaker { Name = "守兵隊長 拜倫", Look = "knight" };
+                case Gerda: return new Speaker { Name = "流浪鐵匠 葛妲", Look = "smith" };
+                case Marco: return new Speaker { Name = "金秤商會 馬爾科", Look = "merchant" };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -81,6 +93,15 @@ namespace BorderLord.Core
         static StoryLine L(string t) => new StoryLine(Lord, t);
         static StoryLine K(string t) => new StoryLine(Kai, t);
         static StoryLine B(string t) => new StoryLine(Byron, t);
+        static StoryLine Gd(string t) => new StoryLine(Gerda, t);
+        static StoryLine Mc(string t) => new StoryLine(Marco, t);
+        static Merchant MarcoOf(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "馬爾科");
+        /// <summary>趁醜聞收購金秤商會所有的店：半價</summary>
+        public static int MarcoBuyout(Game g)
+        {
+            var m = MarcoOf(g);
+            return m == null ? 0 : Merchants.ShopsOf(g, m).Sum(b => Merchants.BuyoutPrice(g, b)) / 2;
+        }
         static int GuildShops(Game g) => g.Buildings.Count(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Lv > 1 || b.Building == 0));
         static Quest LordGoblinQuest(Game g) => g.Quests.FirstOrDefault(q => q.From == Quests.LordClient && q.Target == "0");
 
@@ -230,6 +251,114 @@ namespace BorderLord.Core
                     g.Story.Chapter = Math.Max(g.Story.Chapter, 2);
                 },
             },
+            // ── 第二章：金秤商會 ──
+            new StoryScene
+            {
+                Id = "ch2_start",
+                When = g => g.Story.Chapter >= 2 && SeenScene(g, "ch1_end"),
+                Lines = new[]
+                {
+                    N("第二章　金秤商會"),
+                    N("商路暢通之後，石溪鎮來了兩位外地的商人。"),
+                    Gd("我是葛妲，打鐵的。這一帶的礦石不錯，我就在這裡落腳了。有好貨記得賣給我。"),
+                    Mc("在下馬爾科，金秤商會在邊境的代表。公會長，以後還請多多指教。"),
+                    N("外來商人會開店跟公會搶客人，也會向冒險者收購素材。出價比公會高，冒險者就會賣給他們。"),
+                    L("市集旁邊那塊地，公會和金秤商會都想要？……那就兩天後，三方一起談。"),
+                    N("談判前可以私下行動：送禮給領主、和對手協調，或派公會兵去搗亂。每一種都有風險。到「建設」面板查看談判。"),
+                },
+                Then = g =>
+                {
+                    Merchants.StoryArrivals(g);
+                    var log = new List<string>();
+                    var marco = MarcoOf(g);
+                    if (marco != null && g.Talk == null) Merchants.StartTalk(g, marco, log);
+                    foreach (var line in log) G.AddLog(g, line);
+                },
+            },
+            new StoryScene
+            {
+                Id = "talk_done",
+                When = g => SeenScene(g, "ch2_start") && Has(g, "market_done"),
+                Lines = new[]
+                {
+                    L("談判的結果就這樣了。……我會記住你們兩邊的表現。"),
+                    Gd("公會長，要不要跟我合作？我負責打鐵，你負責找客人，賺的大家分。"),
+                    Gd("對了，西邊荒地那個舊礦坑，最近好像有人在挖。半夜都聽得到敲打聲。"),
+                    N("和外來商人關係夠好時可以合夥分紅，也可以出錢收購他們的店（在「建設」面板的「外來商人」）。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "mine_found",
+                When = g => SeenScene(g, "talk_done") && g.Discovered >= 3,
+                Lines = new[]
+                {
+                    N("偵察兵在廢棄礦坑裡發現了新的開採痕跡，還有大量被驚動的魔物。"),
+                    L("礦坑是領地的財產，是誰准他們挖的？先把裡面的魔物清掉，看看到底怎麼回事。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "ch2_end",
+                When = g => SeenScene(g, "mine_found") && g.Cleared >= 3,
+                Lines = new[]
+                {
+                    N("鐵甲蜈蚣倒下後，隊伍在礦坑深處找到一本帳冊。"),
+                    N("上面記著金秤商會這幾個月雇人偷挖魔晶的紀錄，還有運往王都的數量。"),
+                    Y("……這就是證據了。"),
+                    N("要怎麼處理這份證據？"),
+                },
+                Choices = new[]
+                {
+                    new StoryChoice
+                    {
+                        Label = "揭發：把帳冊交給領主",
+                        Run = g =>
+                        {
+                            Town.AddTrust(g, 10);
+                            g.Story.Flags.Add("exposed");
+                            var m = MarcoOf(g);
+                            if (m != null) Merchants.Leave(g, m, "金秤商會偷挖礦坑的事被揭發，馬爾科被趕出了石溪鎮，商會的店被領主查封。");
+                        },
+                    },
+                    new StoryChoice
+                    {
+                        Label = "私下交易：要馬爾科合作，換取沉默（得到 200 金幣）",
+                        Run = g =>
+                        {
+                            g.Story.Flags.Add("secret_deal");
+                            g.Gold += 200;
+                            var m = MarcoOf(g);
+                            if (m != null)
+                            {
+                                m.Partner = true;
+                                m.Rel = 60;
+                            }
+                            G.AddLog(g, "🤝 你和馬爾科私下達成了協議。這件事最好別讓領主知道……");
+                        },
+                    },
+                    new StoryChoice
+                    {
+                        Label = "收購：趁醜聞低價買下商會的店",
+                        Why = g => MarcoOf(g) == null ? "金秤商會已經不在了" : g.Gold < MarcoBuyout(g) ? $"金幣不足（要 {MarcoBuyout(g)}）" : null,
+                        Run = g =>
+                        {
+                            var m = MarcoOf(g);
+                            int price = MarcoBuyout(g);
+                            g.Gold -= price;
+                            foreach (var b in Merchants.ShopsOf(g, m)) b.Owner = Data.OwnerGuild;
+                            g.Story.Flags.Add("acquired");
+                            g.Story.Flags.Add("bought_marco");
+                            Merchants.Leave(g, m, $"你用 {price} 金幣買下了金秤商會在石溪鎮的店。馬爾科不甘心地離開了。");
+                        },
+                    },
+                },
+                Then = g =>
+                {
+                    g.Story.Chapter = Math.Max(g.Story.Chapter, 3);
+                    G.AddLog(g, "第二章完成。第三章「邊境的威脅」會在之後的版本加入。");
+                },
+            },
         };
 
         // ── 目標 ──
@@ -314,9 +443,37 @@ namespace BorderLord.Core
             },
             new Objective
             {
+                Id = "o_talk",
+                Text = g => g.Talk != null ? $"完成市集用地的三方談判（第 {g.Talk.Day} 天早上）" : "完成市集用地的三方談判",
+                Show = g => SeenScene(g, "ch2_start"),
+                Done = g => Has(g, "market_done"),
+            },
+            new Objective
+            {
+                Id = "o_partner",
+                Text = g => "和外來商人合夥，或收購一家店",
+                Show = g => SeenScene(g, "talk_done"),
+                Done = g => g.Merchants.Any(m => m.Partner) || Has(g, "acquired"),
+            },
+            new Objective
+            {
+                Id = "o_mine",
+                Text = g => "派偵察兵調查西側荒地的舊礦坑",
+                Show = g => SeenScene(g, "talk_done"),
+                Done = g => g.Discovered >= 3,
+            },
+            new Objective
+            {
+                Id = "o_centipede",
+                Text = g => "攻破廢棄礦坑，打倒鐵甲蜈蚣",
+                Show = g => SeenScene(g, "mine_found"),
+                Done = g => g.Cleared >= 3,
+            },
+            new Objective
+            {
                 Id = "o_more",
-                Text = g => "繼續經營公會（第二章開發中）",
-                Show = g => g.Story.Chapter >= 2,
+                Text = g => "繼續經營公會（第三章開發中）",
+                Show = g => g.Story.Chapter >= 3,
                 Done = null,
             },
         };
@@ -355,12 +512,22 @@ namespace BorderLord.Core
                 }
         }
 
-        /// <summary>看完目前的場景：套用效果，再檢查下一個</summary>
-        public static void Finish(Game g)
+        /// <summary>看完目前的場景：有選擇的話套用選擇（choice 是索引；沒給就選第一個能選的），再套用效果、檢查下一個</summary>
+        public static void Finish(Game g, int choice = -1)
         {
             var s = SceneOf(g.Story.Showing);
+            if (s == null)
+            {
+                g.Story.Showing = null;
+                return;
+            }
+            if (s.Choices != null)
+            {
+                if (choice < 0 || choice >= s.Choices.Length || s.Choices[choice].Why(g) != null)
+                    choice = Array.FindIndex(s.Choices, c => c.Why(g) == null);
+                if (choice >= 0) s.Choices[choice].Run(g);
+            }
             g.Story.Showing = null;
-            if (s == null) return;
             g.Story.Seen.Add(s.Id);
             s.Then?.Invoke(g);
             Check(g);

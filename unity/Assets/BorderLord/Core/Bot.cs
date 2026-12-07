@@ -23,6 +23,14 @@ namespace BorderLord.Core
             // 劇情：直接看完
             Story.Check(g);
             while (g.Story.Showing != null) Story.Finish(g);
+            // 談判：出價 100；關係不錯就先和對手協調
+            if (g.Talk != null)
+            {
+                if (Merchants.WhyNotPrivate(g, "deal") == null && (Merchants.ById(g, g.Talk.Merchant)?.Rel ?? 0) >= 10) Merchants.Private(g, "deal");
+                if (g.Gold > 300) Merchants.SetOffer(g, 100);
+            }
+            // 合夥：可以就合
+            foreach (var mer in g.Merchants.ToList()) if (Merchants.WhyNotPartner(g, mer.Id) == null && g.Gold - Merchants.PartnerCost > Reserve) Merchants.Partner(g, mer.Id);
             // 附條件通過的申請：付得起就接受
             foreach (var a in g.Applications.ToList())
                 if (a.Status == Town.Conditional && Town.WhyNotAccept(g, a.Id) == null && g.Gold - a.Extra > Reserve) Town.Accept(g, a.Id);

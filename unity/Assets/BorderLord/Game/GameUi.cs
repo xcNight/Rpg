@@ -24,6 +24,8 @@ namespace BorderLord.App
         readonly RectTransform storyPortraitRt, storyNameRt;
         readonly Image storyPortrait;
         readonly Text storyName, storyText, storyHint;
+        readonly GameObject storyChoices;
+        readonly List<Button> storyChoiceBtns = new List<Button>();
         string storyScene;
         int storyIdx;
         float storyChars;
@@ -401,6 +403,25 @@ namespace BorderLord.App
             storyName.fontStyle = FontStyle.Bold;
             UiKit.Shade(storyName);
             UiKit.Anchor(storyName.rectTransform, 0, 0, 1, 1, 10, 8, 10, 2);
+            // 劇情的選擇（最多 3 個，出現在對話框上方）
+            var ch = UiKit.Node("choices", st.transform);
+            storyChoices = ch;
+            var chRt = UiKit.Rt(ch);
+            chRt.anchorMin = new Vector2(0, 0);
+            chRt.anchorMax = new Vector2(1, 0);
+            chRt.pivot = new Vector2(0.5f, 0);
+            chRt.offsetMin = new Vector2(60, NavH + 300 + 60);
+            chRt.offsetMax = new Vector2(-60, NavH + 300 + 60 + 3 * 110);
+            var cv = UiKit.VLayout(ch, 0, 14);
+            cv.childAlignment = TextAnchor.LowerCenter;
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                var b = UiKit.Button(ch.transform, "", () => m.FinishStory(idx), 30, true);
+                UiKit.Layout(b.gameObject, 96);
+                storyChoiceBtns.Add(b);
+            }
+            storyChoices.SetActive(false);
             storyBox.SetActive(false);
         }
 
@@ -416,6 +437,8 @@ namespace BorderLord.App
                 storyChars = full.Length;
                 return;
             }
+            // 最後一句有選擇時，要按選項才會結束
+            if (storyIdx >= sc.Lines.Length - 1 && sc.Choices != null) return;
             storyIdx++;
             storyChars = 0;
             if (storyIdx >= sc.Lines.Length) m.FinishStory();
@@ -441,7 +464,20 @@ namespace BorderLord.App
             storyText.text = line.Text.Substring(0, (int)storyChars);
             bool narrator = line.Who == Story.Narrator;
             storyText.color = narrator ? Theme.Muted : Theme.Fg;
-            storyHint.text = storyIdx >= sc.Lines.Length - 1 ? "點一下結束 ▼" : "點一下繼續 ▼";
+            bool last = storyIdx >= sc.Lines.Length - 1;
+            bool choose = last && sc.Choices != null && storyChars >= line.Text.Length;
+            storyChoices.SetActive(choose);
+            if (choose)
+                for (int i = 0; i < storyChoiceBtns.Count; i++)
+                {
+                    bool has = i < sc.Choices.Length;
+                    storyChoiceBtns[i].gameObject.SetActive(has);
+                    if (!has) continue;
+                    var why = sc.Choices[i].Why(g);
+                    UiKit.SetButtonText(storyChoiceBtns[i], sc.Choices[i].Label + (why != null ? $"（{why}）" : ""));
+                    storyChoiceBtns[i].interactable = why == null;
+                }
+            storyHint.text = choose ? "請選擇 ▲" : last ? "點一下結束 ▼" : "點一下繼續 ▼";
             var sp = Story.SpeakerOf(g, line.Who);
             storyPortraitBox.SetActive(sp.Look != null);
             storyNameBox.SetActive(sp.Name != null);
@@ -812,6 +848,63 @@ namespace BorderLord.App
             return new Item { Kind = Item.Card, Title = what, Right = $"需要信任 {need}", Sub = sub, Btns = btns, Selected = a.Status == Town.Conditional };
         }
 
+        List<Item> TalkItems()
+        {
+            var t = g.Talk;
+            var mer = Merchants.ById(g, t.Merchant);
+            var items = new List<Item> { Item.H("市集用地的三方談判") };
+            double mine = Merchants.GuildScore(g, t), theirs = Merchants.RivalScore(g, t);
+            string odds = t.Deal ? $"<color={Theme.GoodHex}>已經和{mer?.Name}談妥，對方退出</color>" : mine > theirs + 0.5 ? $"<color={Theme.GoodHex}>公會佔優勢</color>" : mine > theirs - 0.5 ? $"<color={Theme.GoldHex}>勢均力敵</color>" : $"<color={Theme.WarnHex}>對手佔優勢</color>";
+            items.Add(new Item
+            {
+                Kind = Item.Card,
+                Title = $"對手：{mer?.Title}{mer?.Name}",
+                Right = $"第 {t.Day} 天早上決定",
+                Sub = $"領主會看雙方的出價、對公會的信任度與私下的動作決定。贏了的話，用地上申請的建築直接通過。\n目前：{odds}・公會出價 {t.Offer} 金幣（贏了才付，用下面的按鈕調整）" + (m.TalkMsg != null ? $"\n{m.TalkMsg}" : ""),
+                Btns = Merchants.OfferSteps.Select(o => new Btn(o.ToString(), Do(() => Merchants.SetOffer(g, o))) { Primary = o == t.Offer }).ToList(),
+                Selected = true,
+            });
+            var acts = new (string id, string label)[] { ("bribe", "私下送禮給領主（80）"), ("deal", $"和{mer?.Name}協調（60）"), ("sabotage", "派公會兵搗亂") };
+            var btns = new List<Btn>();
+            foreach (var (id, label) in acts)
+            {
+                string a = id;
+                var why = Merchants.WhyNotPrivate(g, a);
+                btns.Add(new Btn(why == null ? label : $"{label.Split('（')[0]}：{why}", Do(() => m.TalkMsg = Merchants.Private(g, a)), why == null) { Danger = a == "sabotage" });
+            }
+            items.Add(new Item { Kind = Item.Card, Title = "私下行動（每種一次）", Sub = "送禮被發現會大扣信任與聲望；協調要對方願意；搗亂被守兵看到會扣信任與聲望，對方也會記恨。", Btns = btns });
+            return items;
+        }
+
+        List<Item> MerchantItems()
+        {
+            var items = new List<Item> { Item.H("外來商人") };
+            foreach (var mer in g.Merchants)
+            {
+                int mid = mer.Id;
+                var shops = Merchants.ShopsOf(g, mer);
+                var why = Merchants.WhyNotPartner(g, mer.Id);
+                var btns = new List<Btn>();
+                if (!mer.Partner) btns.Add(new Btn(why == null ? $"合夥（出資 {Merchants.PartnerCost}）" : $"合夥：{why}", Do(() => Merchants.Partner(g, mid)), why == null));
+                foreach (var b in shops.Take(2))
+                {
+                    int uid = b.Uid;
+                    var w2 = Merchants.WhyNotBuyout(g, b.Uid);
+                    btns.Add(new Btn(w2 == null ? $"收購{Data.Buildings[b.Id].Name}（{Merchants.BuyoutPrice(g, b)}）" : $"{Data.Buildings[b.Id].Name}：{w2}", Do(() => Merchants.Buyout(g, uid)), w2 == null));
+                }
+                string rel = mer.Rel >= 30 ? "友好" : mer.Rel >= 0 ? "普通" : mer.Rel >= -30 ? "冷淡" : "敵對";
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = $"{mer.Title} {mer.Name}" + (mer.Partner ? "（合夥中）" : ""),
+                    Right = $"關係 {mer.Rel}（{rel}）",
+                    Sub = $"店：{(shops.Count > 0 ? string.Join("、", shops.Select(b => Data.Buildings[b.Id].Name)) : "沒有")}・價格 ×{mer.PriceMul:0.00}・收購素材出價為價值的 {mer.BuyRate:P0}" + (mer.BadDays >= 3 ? $"\n<color={Theme.GoldHex}>最近經營不善，收購比較便宜</color>" : ""),
+                    Btns = btns,
+                });
+            }
+            return items;
+        }
+
         List<Item> BuildItems()
         {
             int trust = Town.TrustInt(g);
@@ -824,6 +917,8 @@ namespace BorderLord.App
                 items.Add(Item.H($"申請中（{g.Applications.Count}／{Town.MaxApplications}）"));
                 foreach (var a in g.Applications) items.Add(PermitCard(a));
             }
+            if (g.Talk != null) items.AddRange(TalkItems());
+            if (g.Merchants.Count > 0) items.AddRange(MerchantItems());
             items.Add(Item.H("可以申請的建築"));
             foreach (var id in Data.GuildBuildList)
             {
@@ -1434,6 +1529,18 @@ namespace BorderLord.App
                 }
                 list.Add(Item.Row(CloseBtn(m)));
                 return list;
+            }
+            var bm = Merchants.Of(g, b.Owner);
+            if (bm != null)
+            {
+                int uid0 = b.Uid;
+                var w = Merchants.WhyNotBuyout(g, b.Uid);
+                return new List<Item>
+                {
+                    Item.H($"{bm.Name}的{info.Name}（{b.Lv} 級）"),
+                    Item.N($"{bm.Title}{bm.Name}的店，價格 ×{bm.PriceMul:0.00}。冒險者在這裡花的錢進商人的口袋" + (bm.Partner ? $"，公會每天分到 {Merchants.PartnerShare:P0}。" : "。"), Theme.Fg),
+                    Item.Row(new Btn(w == null ? $"收購（{Merchants.BuyoutPrice(g, b)} 金幣）" : w, Do(() => Merchants.Buyout(g, uid0)), w == null) { Primary = true }, CloseBtn(m)),
+                };
             }
             if (b.Owner != Data.OwnerGuild)
                 return new List<Item>

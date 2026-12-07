@@ -355,13 +355,13 @@ namespace BorderLord.Core
                 u.Goal = new Goal { Type = Goal.DepartT, Exp = e.Id };
                 return;
             }
-            bool Go(string id)
+            bool GoTo(Placed b)
             {
-                var b = id == Data.Guild ? GuildOf(g) : FindBuilding(g, id);
                 if (b == null) return false;
                 u.Goal = new Goal { Type = Goal.Visit, Uid = b.Uid };
                 return WalkTo(g, live, u, World.DoorOf(b));
             }
+            bool Go(string id) => GoTo(id == Data.Guild ? GuildOf(g) : PickShop(g, u, id));
             bool ToFieldFn()
             {
                 var f = BestField(g, m);
@@ -382,19 +382,25 @@ namespace BorderLord.Core
                 DecideMaster(g, live, u, ToFieldFn, Go);
                 return;
             }
-            // 身上有素材：先到公會櫃台賣
-            if (m.Bag.Values.Sum() > 0 && !g.Jobs.Any(j => j.Kind == Guild.PostBuy && j.Who == m.Id) && Guild.IsOpen(g) && Go(Data.Guild)) return;
-            // 錢夠、店裡有貨就去買裝備
+            // 身上有素材：比較公會與商人的收購價，賣給出價高的（商人當場收，公會要排隊）
+            if (m.Bag.Values.Sum() > 0)
+            {
+                var bag = m.Bag.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+                int guildPays = bag.Sum(kv => G.Get(g.BuyPrice, kv.Key) * kv.Value);
+                var buyer = g.Merchants.Where(x => Merchants.ShopsOf(g, x).Count > 0 && x.Gold > 0).OrderByDescending(x => Merchants.Offer(x, bag)).FirstOrDefault();
+                if (buyer != null && Merchants.Offer(buyer, bag) > guildPays && GoTo(Merchants.ShopsOf(g, buyer).OrderBy(b => Math.Abs(World.DoorOf(b).X - u.X / TS) + Math.Abs(World.DoorOf(b).Y - u.Y / TS)).First())) return;
+                if (!g.Jobs.Any(j => j.Kind == Guild.PostBuy && j.Who == m.Id) && Guild.IsOpen(g) && Go(Data.Guild)) return;
+            }
+            // 錢夠就去買裝備：公會的店與商人的店都看，挑最便宜的
             var kinds = m.Weapon <= m.Armor ? new[] { Data.Weapon, Data.Armor } : new[] { Data.Armor, Data.Weapon };
             foreach (var k in kinds)
             {
-                int shop = G.LevelOf(g, k);
                 int cur = m.GearOf(k);
-                if (shop <= 0 || cur >= Data.GearCap(shop) || !Economy.CanSellGear(g, k, cur + 1)) continue;
-                int cost = Economy.GearCost(g, k, cur + 1);
-                if (m.Gold >= cost && Go(k)) return;
+                var best = GearOptions(g, k, cur + 1).OrderBy(o => o.cost).FirstOrDefault();
+                if (best.shop == null) continue;
+                if (m.Gold >= best.cost && GoTo(best.shop)) return;
                 // 錢不夠：向公會借（排隊到貸款櫃台）
-                if (Guild.WantLoan(g, m, cost) && Go(Data.Guild)) return;
+                if (Guild.WantLoan(g, m, best.cost) && Go(Data.Guild)) return;
             }
             var options = new List<(Func<bool> fn, double w)>
             {
@@ -406,6 +412,43 @@ namespace BorderLord.Core
             };
             PickWeighted(g, options);
             if (u.Goal.Type == Goal.Idle) u.Wait = 1;
+        }
+
+        /// <summary>某種店（公會的與商人的）挑一間：便宜的、近的比較常去</summary>
+        static Placed PickShop(Game g, Unit u, string id)
+        {
+            var list = g.Buildings.Where(b => b.Id == id && Usable(b) > 0 && b.Owner != Data.OwnerLord).ToList();
+            if (list.Count <= 1) return list.FirstOrDefault();
+            var here = TileOf(Town, u.X, u.Y);
+            var w = list.Select(b =>
+            {
+                var d = World.DoorOf(b);
+                return Merchants.Appeal(g, b) / (1 + (Math.Abs(d.X - here.X) + Math.Abs(d.Y - here.Y)) / 15.0);
+            }).ToList();
+            double r = G.Rand(g) * w.Sum();
+            for (int i = 0; i < list.Count; i++)
+            {
+                r -= w[i];
+                if (r <= 0) return list[i];
+            }
+            return list[list.Count - 1];
+        }
+
+        /// <summary>買第 n 級裝備的選擇：公會的店要有庫存；商人的店貨從外地來，只看等級</summary>
+        static List<(Placed shop, int cost)> GearOptions(Game g, string kind, int n)
+        {
+            var o = new List<(Placed, int)>();
+            if (n > Data.GearMax) return o;
+            foreach (var b in g.Buildings.Where(x => x.Id == kind && Usable(x) > 0))
+            {
+                var mer = Merchants.Of(g, b.Owner);
+                if (mer != null)
+                {
+                    if (n <= Data.GearCap(Usable(b))) o.Add((b, (int)Math.Round(Data.GearPrice(n) * mer.PriceMul)));
+                }
+                else if (b.Owner == Data.OwnerGuild && n <= Data.GearCap(Usable(b)) && Economy.CanSellGear(g, kind, n)) o.Add((b, Economy.GearCost(g, kind, n)));
+            }
+            return o;
         }
 
         static void PickWeighted(Game g, List<(Func<bool> fn, double w)> options)
@@ -506,6 +549,12 @@ namespace BorderLord.Core
                 if (b.Id == Data.Guild) m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
                 return;
             }
+            var mer = Merchants.Of(g, b.Owner);
+            if (mer != null)
+            {
+                EnterMerchant(g, live, m, b, mer, lv, at);
+                return;
+            }
             switch (b.Id)
             {
                 case Data.Tavern:
@@ -543,6 +592,57 @@ namespace BorderLord.Core
                 case Data.Guild:
                     m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
                     Guild.QueueSell(g, m);
+                    break;
+            }
+        }
+
+        /// <summary>商人的店：錢進商人口袋；也收購素材</summary>
+        static void EnterMerchant(Game g, Live live, Adventurer m, Placed b, Merchant mer, int lv, P at)
+        {
+            void Pay(int amount)
+            {
+                int pay = Math.Min(m.Gold, amount);
+                if (pay <= 0) return;
+                m.Gold -= pay;
+                Merchants.Earn(g, mer, pay);
+                AddFx(live, Town, at.X, at.Y - 18, $"-{pay}", "#c8b8ff");
+            }
+            // 賣素材
+            if (m.Bag.Values.Sum() > 0)
+            {
+                var bag = m.Bag.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
+                int offer = Math.Min(Merchants.Offer(mer, bag), Math.Max(0, mer.Gold));
+                if (offer > 0)
+                {
+                    mer.Gold -= offer;
+                    m.Gold += offer;
+                    m.Bag.Clear();
+                }
+            }
+            switch (b.Id)
+            {
+                case Data.Tavern:
+                    Pay((int)Math.Round(2 * lv * mer.PriceMul));
+                    break;
+                case Data.Inn:
+                    m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * (0.15 + 0.1 * lv));
+                    Pay((int)Math.Round(3 * lv * mer.PriceMul));
+                    break;
+                case Data.Weapon:
+                case Data.Armor:
+                {
+                    string k = b.Id;
+                    int cur = m.GearOf(k);
+                    int p = (int)Math.Round(Data.GearPrice(cur + 1) * mer.PriceMul);
+                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= p)
+                    {
+                        Pay(p);
+                        m.AddGear(k);
+                        G.AddLog(g, $"🛒 {m.Name}在{mer.Name}的店買了 +{m.GearOf(k)} 的{(k == Data.Weapon ? "武器" : "防具")}。");
+                    }
+                    break;
+                }
+                case Data.Apothecary:
                     break;
             }
         }

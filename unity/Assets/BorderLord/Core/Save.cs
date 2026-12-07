@@ -75,7 +75,9 @@ namespace BorderLord.Core
             int cellCount = g.Buildings.Sum(b => World.PlacedCells(b.Id, b.X, b.Y).cells.Count);
             if (World.Occupancy(g.Buildings).Count(v => v != 0) != cellCount) return false;
             if (g.Buildings.Count(b => b.Id == Data.Guild) != 1 || g.Buildings.Count(b => b.Id == Data.Manor) != 1) return false;
-            if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord)) return false;
+            if (g.Merchants == null || g.Plots == null || g.Merchants.Any(m => m == null || m.Name == null || m.Title == null || !Finite(m.PriceMul) || !Finite(m.BuyRate))) return false;
+            if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord && Merchants.Of(g, b.Owner) == null)) return false;
+            if (g.Talk != null && (g.Talk.Tried == null || Merchants.ById(g, g.Talk.Merchant) == null)) return false;
 
             // 領主、申請與劇情
             if (!Finite(g.Trust) || g.Trust < 0 || g.Trust > 100) return false;

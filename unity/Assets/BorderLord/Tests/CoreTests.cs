@@ -1025,5 +1025,115 @@ namespace BorderLord.Tests
             Assert.That(back.Members.Count(m => m.Soldier), Is.EqualTo(1));
             Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
         }
+
+        // ── 第五階段：外來商人 ──
+        static Game WithMerchants()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 2000;
+            g.Items[Data.Ore] = 20;
+            Merchants.StoryArrivals(g);
+            return g;
+        }
+
+        [Test]
+        public void 商人進駐開店_店不算公會的等級()
+        {
+            var g = WithMerchants();
+            Assert.That(g.Merchants.Count, Is.EqualTo(2));
+            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            Assert.That(Merchants.ShopsOf(g, marco).Count, Is.EqualTo(2));
+            Assert.That(G.LevelOf(g, Data.Armor), Is.EqualTo(0));
+            // 公會還是可以申請自己的防具店
+            Assert.That(Town.WhyNotApplyAny(g, Data.Armor), Is.Null);
+        }
+
+        [Test]
+        public void 市集用地談判_協調成功就由公會拿下()
+        {
+            var g = WithMerchants();
+            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            marco.Rel = 50;
+            Merchants.StartTalk(g, marco, new List<string>());
+            Assert.That(g.Talk, Is.Not.Null);
+            Assert.That(Merchants.Private(g, "deal"), Does.Contain("退出"));
+            Assert.That(Merchants.WhyNotPrivate(g, "deal"), Is.Not.Null);
+            T.SkipDays(g, Merchants.TalkDays);
+            Assert.That(g.Talk, Is.Null);
+            Assert.That(g.Plots.Count, Is.EqualTo(1));
+            Assert.That(g.Story.Flags, Does.Contain("market_won"));
+            // 用地上申請的建築直接通過
+            g.Trust = 0;
+            g.Story.Flags.Add("granted");
+            var p = g.Plots[0];
+            Assert.That(Town.Apply(g, Data.Weapon, p.X, p.Y), Is.Not.Null);
+            Day.EndDay(g);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Weapon && b.Owner == Data.OwnerGuild), Is.True);
+        }
+
+        [Test]
+        public void 市集用地談判_對手籌碼多時商人拿下並開店()
+        {
+            var g = WithMerchants();
+            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            marco.Gold = 5000;
+            g.Trust = 0;
+            Merchants.StartTalk(g, marco, new List<string>());
+            Merchants.SetOffer(g, 0);
+            int shops = Merchants.ShopsOf(g, marco).Count;
+            T.SkipDays(g, Merchants.TalkDays);
+            Assert.That(Merchants.ShopsOf(g, marco).Count, Is.EqualTo(shops + 1));
+            Assert.That(g.Plots, Is.Empty);
+        }
+
+        [Test]
+        public void 合夥每天分紅_收購商人的店()
+        {
+            var g = WithMerchants();
+            var gerda = g.Merchants.Single(m => m.Name == "葛妲");
+            Assert.That(Merchants.WhyNotPartner(g, gerda.Id), Does.Contain("關係"));
+            gerda.Rel = 40;
+            Merchants.Partner(g, gerda.Id);
+            Assert.That(gerda.Partner, Is.True);
+            Merchants.Earn(g, gerda, 100);
+            int gold = g.Gold;
+            Merchants.Daily(g, new List<string>());
+            Assert.That(g.Gold - gold, Is.EqualTo((int)Math.Round(100 * Merchants.PartnerShare)));
+            var shop = Merchants.ShopsOf(g, gerda)[0];
+            Assert.That(Merchants.WhyNotBuyout(g, shop.Uid), Is.Null);
+            Merchants.Buyout(g, shop.Uid);
+            Assert.That(shop.Owner, Is.EqualTo(Data.OwnerGuild));
+            Assert.That(G.LevelOf(g, Data.Weapon), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 劇情選擇_收購金秤商會()
+        {
+            var g = WithMerchants();
+            g.Story.Seen.AddRange(new[] { "arrive", "ch1_end", "ch2_start", "talk_done", "mine_found" });
+            g.Story.Flags.Add("market_done");
+            g.Discovered = 3;
+            g.Cleared = 3;
+            g.Story.Showing = null;
+            g.Story.Seen.AddRange(Story.Scenes.Select(x => x.Id).Where(id => id != "ch2_end"));
+            Story.Check(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("ch2_end"));
+            Story.Finish(g, 2);
+            Assert.That(g.Merchants.Any(m => m.Name == "馬爾科"), Is.False);
+            Assert.That(g.Buildings.Count(b => b.Owner == Data.OwnerGuild && (b.Id == Data.Armor || b.Id == Data.Tavern)), Is.EqualTo(2));
+            Assert.That(g.Story.Chapter, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void 商人與談判可以存檔讀回()
+        {
+            var g = WithMerchants();
+            Merchants.StartTalk(g, g.Merchants[1], new List<string>());
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Merchants.Count, Is.EqualTo(2));
+            Assert.That(back.Talk, Is.Not.Null);
+            Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
+        }
     }
 }

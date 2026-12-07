@@ -40,6 +40,8 @@ namespace BorderLord.App
         public int OpenReport = -1;
         /// <summary>公會面板裡展開的冒險團隊</summary>
         public int OpenTeam = -1;
+        /// <summary>最近一次私下行動的結果（顯示在談判卡片上）</summary>
+        public string TalkMsg;
         /// <summary>一天的長度：1 是標準（24 秒），0.5 是兩倍長，0.25 是四倍長（存在 PlayerPrefs）</summary>
         public float DayScale = 1;
         /// <summary>需要按兩次確認的按鈕（解雇、拆除、放棄委託、開新局）</summary>
@@ -482,9 +484,9 @@ namespace BorderLord.App
         public void CancelPlace() => PlacingId = null;
 
         /// <summary>看完劇情的一個場景</summary>
-        public void FinishStory()
+        public void FinishStory(int choice = -1)
         {
-            Story.Finish(G0);
+            Story.Finish(G0, choice);
             SaveNow();
             ui.PanelChanged();
         }

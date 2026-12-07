@@ -1036,6 +1036,8 @@ namespace BorderLord.App
             [Data.Master] = new[] { "#2f6e8a", "#245468", "#4a3a2a" },
             ["noble"] = new[] { "#7a3f9a", "#5a2a74", "#5a2a74" },
             ["knight"] = new[] { "#8a2f3a", "#6a2028", "#5a5e66" },
+            ["smith"] = new[] { "#7a5a3a", "#5a3f28", "#3a2c20" },
+            ["merchant"] = new[] { "#b8862a", "#8a6420", "#4a2a5a" },
             [Data.Warrior] = new[] { "#9aa2ae", "#6f7783", "#7a3a2c" },
             [Data.Archer] = new[] { "#3f8a4c", "#2d6638", "#6b4a2a" },
             [Data.Mage] = new[] { "#5d4bbd", "#40338a", "#40338a" },

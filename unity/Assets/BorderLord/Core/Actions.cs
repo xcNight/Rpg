@@ -20,7 +20,7 @@ namespace BorderLord.Core
         {
             var b = Data.Buildings[id];
             if (g.Over != null) return "這一局已經結束";
-            if (G.BuildingsOf(g, id).Count() >= b.Limit) return b.Limit == 1 ? "只能蓋一棟" : $"最多 {b.Limit} 棟";
+            if (G.BuildingsOf(g, id).Count(x => !Merchants.IsMerchant(x.Owner)) >= b.Limit) return b.Limit == 1 ? "只能蓋一棟" : $"最多 {b.Limit} 棟";
             var c = Data.BuildCost(id, 1);
             if (g.Gold < c.Gold) return "金幣不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";

@@ -243,7 +243,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 5;
+        public const int Version = 6;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -290,6 +290,12 @@ namespace BorderLord.Core
         public List<string> ScoutReports = new List<string>();
         /// <summary>已經發現的地城數量（0 號哥布林洞窟一開始就知道）</summary>
         public int Discovered = 1;
+        // ── 外來商人 ──
+        public List<Merchant> Merchants = new List<Merchant>();
+        /// <summary>進行中的市集用地談判（null 是沒有）</summary>
+        public Talk Talk;
+        /// <summary>公會談判贏來的用地（左上角，2×3）</summary>
+        public List<Tile> Plots = new List<Tile>();
         /// <summary>貸款：開放與否、利率、單筆上限</summary>
         public bool LoansOn = true;
         public double LoanRate = 0.1;
@@ -459,11 +465,12 @@ namespace BorderLord.Core
         // ── 查詢 ──
         public static IEnumerable<Placed> BuildingsOf(Game g, string id) => g.Buildings.Where(b => b.Id == id);
 
-        /// <summary>已經可以使用的最高等級（蓋好的）；升級中的建築仍以原等級運作</summary>
+        /// <summary>公會（與領主）的建築中，已經可以使用的最高等級（蓋好的）；升級中的建築仍以原等級運作。商人的店不算</summary>
         public static int LevelOf(Game g, string id)
         {
             int best = 0;
-            foreach (var b in BuildingsOf(g, id)) best = Math.Max(best, b.Building > 0 ? b.Lv - 1 : b.Lv);
+            foreach (var b in BuildingsOf(g, id))
+                if (!Core.Merchants.IsMerchant(b.Owner)) best = Math.Max(best, b.Building > 0 ? b.Lv - 1 : b.Lv);
             return best;
         }
         /// <summary>已經編進遠征隊的人（含還在集合中的）</summary>

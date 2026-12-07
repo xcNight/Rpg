@@ -190,6 +190,7 @@ namespace BorderLord.App
             // 路牌與入口的文字
             if (o.Scene == Sim.Town)
             {
+                if (g.Talk != null) Labels.Add(new WorldLabel { Pos = new Vector3(g.Talk.X + 1, -(g.Talk.Y + 1.5f), 0), Text = "市集用地（談判中）", Color = new Color(0.9f, 0.8f, 1), Size = 20, Alpha = 1 });
                 foreach (var a in g.Applications)
                 {
                     if (a.Uid != 0) continue;
@@ -278,6 +279,8 @@ namespace BorderLord.App
                     string text = !Guild.IsOpen(g) ? "打烊中" : queue > 0 ? $"櫃台排隊 {queue}" : null;
                     if (text != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.2f, 0), Text = text, Color = new Color(1, 0.93f, 0.75f), Size = 20, Alpha = 1 });
                 }
+                var owner = Merchants.Of(g, b.Owner);
+                if (owner != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 0.9f, 0), Text = $"{owner.Name}的{Data.Buildings[b.Id].Name}", Color = new Color(0.86f, 0.8f, 1), Size = 18, Alpha = 1 });
                 if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
                 // 施工天數、等級、商店狀態
                 var top = new Vector3(b.X + s.W / 2f, -b.Y + 0.4f, 0);
@@ -453,6 +456,17 @@ namespace BorderLord.App
                 quads.Add((door, new Color(1, 1, 1, 0.75f), 0.4f));
             }
             if (o.RoadMode && o.Hover.HasValue) quads.Add((o.Hover.Value, new Color(1, 0.84f, 0.42f, 0.5f), 0.94f));
+            // 市集用地：談判中是紫色，公會的是綠色
+            if (g.Talk != null)
+                for (int y = 0; y < g.Talk.H; y++)
+                    for (int x = 0; x < g.Talk.W; x++) quads.Add((new Tile(g.Talk.X + x, g.Talk.Y + y), new Color(0.7f, 0.45f, 1, 0.3f), 0.9f));
+            foreach (var p in g.Plots)
+                for (int y = 0; y < 3; y++)
+                    for (int x = 0; x < 2; x++)
+                    {
+                        var tile = new Tile(p.X + x, p.Y + y);
+                        if (World.Occupancy(g.Buildings)[World.TileIndex(tile.X, tile.Y)] == 0) quads.Add((tile, new Color(0.45f, 0.9f, 0.5f, 0.22f), 0.9f));
+                    }
             // 申請中的新建築：先用黃色標出位置
             foreach (var a in g.Applications)
             {
