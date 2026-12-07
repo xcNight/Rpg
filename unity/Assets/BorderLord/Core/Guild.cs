@@ -367,7 +367,7 @@ namespace BorderLord.Core
         public static bool WantLoan(Game g, Adventurer m, int cost)
         {
             int lack = cost - m.Gold;
-            if (!g.LoansOn || lack <= 0 || lack > g.LoanMax || m.Debt > 0 || m.Id == G.MasterId) return false;
+            if (!Features.On(g, Features.Loans) || !g.LoansOn || lack <= 0 || lack > g.LoanMax || m.Debt > 0 || m.Id == G.MasterId) return false;
             if (g.Jobs.Any(j => j.Kind == PostLoan && j.Who == m.Id)) return false;
             g.Jobs.Add(new CounterJob { Id = g.NextId++, Kind = PostLoan, Who = m.Id, Quest = cost });
             return true;

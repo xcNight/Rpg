@@ -318,6 +318,7 @@ namespace BorderLord.App
                 var cell = UiKit.Box(navRow.transform, new Color(0, 0, 0, 0), "nav " + id);
                 var b = cell.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
+                b.onClick.AddListener(() => AudioKit.Sfx("click"));
                 b.onClick.AddListener(() => m.TogglePanel(pid));
                 cell.gameObject.AddComponent<PressFx>().Pressed = 0.9f;
                 var glow = UiKit.Box(cell.transform, Color.white, "glow");
@@ -373,6 +374,7 @@ namespace BorderLord.App
             UiKit.Anchor(st.rectTransform, 0, 0, 1, 1);
             var stb = storyBox.AddComponent<Button>();
             stb.transition = Selectable.Transition.None;
+            stb.onClick.AddListener(() => AudioKit.Sfx("story_next"));
             stb.onClick.AddListener(StoryTap);
             var box = UiKit.Frame(st.transform, UiKit.BoardSprite, "box");
             box.raycastTarget = false;
@@ -473,7 +475,7 @@ namespace BorderLord.App
                 storyChars = 0;
             }
             var line = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)];
-            storyChars = Mathf.Min(line.Text.Length, storyChars + Time.unscaledDeltaTime * 40);
+            storyChars = Mathf.Min(line.Text.Length, storyChars + Time.unscaledDeltaTime * m.TextSpeed);
             storyText.text = line.Text.Substring(0, (int)storyChars);
             bool narrator = line.Who == Story.Narrator;
             storyText.color = narrator ? Theme.Muted : Theme.Fg;
@@ -644,6 +646,13 @@ namespace BorderLord.App
 
         void RefreshRaid()
         {
+            // 發生錯誤時提示一下（內容寫在錯誤記錄檔）
+            if (Time.unscaledTime - m.ErrorAt < 4)
+            {
+                raidBox.SetActive(true);
+                raidText.text = "發生錯誤，已寫進錯誤記錄檔（公會長 → 設定可以看到位置）";
+                return;
+            }
             var r = g.Raid;
             bool show = r != null && (r.Warned || r.Active) && !bannerBox.activeSelf && g.Story.Showing == null;
             raidBox.SetActive(show);
@@ -661,8 +670,18 @@ namespace BorderLord.App
             if (show) goalText.text = "目標：" + first.o.Text(g);
         }
 
+        static string NavName(string id) => Nav.First(x => x.id == id).name;
+
         void RefreshNav()
         {
+            // 新開放的系統：記進日誌，導覽上標「!」直到打開那個面板
+            foreach (var f in Features.All)
+            {
+                if (!Features.On(g, f) || g.Story.Flags.Contains("unlocked:" + f)) continue;
+                g.Story.Flags.Add("unlocked:" + f);
+                Core.G.AddLog(g, $"🆕 新功能開放：{Features.Name(f)}（在「{NavName(Features.Panel(f))}」面板）");
+            }
+            if (m.Panel != null) Features.MarkSeen(g, m.Panel);
             foreach (var (id, _) in Nav)
             {
                 bool on = m.Panel == id;
@@ -670,8 +689,9 @@ namespace BorderLord.App
                 navGlows[id].SetActive(on);
                 navIcons[id].localScale = on ? new Vector3(1.12f, 1.12f, 1) : Vector3.one;
                 int n = id == "quest" ? g.Unread : id == "board" ? g.Quests.Count(q => !q.Accepted) : 0;
-                navBadgeBox[id].SetActive(n > 0);
-                navBadges[id].text = n > 9 ? "9+" : n.ToString();
+                bool fresh = Features.All.Any(f => Features.Panel(f) == id && Features.Fresh(g, f));
+                navBadgeBox[id].SetActive(n > 0 || fresh);
+                navBadges[id].text = n > 9 ? "9+" : n > 0 ? n.ToString() : "!";
             }
         }
 
@@ -1061,6 +1081,14 @@ namespace BorderLord.App
             }), why == null) { Primary = true }));
 
             // 公會兵
+            if (Features.On(g, Features.Soldiers)) SoldierItems(items, busy);
+            if (Features.On(g, Features.Scouts)) ScoutItems(items);
+            ReportItems(items);
+            return items;
+        }
+
+        void SoldierItems(List<Item> items, HashSet<int> busy)
+        {
             items.Add(Item.H($"公會兵 {Staff.SoldierCount(g)}／{Staff.MaxSoldiers(g)}"));
             items.Add(Item.N("公會兵是公會自己的戰力：公會付薪水，平常在鎮上練功，跟公會長一起出征。在城外打到的素材直接進倉庫。"));
             foreach (var a in g.Members.Where(x => x.Soldier))
@@ -1084,7 +1112,10 @@ namespace BorderLord.App
                 items.Add(card);
             }
 
-            // 偵察兵
+        }
+
+        void ScoutItems(List<Item> items)
+        {
             items.Add(Item.H($"偵察兵 {g.Scouts.Count}／{Staff.MaxScouts(g)}"));
             items.Add(Item.N("派偵察兵到城外探查：可能發現新的地城、野生魔物群（變成討伐委託）、遺跡或路過的商隊。越遠的地方越危險，可能受傷或失蹤。"));
             foreach (var sc in g.Scouts)
@@ -1118,7 +1149,10 @@ namespace BorderLord.App
                 items.Add(Item.H("偵察報告"));
                 items.Add(new Item { Kind = Item.Card, Sub = string.Join("\n", g.ScoutReports.Take(8).Select(Txt.Clean)), SubColor = Theme.Fg });
             }
+        }
 
+        void ReportItems(List<Item> items)
+        {
             items.Add(Item.H("戰報"));
             if (g.Reports.Count == 0) items.Add(Item.N("還沒有隊伍回來。"));
             for (int i = 0; i < g.Reports.Count; i++)
@@ -1141,7 +1175,6 @@ namespace BorderLord.App
                 items.Add(Item.H("陣亡名單"));
                 foreach (var d in g.Dead) items.Add(new Item { Kind = Item.Card, Title = d.Name, Right = $"{Data.Classes[d.Cls].Name} {d.Lv} 級", Sub = $"{Data.DateLabel(d.Day)}，{d.Where}", Dim = true });
             }
-            return items;
         }
 
         string QuestProgress(Quest q)
@@ -1250,13 +1283,14 @@ namespace BorderLord.App
             });
             foreach (var post in Guild.Posts)
             {
+                if (post == Guild.PostLoan && !Features.On(g, Features.Loans)) continue;
                 var ws = g.Workers.Where(w => w.Post == post).ToList();
                 string who = ws.Count > 0 ? string.Join("、", ws.Select(w => w.Name)) : $"<color={Theme.GoldHex}>沒人負責，公會長在鎮上時兼著做</color>";
                 items.Add(new Item { Kind = Item.Card, Title = Guild.PostName(post), Right = $"排隊 {Guild.Queue(g, post)} 件", Sub = $"負責：{who}・每小時處理 {Guild.PostRate(g, post):0.#} 件" });
             }
 
             int owed = Guild.Outstanding(g);
-            items.Add(new Item
+            if (Features.On(g, Features.Loans)) items.Add(new Item
             {
                 Kind = Item.Card,
                 Title = "貸款",
@@ -1270,10 +1304,18 @@ namespace BorderLord.App
                     new Btn("利率 +5%", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate + 0.05, g.LoanMax)), g.LoanRate < Guild.LoanRateMax - 0.001),
                 },
             });
-            items.Add(Item.Row(
-                new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
-                new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
+            if (Features.On(g, Features.Loans))
+                items.Add(Item.Row(
+                    new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
+                    new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
 
+            if (Features.On(g, Features.Workers)) WorkerItems(items);
+            TeamItems(items);
+            return items;
+        }
+
+        void WorkerItems(List<Item> items)
+        {
             items.Add(Item.H($"工人 {g.Workers.Count}／{Guild.MaxWorkers(g)}"));
             if (g.Workers.Count == 0) items.Add(Item.N("還沒有工人。雇用工人顧櫃台，業務才不會一直排隊。"));
             foreach (var w in g.Workers)
@@ -1312,6 +1354,10 @@ namespace BorderLord.App
                 }
             }
 
+        }
+
+        void TeamItems(List<Item> items)
+        {
             items.Add(Item.H($"冒險團隊（冒險者 {Core.G.HiredCount(g)}/{Core.G.Capacity(g)}）"));
             if (g.Teams.Count == 0) items.Add(Item.N("還沒有冒險團隊。"));
             foreach (var t in g.Teams)
@@ -1353,7 +1399,6 @@ namespace BorderLord.App
             items.Add(Item.H("排隊登記的冒險者"));
             if (g.Visitors.Count == 0) items.Add(Item.N("目前沒有冒險者來登記。蓋酒館、提高聲望，或讓公會長張貼招募。地圖上名字前有「？」的就是來登記的人。"));
             items.AddRange(VisitorCards());
-            return items;
         }
 
         IEnumerable<Item> VisitorCards(int only = -1)
@@ -1434,6 +1479,7 @@ namespace BorderLord.App
                     Btns = new List<Btn> { new Btn(off ? "恢復生產" : "暫停生產", Do(() => Economy.ToggleCraft(g, shop))) },
                 });
             }
+            if (!Features.On(g, Features.Pricing)) return items;
             items.Add(Item.H("價格"));
             items.Add(Item.N("調整公會的店的價格（0.6～1.6 倍）。便宜的店客人比較多，但每次賺得少；貴的店客人少，冒險者也要存比較久才買得起裝備。"));
             foreach (var sh in Economy.PricedShops)
@@ -1548,6 +1594,40 @@ namespace BorderLord.App
             items.Add(Item.H("其他"));
             items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
             items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
+            items.Add(Item.H("設定"));
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "音樂", Right = $"{Mathf.RoundToInt(AudioKit.MusicVolume * 100)}%",
+                Btns = new List<Btn> { new Btn("小聲", Do(() => AudioKit.SetMusicVolume(AudioKit.MusicVolume - 0.1f)), AudioKit.MusicVolume > 0.001f), new Btn("大聲", Do(() => AudioKit.SetMusicVolume(AudioKit.MusicVolume + 0.1f)), AudioKit.MusicVolume < 0.999f), new Btn("靜音", Do(() => AudioKit.SetMusicVolume(0))) },
+            });
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "音效", Right = $"{Mathf.RoundToInt(AudioKit.SfxVolume * 100)}%",
+                Btns = new List<Btn> { new Btn("小聲", Do(() => AudioKit.SetSfxVolume(AudioKit.SfxVolume - 0.1f)), AudioKit.SfxVolume > 0.001f), new Btn("大聲", Do(() => AudioKit.SetSfxVolume(AudioKit.SfxVolume + 0.1f)), AudioKit.SfxVolume < 0.999f), new Btn("靜音", Do(() => AudioKit.SetSfxVolume(0))) },
+            });
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "劇情文字速度", Right = m.TextSpeed <= 20 ? "慢" : m.TextSpeed <= 40 ? "普通" : "快",
+                Btns = new List<Btn> { new Btn("慢", Do(() => m.SetTextSpeed(20)), m.TextSpeed != 20), new Btn("普通", Do(() => m.SetTextSpeed(40)), m.TextSpeed != 40), new Btn("快", Do(() => m.SetTextSpeed(90)), m.TextSpeed != 90) },
+            });
+            items.Add(Item.H("存檔"));
+            items.Add(Item.N("進度會自動存檔（每 5 秒、每天結束、切到背景時）。有三個存檔欄位，換欄位前會先存好目前的進度。"));
+            for (int slot = 1; slot <= GameMain.Slots; slot++)
+            {
+                int sl = slot;
+                var info = m.SlotSummary(slot);
+                bool cur = slot == m.Slot;
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = $"存檔 {slot}" + (cur ? "（目前）" : ""),
+                    Sub = info ?? "空的（換過去會開新的一局）",
+                    Selected = cur,
+                    Btns = cur ? null : new List<Btn> { new Btn(info != null ? "讀取這個存檔" : "在這裡開新局", Do(() => m.SwitchSlot(sl))) },
+                });
+            }
+            if (System.IO.File.Exists(GameMain.ErrorLogPath))
+                items.Add(Item.N($"錯誤記錄：{GameMain.ErrorLogPath}\n回報問題時可以附上這個檔案。"));
             items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));
             return items;
         }
@@ -1560,6 +1640,12 @@ namespace BorderLord.App
                 case "building": return BuildingModal();
                 case "unit": return UnitModal();
                 case "event": return EventModal();
+                case "quit": return new List<Item>
+                {
+                    Item.H("離開遊戲？"),
+                    Item.N("進度會自動存檔，下次打開會從這裡繼續。", Theme.Fg),
+                    Item.Row(new Btn("離開", () => m.Quit()) { Danger = true }, CloseBtn(m)),
+                };
                 default: return OverModal();
             }
         }

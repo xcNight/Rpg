@@ -232,6 +232,7 @@ namespace BorderLord.App
             var t = Label(img.transform, text, size, TextColor(style), TextAnchor.MiddleCenter);
             Anchor(t.rectTransform, 0, 0, 1, 1, 14, 9, 14, 3);
             if (style != UiArt.ButtonStyle.Gold) Shade(t, 0.55f);
+            b.onClick.AddListener(() => AudioKit.Sfx("click"));
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;
         }
@@ -395,6 +396,7 @@ namespace BorderLord.App
                 b.colors = colors;
                 card.gameObject.AddComponent<PressFx>().Pressed = 0.97f;
                 var act = it.OnClick;
+                b.onClick.AddListener(() => AudioKit.Sfx("click"));
                 b.onClick.AddListener(() => act());
             }
             if (it.Title != null || it.Right != null)

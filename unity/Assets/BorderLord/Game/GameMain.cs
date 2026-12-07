@@ -66,7 +66,65 @@ namespace BorderLord.App
         bool? paintAdd;
         int paintLast = -1;
 
-        static string SavePath => Path.Combine(Application.persistentDataPath, "borderlord-save.json");
+        // ── 存檔：三個欄位；寫入時先寫暫存檔再換掉，並保留上一份備份 ──
+        public const int Slots = 3;
+        public int Slot = 1;
+        static string SlotPath(int slot) => Path.Combine(Application.persistentDataPath, slot == 1 ? "borderlord-save.json" : $"borderlord-save-{slot}.json");
+        string SavePath => SlotPath(Slot);
+        public static string ErrorLogPath => Path.Combine(Application.persistentDataPath, "errors.log");
+        /// <summary>劇情文字每秒出現幾個字（設定）</summary>
+        public float TextSpeed = 40;
+        /// <summary>最近一次發生錯誤的時間（介面顯示提示）</summary>
+        public float ErrorAt = -99;
+
+        static Game ReadSave(string path)
+        {
+            try
+            {
+                if (File.Exists(path)) return Save.Deserialize(File.ReadAllText(path));
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("讀檔失敗：" + e.Message);
+            }
+            return null;
+        }
+
+        /// <summary>某個存檔欄位的摘要（空的回傳 null）</summary>
+        public string SlotSummary(int slot)
+        {
+            if (slot == Slot && G0 != null) return Describe(G0);
+            var g = ReadSave(SlotPath(slot)) ?? ReadSave(SlotPath(slot) + ".bak");
+            return g == null ? null : Describe(g);
+        }
+
+        static string Describe(Game g) => $"{Data.DateLabel(g.Day)}・" + (g.Story.Chapter == 0 ? "序章" : g.Story.Flags.Contains("main_done") ? "主線完成" : $"第 {g.Story.Chapter} 章") + $"・金幣 {g.Gold}・公會等級 {Growth.Rank(g)}";
+
+        /// <summary>換到另一個存檔欄位（先存目前的；空的欄位開新局）</summary>
+        public void SwitchSlot(int slot)
+        {
+            if (slot < 1 || slot > Slots || slot == Slot) return;
+            SaveNow();
+            Slot = slot;
+            PlayerPrefs.SetInt("slot", slot);
+            Load();
+            ResetView();
+            SaveNow();
+        }
+
+        /// <summary>寫進錯誤記錄檔（太大就從頭開始）</summary>
+        void OnLog(string message, string stack, LogType type)
+        {
+            if (type != LogType.Exception && type != LogType.Error) return;
+            try
+            {
+                var fi = new FileInfo(ErrorLogPath);
+                if (fi.Exists && fi.Length > 200_000) fi.Delete();
+                File.AppendAllText(ErrorLogPath, $"[{System.DateTime.Now:yyyy-MM-dd HH:mm:ss}] {type}: {message}\n{stack}\n");
+            }
+            catch { }
+            ErrorAt = Time.unscaledTime;
+        }
 
         void Awake()
         {
@@ -75,6 +133,10 @@ namespace BorderLord.App
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.Portrait;
             PipOn = PlayerPrefs.GetInt("pip", 1) == 1;
+            Slot = Mathf.Clamp(PlayerPrefs.GetInt("slot", 1), 1, Slots);
+            TextSpeed = PlayerPrefs.GetFloat("textspeed", 40);
+            Application.logMessageReceived += OnLog;
+            AudioKit.Init(gameObject);
             DayScale = PlayerPrefs.GetFloat("dayscale", 0.5f);
 
             var cam = Camera.main;
@@ -127,15 +189,8 @@ namespace BorderLord.App
         // ── 存讀檔 ──
         void Load()
         {
-            G0 = null;
-            try
-            {
-                if (File.Exists(SavePath)) G0 = Save.Deserialize(File.ReadAllText(SavePath));
-            }
-            catch (System.Exception e)
-            {
-                Debug.LogWarning("讀檔失敗，開新局：" + e.Message);
-            }
+            // 主檔壞掉時用備份
+            G0 = ReadSave(SavePath) ?? ReadSave(SavePath + ".bak");
             if (G0 == null) G0 = Core.G.NewGame(System.Environment.TickCount);
             Live = Sim.MakeLive(G0);
             foreach (var e in G0.Expeditions.Where(x => x.Phase != Phase.Gather)) seenDepart.Add(e.Id);
@@ -147,7 +202,14 @@ namespace BorderLord.App
         {
             try
             {
-                File.WriteAllText(SavePath, Save.Serialize(G0));
+                string tmp = SavePath + ".tmp";
+                File.WriteAllText(tmp, Save.Serialize(G0));
+                if (File.Exists(SavePath))
+                {
+                    File.Copy(SavePath, SavePath + ".bak", true);
+                    File.Delete(SavePath);
+                }
+                File.Move(tmp, SavePath);
             }
             catch (System.Exception e)
             {
@@ -166,6 +228,13 @@ namespace BorderLord.App
         {
             G0 = Core.G.NewGame(System.Environment.TickCount);
             Live = Sim.MakeLive(G0);
+            ResetView();
+            SaveNow();
+        }
+
+        /// <summary>開新局或換存檔後，畫面狀態回到初始</summary>
+        void ResetView()
+        {
             Scene = Sim.Town;
             Panel = null;
             Modal = null;
@@ -177,14 +246,86 @@ namespace BorderLord.App
             Speed = 1;
             OverSeen = false;
             seenDepart.Clear();
+            foreach (var e in G0.Expeditions.Where(x => x.Phase != Phase.Gather)) seenDepart.Add(e.Id);
+            QuestDungeon = Mathf.Min(G0.Cleared, Data.Dungeons.Length - 1);
             Rig.SetScene(Sim.Town, GuildFocus());
+            ui.PanelChanged();
+            ui.ModalChanged();
+        }
+
+        /// <summary>手機的返回鍵（電腦是 Esc）：依序關閉對話框、擺放、面板；都沒有就問要不要離開</summary>
+        void OnBack()
+        {
+            if (G0.Story.Showing != null) return;
+            if (Modal == "quit")
+            {
+                CloseModal();
+                return;
+            }
+            if (Modal != null && Modal != "event" && Modal != "over")
+            {
+                CloseModal();
+                return;
+            }
+            if (PlacingId != null || RoadMode)
+            {
+                CancelPlace();
+                RoadMode = false;
+                return;
+            }
+            if (Panel != null)
+            {
+                ClosePanel();
+                return;
+            }
+            if (Modal == null) OpenModal("quit");
+        }
+
+        // ── 聲音：依場景換音樂；日誌出現新的一行時播對應的音效 ──
+        string lastLog;
+        static readonly (string prefix, string sfx)[] logSfx =
+        {
+            ("⬆️", "levelup"), ("📋 委託完成", "quest"), ("⚔️ 魔物攻進", "alarm"), ("⚔️ 馬爾科", "alarm"), ("💥", "alarm"),
+            ("💀", "death"), ("🛒", "coin"), ("🔨", "build"), ("✅", "build"), ("📝", "hire"), ("👷", "hire"), ("🛡️ 守住", "victory"), ("🎉", "victory"),
+        };
+
+        void UpdateAudio(float dt)
+        {
+            var g = G0;
+            if (g == null) return;
+            string track = g.Story.Showing != null ? "story"
+                : g.Raid != null && g.Raid.Active ? "raid"
+                : Sim.IsDungeon(Scene) ? "dungeon"
+                : Sim.IsField(Scene) ? "field"
+                : WorldView.Darkness(g.Time) > 0.2f ? "town_night" : "town_day";
+            AudioKit.Music(track);
+            AudioKit.Update(dt);
+            if (g.Log.Count == 0) return;
+            string last = g.Log[g.Log.Count - 1];
+            if (ReferenceEquals(last, lastLog)) return;
+            // 從最後一行往回找，直到上次看到的那一行（最多 10 行）
+            for (int i = g.Log.Count - 1, n = 0; i >= 0 && n < 10 && !ReferenceEquals(g.Log[i], lastLog); i--, n++)
+                foreach (var (prefix, sfx) in logSfx)
+                    if (g.Log[i].StartsWith(prefix))
+                    {
+                        AudioKit.Sfx(sfx);
+                        break;
+                    }
+            lastLog = last;
+        }
+
+        public void Quit()
+        {
             SaveNow();
+            Application.Quit();
         }
 
         // ── 迴圈 ──
         void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Escape)) OnBack();
             float dt = Mathf.Min(0.25f, Time.unscaledDeltaTime);
+            UpdateAudio(dt);
             var g = G0;
             Story.Check(g);
             bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null;
@@ -508,6 +649,12 @@ namespace BorderLord.App
             Selected = u.Id;
             Panel = null;
             ui.PanelChanged();
+        }
+
+        public void SetTextSpeed(float k)
+        {
+            TextSpeed = k;
+            PlayerPrefs.SetFloat("textspeed", k);
         }
 
         public void SetDayScale(float k)
