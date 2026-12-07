@@ -1,5 +1,6 @@
 // 素材與生產：魔物掉素材進倉庫，商店用素材自動做出商品，冒險者只能買有庫存的東西。
 // 由網頁版 economy.ts 移植。
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -8,6 +9,33 @@ namespace BorderLord.Core
     public static class Economy
     {
         public static int StockOf(Game g, string item) => G.Get(g.Stock, item);
+
+        // ── 價格：公會的店可以調整倍率 ──
+        public const double PriceMin = 0.6, PriceMax = 1.6;
+        /// <summary>可以調整價格的店</summary>
+        public static readonly string[] PricedShops = { Data.Tavern, Data.Inn, Data.Weapon, Data.Armor, Data.Apothecary, Data.Training };
+
+        public static double PriceMul(Game g, string shop) => g.Prices.TryGetValue(shop, out var v) ? v : 1;
+
+        public static void SetPrice(Game g, string shop, double mul)
+        {
+            if (!PricedShops.Contains(shop)) return;
+            g.Prices[shop] = Math.Round(Math.Max(PriceMin, Math.Min(PriceMax, mul)), 2);
+        }
+
+        public static int Priced(Game g, string shop, double basePrice) => Math.Max(1, (int)Math.Round(basePrice * PriceMul(g, shop)));
+        public static int GearCost(Game g, string kind, int n) => Priced(g, kind, Data.GearPrice(n));
+        public static int PotionCost(Game g) => Priced(g, Data.Apothecary, Data.PotionPrice);
+        public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv);
+        public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv);
+        public static int TrainingCost(Game g, int lv) => Priced(g, Data.Training, 1 * lv);
+
+        /// <summary>價格對來客的吸引力：便宜的店客人多、貴的店客人少（倍率 1 時是 1）</summary>
+        public static double Appeal(Game g, string shop)
+        {
+            double k = 1 / PriceMul(g, shop);
+            return Math.Max(0.15, Math.Min(2.5, k * k));
+        }
 
         /// <summary>有沒有 +n 的裝備可以賣（商店等級也要夠）。kind 是 weapon 或 armor</summary>
         public static bool CanSellGear(Game g, string kind, int n)

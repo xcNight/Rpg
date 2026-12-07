@@ -52,8 +52,9 @@ namespace BorderLord.Core
             foreach (var b in g.Buildings) if (b.Owner == Data.OwnerGuild) upkeep += Data.Buildings[b.Id].Upkeep * b.Lv;
             g.Gold = Math.Max(0, g.Gold - upkeep);
             int paid = Guild.PayWorkers(g, log);
-            int bought = ledger.Buy, desk = ledger.Desk;
-            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income + desk}（商店 {shopIncome}、狩獵 {huntIncome}、櫃台 {desk}），支出 {upkeep + paid + tax + bought}（維護 {upkeep}、工人 {paid}、收購 {bought}、繳稅 {tax}）。");
+            int repaid = Guild.CollectDebts(g);
+            int bought = ledger.Buy, desk = ledger.Desk, lent = ledger.Lent;
+            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income + desk + repaid}（商店 {shopIncome}、狩獵 {huntIncome}、櫃台 {desk}、還款 {repaid}），支出 {upkeep + paid + tax + bought + lent}（維護 {upkeep}、工人 {paid}、收購 {bought}、借出 {lent}、繳稅 {tax}）。");
 
             bool poster = act == "recruit" && g.Gold >= Actions.RecruitPoster;
             if (poster) g.Gold -= Actions.RecruitPoster;

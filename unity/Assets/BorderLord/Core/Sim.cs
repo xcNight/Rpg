@@ -373,7 +373,9 @@ namespace BorderLord.Core
             double hpRatio = m.Hp / G.MaxHp(m);
             if (u.Downed || hpRatio < 0.45)
             {
-                if (Go(Data.Inn) || Go(Data.Guild)) return;
+                // 旅店太貴的話，有些人寧可回公會休息
+                bool inn = G.Rand(g) < Math.Min(1, Economy.Appeal(g, Data.Inn));
+                if ((inn && Go(Data.Inn)) || Go(Data.Guild)) return;
             }
             if (m.Id == G.MasterId)
             {
@@ -388,13 +390,17 @@ namespace BorderLord.Core
             {
                 int shop = G.LevelOf(g, k);
                 int cur = m.GearOf(k);
-                if (shop > 0 && cur < Data.GearCap(shop) && m.Gold >= Data.GearPrice(cur + 1) && Economy.CanSellGear(g, k, cur + 1) && Go(k)) return;
+                if (shop <= 0 || cur >= Data.GearCap(shop) || !Economy.CanSellGear(g, k, cur + 1)) continue;
+                int cost = Economy.GearCost(g, k, cur + 1);
+                if (m.Gold >= cost && Go(k)) return;
+                // 錢不夠：向公會借（排隊到貸款櫃台）
+                if (Guild.WantLoan(g, m, cost) && Go(Data.Guild)) return;
             }
             var options = new List<(Func<bool> fn, double w)>
             {
                 (ToFieldFn, hpRatio > 0.65 ? 4 : 0),
-                (() => Go(Data.Tavern), m.Gold > 0 ? 2 : 0),
-                (() => Go(Data.Training), 2),
+                (() => Go(Data.Tavern), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Tavern) : 0),
+                (() => Go(Data.Training), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Training) : 0),
                 (() => Go(Data.Temple), hpRatio < 0.9 ? 1 : 0),
                 (() => Wander(g, live, u), 1),
             };
@@ -503,20 +509,20 @@ namespace BorderLord.Core
             switch (b.Id)
             {
                 case Data.Tavern:
-                    Spend(2 * lv);
+                    Spend(Economy.TavernCost(g, lv));
                     break;
                 case Data.Inn:
                     m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * (0.15 + 0.1 * lv));
-                    Spend(3 * lv);
+                    Spend(Economy.InnCost(g, lv));
                     break;
                 case Data.Weapon:
                 case Data.Armor:
                 {
                     string k = b.Id;
                     int cur = m.GearOf(k);
-                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= Data.GearPrice(cur + 1) && Economy.CanSellGear(g, k, cur + 1))
+                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= Economy.GearCost(g, k, cur + 1) && Economy.CanSellGear(g, k, cur + 1))
                     {
-                        int p = Data.GearPrice(cur + 1);
+                        int p = Economy.GearCost(g, k, cur + 1);
                         Economy.TakeStock(g, Data.GearItem(k, cur + 1));
                         m.Gold -= p;
                         m.AddGear(k);
@@ -526,8 +532,14 @@ namespace BorderLord.Core
                     break;
                 }
                 case Data.Training:
+                {
+                    // 付訓練費才能練（付不起就白跑一趟）
+                    int fee = Economy.TrainingCost(g, lv);
+                    if (m.Gold < fee) break;
+                    Spend(fee);
                     GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
                     break;
+                }
                 case Data.Guild:
                     m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
                     Guild.QueueSell(g, m);
@@ -1150,6 +1162,7 @@ namespace BorderLord.Core
                 g.Dead.Add(new DeadRecord { Name = m.Name, Cls = m.Cls, Lv = m.Lv, Day = g.Day, Where = d.Name });
                 g.Members.Remove(m);
                 Guild.LeaveTeam(g, m.Id);
+                Guild.WriteOff(g, m);
                 live.Units.RemoveAll(x => x.Id == m.Id);
                 G.AddLog(g, $"💀 {m.Name}在{d.Name}陣亡了。");
             }

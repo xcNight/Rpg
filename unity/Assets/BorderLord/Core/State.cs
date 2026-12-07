@@ -25,6 +25,8 @@ namespace BorderLord.Core
         public int Team;
         /// <summary>身上帶著、還沒賣給公會的素材</summary>
         public Dictionary<string, int> Bag = new Dictionary<string, int>();
+        /// <summary>欠公會的錢（含利息），每天從身上的錢還一半</summary>
+        public int Debt;
 
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
@@ -185,6 +187,8 @@ namespace BorderLord.Core
         public int Buy;
         /// <summary>今天的登記費與委託抽成</summary>
         public int Desk;
+        /// <summary>今天借出去的錢與收回來的錢</summary>
+        public int Lent, Repaid;
     }
 
     public sealed class Craft
@@ -204,6 +208,8 @@ namespace BorderLord.Core
         public int Expeditions, Kills, Income;
         /// <summary>收購過幾批素材</summary>
         public int Bought;
+        /// <summary>收不回來的貸款</summary>
+        public int BadDebt;
     }
 
     /// <summary>向領主提出的建設申請（新建或升級）</summary>
@@ -235,7 +241,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 3;
+        public const int Version = 4;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -272,6 +278,12 @@ namespace BorderLord.Core
         public Dictionary<string, double> PostWork = new Dictionary<string, double>();
         /// <summary>招標滿 Guild.BidHours 小時後自動決標</summary>
         public bool AutoAward = true;
+        /// <summary>公會的店的價格倍率（建築代號 → 0.6～1.6）</summary>
+        public Dictionary<string, double> Prices = new Dictionary<string, double>();
+        /// <summary>貸款：開放與否、利率、單筆上限</summary>
+        public bool LoansOn = true;
+        public double LoanRate = 0.1;
+        public int LoanMax = 100;
         /// <summary>倉庫裡的素材</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();
         /// <summary>商店做好、等著賣的商品</summary>

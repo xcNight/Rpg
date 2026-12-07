@@ -116,7 +116,9 @@ namespace BorderLord.Core
             if (!g.Workers.Concat(g.WorkerCands).All(w => w != null && w.Name != null && w.Skill >= 1 && w.Skill <= 3 && (w.Post == null || Guild.Posts.Contains(w.Post)))) return false;
             if (!g.Jobs.All(j => j != null && Guild.Posts.Contains(j.Kind) && Finite(j.Wait))) return false;
             if (!ValidBag(g.BuyPrice, Data.MatList) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
-            if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList))) return false;
+            if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList) && m.Debt >= 0)) return false;
+            if (g.Prices == null || !g.Prices.All(kv => Economy.PricedShops.Contains(kv.Key) && Finite(kv.Value) && kv.Value >= Economy.PriceMin - 1e-9 && kv.Value <= Economy.PriceMax + 1e-9)) return false;
+            if (!Finite(g.LoanRate) || g.LoanRate < 0 || g.LoanRate > Guild.LoanRateMax || g.LoanMax < 0) return false;
             if (g.Event != null && (g.Event.Id == null || !Events.Defs.ContainsKey(g.Event.Id) || g.Event.Who == null)) return false;
             if (g.Event?.Id == "quarrel" && g.Event.Who.Count < 2) return false;
             return true;

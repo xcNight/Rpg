@@ -133,6 +133,7 @@ namespace BorderLord.Core
             var m = G.Member(g, id);
             g.Members.Remove(m);
             Guild.LeaveTeam(g, id);
+            Guild.WriteOff(g, m);
             G.AddLog(g, $"{m.Name}離開了公會。");
         }
 
@@ -181,9 +182,10 @@ namespace BorderLord.Core
                 {
                     if (m.Id != G.MasterId)
                     {
-                        if (m.Gold < Data.PotionPrice) break;
-                        m.Gold -= Data.PotionPrice;
-                        earned += Data.PotionPrice;
+                        int cost = Economy.PotionCost(g);
+                        if (m.Gold < cost) break;
+                        m.Gold -= cost;
+                        earned += cost;
                     }
                     Economy.TakeStock(g, Data.Potion);
                     e.Potions[id]++;

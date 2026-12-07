@@ -895,5 +895,63 @@ namespace BorderLord.Tests
             Assert.That(back.Jobs.Count, Is.EqualTo(1));
             Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
         }
+
+        // ── 第三階段：定價與貸款 ──
+        [Test]
+        public void 店的價格倍率影響售價與吸引力()
+        {
+            var g = G.NewGame(1);
+            int normal = Economy.GearCost(g, Data.Weapon, 2);
+            Economy.SetPrice(g, Data.Weapon, 1.5);
+            Assert.That(Economy.GearCost(g, Data.Weapon, 2), Is.EqualTo((int)Math.Round(Data.GearPrice(2) * 1.5)));
+            Assert.That(Economy.GearCost(g, Data.Weapon, 2), Is.GreaterThan(normal));
+            Assert.That(Economy.Appeal(g, Data.Weapon), Is.LessThan(1));
+            Economy.SetPrice(g, Data.Tavern, 0.1);
+            Assert.That(Economy.PriceMul(g, Data.Tavern), Is.EqualTo(Economy.PriceMin));
+            Assert.That(Economy.Appeal(g, Data.Tavern), Is.GreaterThan(1));
+        }
+
+        [Test]
+        public void 貸款_櫃台借錢_每天還一半_陣亡收不回來()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 1000;
+            g.Time = Sim.DaySeconds * 4 / 24.0;
+            var m = g.Members[1];
+            m.Gold = 10;
+            Assert.That(Guild.WantLoan(g, m, 60), Is.True);
+            Assert.That(Guild.WantLoan(g, m, 60), Is.False);
+            for (int i = 0; i < 30; i++) Guild.Step(g, 0.1);
+            Assert.That(m.Gold, Is.EqualTo(60));
+            Assert.That(m.Debt, Is.EqualTo((int)Math.Round(50 * (1 + g.LoanRate))));
+            Assert.That(g.Gold, Is.EqualTo(950));
+            int debt = m.Debt;
+            int got = Guild.CollectDebts(g);
+            Assert.That(got, Is.EqualTo(30));
+            Assert.That(m.Debt, Is.EqualTo(debt - 30));
+            Guild.WriteOff(g, m);
+            Assert.That(g.Stats.BadDebt, Is.EqualTo(debt - 30));
+            // 關掉貸款、超過上限都不借
+            var a = g.Members[2];
+            a.Gold = 0;
+            Guild.SetLoan(g, true, 0.1, 20);
+            Assert.That(Guild.WantLoan(g, a, 60), Is.False);
+            Guild.SetLoan(g, false, 0.1, 500);
+            Assert.That(Guild.WantLoan(g, a, 60), Is.False);
+        }
+
+        [Test]
+        public void 定價與貸款可以存檔讀回()
+        {
+            var g = G.NewGame(1);
+            Economy.SetPrice(g, Data.Inn, 1.3);
+            g.Members[1].Debt = 40;
+            Guild.SetLoan(g, true, 0.2, 200);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(Economy.PriceMul(back, Data.Inn), Is.EqualTo(1.3));
+            Assert.That(back.Members[1].Debt, Is.EqualTo(40));
+            Assert.That(back.LoanRate, Is.EqualTo(0.2));
+        }
     }
 }

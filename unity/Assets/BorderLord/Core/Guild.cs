@@ -8,11 +8,11 @@ namespace BorderLord.Core
 {
     public static class Guild
     {
-        public const string PostBuy = "buy", PostTender = "tender", PostRegister = "register";
-        public static readonly string[] Posts = { PostBuy, PostTender, PostRegister };
+        public const string PostBuy = "buy", PostTender = "tender", PostRegister = "register", PostLoan = "loan";
+        public static readonly string[] Posts = { PostBuy, PostTender, PostRegister, PostLoan };
 
         public static string PostName(string post) =>
-            post == PostBuy ? "素材收購" : post == PostTender ? "委託招標" : post == PostRegister ? "團隊登記" : "未分配";
+            post == PostBuy ? "素材收購" : post == PostTender ? "委託招標" : post == PostRegister ? "團隊登記" : post == PostLoan ? "貸款" : "未分配";
 
         // ── 時間 ──
         /// <summary>一天從幾點開始（Game.Time = 0 的時刻）</summary>
@@ -337,6 +337,8 @@ namespace BorderLord.Core
             {
                 case PostBuy:
                     return ProcessSell(g, job);
+                case PostLoan:
+                    return ProcessLoan(g, job);
                 case PostRegister:
                 {
                     var why = WhyNotRegister(g, job.Who);
@@ -349,6 +351,71 @@ namespace BorderLord.Core
                     return true;
             }
         }
+
+        // ── 貸款 ──
+        public const double LoanRateMax = 0.5;
+        public const int LoanMaxCap = 600;
+
+        public static void SetLoan(Game g, bool on, double rate, int max)
+        {
+            g.LoansOn = on;
+            g.LoanRate = Math.Round(Math.Max(0, Math.Min(LoanRateMax, rate)), 2);
+            g.LoanMax = Math.Max(0, Math.Min(LoanMaxCap, max));
+        }
+
+        /// <summary>冒險者想買 cost 的東西但錢不夠：符合條件就到櫃台排隊借錢，回傳有沒有排上</summary>
+        public static bool WantLoan(Game g, Adventurer m, int cost)
+        {
+            int lack = cost - m.Gold;
+            if (!g.LoansOn || lack <= 0 || lack > g.LoanMax || m.Debt > 0 || m.Id == G.MasterId) return false;
+            if (g.Jobs.Any(j => j.Kind == PostLoan && j.Who == m.Id)) return false;
+            g.Jobs.Add(new CounterJob { Id = g.NextId++, Kind = PostLoan, Who = m.Id, Quest = cost });
+            return true;
+        }
+
+        /// <summary>處理一件貸款：借給他差的錢，欠款加上利息。公會錢不夠就先等</summary>
+        static bool ProcessLoan(Game g, CounterJob job)
+        {
+            var m = G.Member(g, job.Who);
+            if (m == null || !g.LoansOn || m.Debt > 0) return true;
+            int lack = job.Quest - m.Gold;
+            if (lack <= 0 || lack > g.LoanMax) return true;
+            if (g.Gold < lack) return false;
+            g.Gold -= lack;
+            m.Gold += lack;
+            m.Debt = (int)Math.Round(lack * (1 + g.LoanRate));
+            g.Ledger.Lent += lack;
+            G.AddLog(g, $"🏦 借給{m.Name} {lack} 金幣（要還 {m.Debt}）。");
+            return true;
+        }
+
+        /// <summary>每天還款：欠錢的人把身上的錢拿一半出來還</summary>
+        public static int CollectDebts(Game g)
+        {
+            int total = 0;
+            foreach (var m in g.Members)
+            {
+                if (m.Debt <= 0) continue;
+                int pay = Math.Min(m.Debt, (m.Gold + 1) / 2);
+                if (pay <= 0) continue;
+                m.Gold -= pay;
+                m.Debt -= pay;
+                g.Gold += pay;
+                total += pay;
+            }
+            return total;
+        }
+
+        /// <summary>欠錢的人陣亡或離開：收不回來</summary>
+        public static void WriteOff(Game g, Adventurer m)
+        {
+            if (m == null || m.Debt <= 0) return;
+            g.Stats.BadDebt += m.Debt;
+            G.AddLog(g, $"🏦 {m.Name}欠的 {m.Debt} 金幣收不回來了。");
+            m.Debt = 0;
+        }
+
+        public static int Outstanding(Game g) => g.Members.Sum(m => m.Debt);
 
         /// <summary>櫃台排隊的件數（給介面）</summary>
         public static int Queue(Game g, string post) => g.Jobs.Count(j => j.Kind == post);

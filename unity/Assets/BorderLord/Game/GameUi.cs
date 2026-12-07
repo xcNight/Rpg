@@ -745,6 +745,7 @@ namespace BorderLord.App
             string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・錢 {a.Gold}");
             var team = Core.G.TeamOf(g, a.Team);
             if (team != null) sub += $"\n團隊：{team.Name}";
+            if (a.Debt > 0) sub += $"・<color={Theme.GoldHex}>欠公會 {a.Debt}</color>";
             if (a.Bag.Values.Sum() > 0) sub += (team != null ? "・" : "\n") + "身上的素材：" + Txt.Bag(a.Bag.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value));
             if (extra != null) sub += "\n" + extra;
             return new Item
@@ -1068,6 +1069,25 @@ namespace BorderLord.App
                 items.Add(new Item { Kind = Item.Card, Title = Guild.PostName(post), Right = $"排隊 {Guild.Queue(g, post)} 件", Sub = $"負責：{who}・每小時處理 {Guild.PostRate(g, post):0.#} 件" });
             }
 
+            int owed = Guild.Outstanding(g);
+            items.Add(new Item
+            {
+                Kind = Item.Card,
+                Title = "貸款",
+                Right = g.LoansOn ? "開放中" : "暫停",
+                Sub = $"冒險者想買裝備但錢不夠時，會到櫃台借差額，之後每天把身上的錢拿一半出來還。利率 {Mathf.RoundToInt((float)(g.LoanRate * 100))}%・單筆上限 {g.LoanMax} 金幣\n" +
+                      $"借出未還 {owed} 金幣・收不回來的累計 {g.Stats.BadDebt} 金幣（欠錢的人陣亡或離開就收不回來）",
+                Btns = new List<Btn>
+                {
+                    new Btn(g.LoansOn ? "暫停貸款" : "開放貸款", Do(() => Guild.SetLoan(g, !g.LoansOn, g.LoanRate, g.LoanMax))),
+                    new Btn("利率 −5%", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate - 0.05, g.LoanMax)), g.LoanRate > 0.001),
+                    new Btn("利率 +5%", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate + 0.05, g.LoanMax)), g.LoanRate < Guild.LoanRateMax - 0.001),
+                },
+            });
+            items.Add(Item.Row(
+                new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
+                new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
+
             items.Add(Item.H($"工人 {g.Workers.Count}／{Guild.MaxWorkers(g)}"));
             if (g.Workers.Count == 0) items.Add(Item.N("還沒有工人。雇用工人顧櫃台，業務才不會一直排隊。"));
             foreach (var w in g.Workers)
@@ -1139,7 +1159,7 @@ namespace BorderLord.App
                     if (!Core.G.BusyIds(g).Contains(a.Id))
                     {
                         string key = "dismiss:" + a.Id;
-                        card.Btns.Add(new Btn(Confirm(key, "除名", "確定除名？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
+                        card.Btns.Add(new Btn(Confirm(key, "除名", a.Debt > 0 ? $"確定？欠款 {a.Debt} 收不回" : "確定除名？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
                     }
                     items.Add(card);
                 }
@@ -1226,6 +1246,29 @@ namespace BorderLord.App
                     Sub = string.Join("\n", lines),
                     Bars = c != null ? new List<(float, Color)> { ((float)(c.T / Economy.CraftTime(c.Item, lv)), Theme.Bar) } : null,
                     Btns = new List<Btn> { new Btn(off ? "恢復生產" : "暫停生產", Do(() => Economy.ToggleCraft(g, shop))) },
+                });
+            }
+            items.Add(Item.H("價格"));
+            items.Add(Item.N("調整公會的店的價格（0.6～1.6 倍）。便宜的店客人比較多，但每次賺得少；貴的店客人少，冒險者也要存比較久才買得起裝備。"));
+            foreach (var sh in Economy.PricedShops)
+            {
+                if (Core.G.LevelOf(g, sh) == 0) continue;
+                string shop = sh;
+                double mul = Economy.PriceMul(g, sh);
+                int lv = Core.G.LevelOf(g, sh);
+                string example = sh == Data.Tavern ? $"一杯 {Economy.TavernCost(g, lv)} 金幣" : sh == Data.Inn ? $"住一晚 {Economy.InnCost(g, lv)} 金幣" : sh == Data.Training ? $"練一次 {Economy.TrainingCost(g, lv)} 金幣" : sh == Data.Apothecary ? $"藥水一瓶 {Economy.PotionCost(g)} 金幣" : $"+1 裝備 {Economy.GearCost(g, sh, 1)} 金幣、+3 裝備 {Economy.GearCost(g, sh, 3)} 金幣";
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = Data.Buildings[sh].Name,
+                    Right = $"價格 ×{mul:0.0}",
+                    Sub = $"{example}・來客 ×{Economy.Appeal(g, sh):0.0}",
+                    Btns = new List<Btn>
+                    {
+                        new Btn("降價", Do(() => Economy.SetPrice(g, shop, mul - 0.1)), mul > Economy.PriceMin + 1e-6),
+                        new Btn("恢復原價", Do(() => Economy.SetPrice(g, shop, 1)), System.Math.Abs(mul - 1) > 1e-6),
+                        new Btn("漲價", Do(() => Economy.SetPrice(g, shop, mul + 0.1)), mul < Economy.PriceMax - 1e-6),
+                    },
                 });
             }
             return items;
