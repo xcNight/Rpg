@@ -346,6 +346,7 @@ flowchart LR
 - **拍照模式**：設定裡進入（電腦版按 H），隱藏全部介面，只留「拍照」「結束拍照」；截圖存在 `persistentDataPath/Screenshots`（電腦版 2 倍大小）。電腦版 F12 隨時截圖。手機版的截圖目前存在遊戲自己的資料夾，要存進相簿得另外接外掛。
 - **文字大小**：標準／大（×1.15）／特大（×1.3），放大清單與劇情對話（這些地方高度會自動調整；上方 HUD 等固定大小的地方不變）。
 - **存檔匯出匯入**：存檔用 GZip 壓縮後轉成 `BG1:` 開頭的一行文字（`Save.ExportCode`／`ImportCode`），複製到剪貼簿並存成 `borderlord-export.txt`；匯入要按兩次確認，蓋掉前把原本的存檔備份成 `.before-import`。
+- **自動測試**（`.github/workflows/tests.yml`）：每次推送到 GitHub 都會自動跑核心測試（含機器人平衡模擬）與 Unity 程式編譯檢查；結果在 GitHub 專案的「Actions」頁。
 
 ## 十四、待定
 
