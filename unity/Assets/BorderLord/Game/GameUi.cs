@@ -919,7 +919,9 @@ namespace BorderLord.App
             bool show = r != null && (r.Warned || r.Active) && !bannerBox.activeSelf && g.Story.Showing == null;
             raidBox.SetActive(show);
             if (!show) return;
-            raidText.text = r.Active
+            raidText.text = r.Active && r.Waiting
+                ? $"突襲中！沒人值夜，緊急委託約 {System.Math.Max(0.5, r.PostAt - r.T):0.#} 小時後發布・已擊倒 {r.Killed}／{r.Count}"
+                : r.Active
                 ? $"突襲中！已擊倒 {r.Killed}／{r.Count}・緊急委託：參戰的團隊依貢獻分 {r.Pool} 金幣"
                 : $"突襲預警：第 {r.Day} 天晚上 {r.Hour} 點，大約 {r.Count} 隻{(r.Mercs ? "傭兵" : "魔物")}";
         }
@@ -1633,6 +1635,17 @@ namespace BorderLord.App
                 items.Add(new Item { Kind = Item.Card, Title = Guild.PostName(post), Right = $"排隊 {Guild.Queue(g, post)} 件", Sub = $"負責：{who}・每小時處理 {Guild.PostRate(g, post):0.#} 件" });
             }
 
+            if (Features.On(g, Features.Raids))
+            {
+                var night = g.Workers.Where(w => w.Post == Guild.PostNight).ToList();
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "值夜", Right = night.Count > 0 ? "有人值夜" : "沒人值夜",
+                    Sub = (night.Count > 0 ? $"負責：{string.Join("、", night.Select(w => w.Name))}" : $"<color={Theme.WarnHex}>沒人值夜</color>") +
+                          $"。打烊時有突襲，有人值夜才能馬上發布緊急委託；沒人值夜要等公會長被叫醒（約 {Raids.WakeHours:0} 小時），這段時間冒險者不會出來迎戰。值夜的工人不顧櫃台，薪水 ×{Guild.NightWageMul}。在「工人」分頁安排。",
+                });
+            }
+
             int owed = Guild.Outstanding(g);
             if (Features.On(g, Features.Loans) && !Edition.Lite) items.Add(new Item
             {
@@ -1663,7 +1676,9 @@ namespace BorderLord.App
             foreach (var w in g.Workers)
             {
                 int wid = w.Id;
-                string next = Guild.Posts[(System.Array.IndexOf(Guild.Posts, w.Post) + 1) % Guild.Posts.Length];
+                // 依序換崗位（還沒開放的貸款、值夜跳過）
+                var posts = Guild.AllPosts.Where(p => (p != Guild.PostLoan || Features.On(g, Features.Loans)) && (p != Guild.PostNight || Features.On(g, Features.Raids))).ToList();
+                string next = posts[(posts.IndexOf(w.Post) + 1) % posts.Count];
                 string key = "fire:" + w.Id;
                 items.Add(new Item
                 {

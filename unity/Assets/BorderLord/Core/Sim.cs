@@ -677,7 +677,7 @@ namespace BorderLord.Core
                 return true;
             }
             // 突襲：在鎮上的成員（冒險者、公會兵、公會長）迎戰
-            if (m != null && !u.Downed && g.Raid != null && g.Raid.Active && m.Hp > G.MaxHp(m) * 0.3 && u.Goal.Type != Goal.GatherT && u.Goal.Type != Goal.DepartT
+            if (m != null && !u.Downed && Raids.Fights(g, m) && m.Hp > G.MaxHp(m) * 0.3 && u.Goal.Type != Goal.GatherT && u.Goal.Type != Goal.DepartT
                 && live.Monsters.Any(x => x.Scene == Town))
             {
                 u.Path = new List<Tile>();
@@ -1503,15 +1503,12 @@ namespace BorderLord.Core
             if (r == null) return;
             if (!r.Active)
             {
-                if (g.Day > r.Day || (g.Day == r.Day && Guild.Hour(g) >= r.Hour))
-                {
-                    r.Active = true;
-                    G.AddLog(g, r.Mercs ? "⚔️ 馬爾科帶著傭兵攻進石溪鎮！公會發布緊急委託，鎮上的人一起迎戰！" : "⚔️ 魔物攻進石溪鎮！公會發布緊急委託，鎮上的人一起迎戰！");
-                }
+                if (g.Day > r.Day || (g.Day == r.Day && Guild.Hour(g) >= r.Hour)) Raids.Begin(g);
                 return;
             }
             double h = Guild.Hours(dt);
             r.T += h;
+            Raids.StepPost(g);
             // 每半小時從城鎮的出口冒出一隻
             if (r.Spawned < r.Count && r.T >= r.Spawned * 0.5)
             {

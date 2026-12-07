@@ -897,6 +897,41 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 值夜_打烊時有人值夜才馬上發布緊急委託()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 1000;
+            var w = g.WorkerCands[0];
+            Guild.Hire(g, w.Id, Guild.PostBuy);
+            Assert.That(Guild.NightWatch(g), Is.False);
+            int day = Guild.WageToday(g, w);
+            // 打烊時沒人值夜：要等
+            g.Time = (22 - Guild.DayStartHour) * Sim.DaySeconds / 24.0;
+            Assert.That(Guild.IsOpen(g), Is.False);
+            g.Raid = new Raid { Day = g.Day, Count = 3, Rank = 1 };
+            Raids.Begin(g);
+            Assert.That(g.Raid.Waiting, Is.True);
+            var adv = G.MakeAdventurer(g, Data.Warrior, 3);
+            var sol = G.MakeAdventurer(g, Data.Warrior, 3);
+            sol.Soldier = true;
+            Assert.That(Raids.Fights(g, adv), Is.False);
+            Assert.That(Raids.Fights(g, sol), Is.True);
+            g.Raid.T = Raids.WakeHours;
+            Raids.StepPost(g);
+            Assert.That(g.Raid.Waiting, Is.False);
+            Assert.That(Raids.Fights(g, adv), Is.True);
+            // 有人值夜：馬上發布；值夜的薪水比較高、不顧櫃台
+            Guild.Assign(g, w.Id, Guild.PostNight);
+            Assert.That(Guild.NightWatch(g), Is.True);
+            Assert.That(Guild.WageToday(g, w), Is.GreaterThan(day));
+            Assert.That(Guild.PostRate(g, Guild.PostBuy), Is.EqualTo(Guild.MasterRate));
+            g.Raid = new Raid { Day = g.Day, Count = 3, Rank = 1 };
+            Raids.Begin(g);
+            Assert.That(g.Raid.Waiting, Is.False);
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
         public void 收集委託_團隊把素材交到櫃台()
         {
             var g = G.NewGame(1);

@@ -153,7 +153,7 @@ namespace BorderLord.Core
             if (g.Teams == null || g.Workers == null || g.WorkerCands == null || g.Jobs == null || g.BuyPrice == null || g.PostWork == null) return false;
             if (g.OpenHour < 0 || g.OpenHour > 23 || g.CloseHour < 0 || g.CloseHour > 23) return false;
             if (!g.Teams.All(t => t != null && t.Name != null && t.Members != null)) return false;
-            if (!g.Workers.Concat(g.WorkerCands).All(w => w != null && w.Name != null && w.Skill >= 1 && w.Skill <= 3 && (w.Post == null || Guild.Posts.Contains(w.Post)))) return false;
+            if (!g.Workers.Concat(g.WorkerCands).All(w => w != null && w.Name != null && w.Skill >= 1 && w.Skill <= 3 && (w.Post == null || Guild.AllPosts.Contains(w.Post)))) return false;
             if (!g.Jobs.All(j => j != null && Guild.Posts.Contains(j.Kind) && Finite(j.Wait))) return false;
             if (!ValidBag(g.BuyPrice, Data.MatList) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
             if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList) && m.Debt >= 0)) return false;

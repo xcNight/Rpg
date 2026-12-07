@@ -10,9 +10,18 @@ namespace BorderLord.Core
     {
         public const string PostBuy = "buy", PostTender = "tender", PostRegister = "register", PostLoan = "loan";
         public static readonly string[] Posts = { PostBuy, PostTender, PostRegister, PostLoan };
+        /// <summary>值夜：不顧櫃台；打烊時有突襲，緊急委託才能馬上發布</summary>
+        public const string PostNight = "night";
+        /// <summary>工人可以分配的所有崗位（櫃台四個＋值夜）</summary>
+        public static readonly string[] AllPosts = { PostBuy, PostTender, PostRegister, PostLoan, PostNight };
+        /// <summary>值夜的薪水倍率</summary>
+        public const double NightWageMul = 1.3;
 
         public static string PostName(string post) =>
-            post == PostBuy ? "素材收購" : post == PostTender ? "委託招標" : post == PostRegister ? "團隊登記" : post == PostLoan ? "貸款" : "未分配";
+            post == PostBuy ? "素材收購" : post == PostTender ? "委託招標" : post == PostRegister ? "團隊登記" : post == PostLoan ? "貸款" : post == PostNight ? "值夜" : "未分配";
+
+        /// <summary>有沒有人值夜</summary>
+        public static bool NightWatch(Game g) => g.Workers.Any(w => w.Post == PostNight);
 
         // ── 時間 ──
         /// <summary>一天從幾點開始（Game.Time = 0 的時刻）</summary>
@@ -55,7 +64,10 @@ namespace BorderLord.Core
         public const double MasterRate = 0.5;
         public static int MaxWorkers(Game g) => 1 + Math.Max(1, G.LevelOf(g, Data.Guild));
         /// <summary>營業超過 12 小時，每多 1 小時薪水多 10%</summary>
-        public static int WageToday(Game g, Worker w) => (int)Math.Round(w.Wage * (1 + 0.1 * Math.Max(0, OpenHours(g) - 12)));
+        /// <summary>今天的薪水：櫃台的人營業超過 12 小時有加班費；值夜的人固定 ×1.3</summary>
+        public static int WageToday(Game g, Worker w) => w.Post == PostNight
+            ? (int)Math.Round(w.Wage * NightWageMul)
+            : (int)Math.Round(w.Wage * (1 + 0.1 * Math.Max(0, OpenHours(g) - 12)));
 
         public static double PostRate(Game g, string post)
         {
@@ -105,7 +117,7 @@ namespace BorderLord.Core
         public static void Assign(Game g, int id, string post)
         {
             var w = g.Workers.FirstOrDefault(x => x.Id == id);
-            if (w == null || (post != null && !Posts.Contains(post))) return;
+            if (w == null || (post != null && !AllPosts.Contains(post))) return;
             w.Post = post;
         }
 

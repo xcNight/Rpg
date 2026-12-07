@@ -56,6 +56,9 @@ namespace BorderLord.Core
             // 工人：每個崗位至少一人
             foreach (var c in g.WorkerCands.OrderByDescending(x => x.Skill).ToList())
                 if (g.Workers.Count < Math.Min(3, Guild.MaxWorkers(g)) && Guild.WhyNotHire(g, c.Id) == null && g.Gold - c.Fee > Reserve) Guild.Hire(g, c.Id);
+            // 值夜：突襲開放後，工人有 3 個以上就讓能力最低的人值夜
+            if (Features.On(g, Features.Raids) && g.Workers.Count >= 3 && !Guild.NightWatch(g))
+                Guild.Assign(g, g.Workers.OrderBy(w => w.Skill).First().Id, Guild.PostNight);
             // 建造：依序申請，信任度夠、錢夠才申請，保留薪水
             foreach (var id in BuildOrder)
             {

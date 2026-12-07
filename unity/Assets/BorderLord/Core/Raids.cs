@@ -27,6 +27,9 @@ namespace BorderLord.Core
         public Dictionary<int, int> Contrib = new Dictionary<int, int>();
         /// <summary>領主出的獎金</summary>
         public int Pool;
+        /// <summary>打烊時沒人值夜：緊急委託還沒發布（冒險者不會出來迎戰），等到 T 到 PostAt 才發布</summary>
+        public bool Waiting;
+        public double PostAt;
     }
 
     public static class Raids
@@ -67,6 +70,37 @@ namespace BorderLord.Core
         }
 
         /// <summary>今天會有預警過的突襲：冒險者留在鎮上準備</summary>
+        /// <summary>沒人值夜時，緊急委託延後幾小時發布（要先把公會長叫醒）</summary>
+        public const double WakeHours = 2;
+
+        /// <summary>突襲開始：營業中或有人值夜就馬上發布緊急委託，否則要等公會長被叫醒</summary>
+        public static void Begin(Game g)
+        {
+            var r = g.Raid;
+            r.Active = true;
+            string who = r.Mercs ? "馬爾科帶著傭兵攻進石溪鎮！" : "魔物攻進石溪鎮！";
+            if (Guild.IsOpen(g) || Guild.NightWatch(g))
+            {
+                G.AddLog(g, $"⚔️ {who}" + (Guild.IsOpen(g) ? "" : "值夜的工人立刻敲鐘，") + "公會發布緊急委託，鎮上的人一起迎戰！");
+                return;
+            }
+            r.Waiting = true;
+            r.PostAt = WakeHours;
+            G.AddLog(g, $"⚔️ {who}公會已經打烊、沒人值夜，緊急委託要等公會長被叫醒才能發布（約 {WakeHours:0} 小時）。現在只有守兵和公會兵在擋。");
+        }
+
+        /// <summary>每一步：時間到了就發布緊急委託</summary>
+        public static void StepPost(Game g)
+        {
+            var r = g.Raid;
+            if (r == null || !r.Waiting || r.T < r.PostAt) return;
+            r.Waiting = false;
+            G.AddLog(g, "📢 公會長被叫醒了，緊急委託發布，冒險者們衝出來迎戰！");
+        }
+
+        /// <summary>突襲中這個人會不會出來打：緊急委託還沒發布時，只有公會兵會出手</summary>
+        public static bool Fights(Game g, Adventurer m) => g.Raid != null && g.Raid.Active && (!g.Raid.Waiting || m.Soldier);
+
         public static bool Bracing(Game g) => g.Raid != null && g.Raid.Warned && (g.Raid.Day == g.Day || g.Raid.Active);
 
         public static int GuardPower(Game g) => (int)Math.Round((6 + 2 * g.Raid.Rank) * (Pact(g) ? 1.6 : 1));
