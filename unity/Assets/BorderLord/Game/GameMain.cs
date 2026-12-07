@@ -64,6 +64,7 @@ namespace BorderLord.App
         WorldView view;
         GameUi ui;
         double acc;
+        int storyTicks;
         float saveT;
         bool? paintAdd;
         int paintLast = -1;
@@ -374,8 +375,12 @@ namespace BorderLord.App
                     acc -= Sim.Step;
                     if (Sim.Tick(g, Live, Sim.Step)) newDay = true;
                     if (g.Over != null || g.Event != null) break;
-                    Story.Check(g);
-                    if (g.Story.Showing != null) break;
+                    // 劇情條件每 0.5 秒（遊戲時間）檢查一次就夠，4× 速度時省下不少運算
+                    if (++storyTicks % 5 == 0)
+                    {
+                        Story.Check(g);
+                        if (g.Story.Showing != null) break;
+                    }
                 }
                 // 新出發的隊伍：自動跳出小視窗
                 foreach (var e in g.Expeditions.Where(x => x.Phase != Phase.Gather))

@@ -460,13 +460,17 @@ namespace BorderLord.App
             if (g.Talk != null)
                 for (int y = 0; y < g.Talk.H; y++)
                     for (int x = 0; x < g.Talk.W; x++) quads.Add((new Tile(g.Talk.X + x, g.Talk.Y + y), new Color(0.7f, 0.45f, 1, 0.3f), 0.9f));
-            foreach (var p in g.Plots)
-                for (int y = 0; y < 3; y++)
-                    for (int x = 0; x < 2; x++)
-                    {
-                        var tile = new Tile(p.X + x, p.Y + y);
-                        if (World.Occupancy(g.Buildings)[World.TileIndex(tile.X, tile.Y)] == 0) quads.Add((tile, new Color(0.45f, 0.9f, 0.5f, 0.22f), 0.9f));
-                    }
+            if (g.Plots.Count > 0)
+            {
+                var occ = World.Occupancy(g.Buildings);
+                foreach (var p in g.Plots)
+                    for (int y = 0; y < 3; y++)
+                        for (int x = 0; x < 2; x++)
+                        {
+                            var tile = new Tile(p.X + x, p.Y + y);
+                            if (occ[World.TileIndex(tile.X, tile.Y)] == 0) quads.Add((tile, new Color(0.45f, 0.9f, 0.5f, 0.22f), 0.9f));
+                        }
+            }
             // 申請中的新建築：先用黃色標出位置
             foreach (var a in g.Applications)
             {

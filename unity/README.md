@@ -34,6 +34,14 @@
    - 鋪路模式中，左鍵拖曳是畫路；要移動地圖用右鍵或中鍵拖曳。
 4. 存檔在 `Application.persistentDataPath/borderlord-save.json`，每 5 秒與每天結束時自動存。想重來可以在「領主」面板最下面按「重新開始一局」。
 
+## 打包
+
+Unity 上方選單 **邊境公會**：
+- **設定 Android 打包**／**打包 Android（AAB）**：IL2CPP、ARM64、Android 8.0 以上、直式、AAB。上架前要把 `Editor/BuildSetup.cs` 裡的 `AppId` 改成自己的，並在 Player Settings → Publishing Settings 建立簽章金鑰（keystore），**金鑰一定要備份**。打包 Android 需要在 Unity Hub 安裝 Android Build Support。
+- **設定 Windows 打包**／**打包 Windows**／**打包 Windows（開發版，含測試工具）**：視窗模式、可以調整大小。
+
+專案沒有場景時，會自動建立 `Assets/BorderLord/Main.unity`（空場景，遊戲會自己啟動）。輸出在 `unity/Builds/`。
+
 ## 程式結構
 
 - `Core/`：遊戲規則（純 C#，和網頁版行為一致），有單元測試。
