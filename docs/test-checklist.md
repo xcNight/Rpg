@@ -4,7 +4,7 @@
 
 ## 〇、準備
 
-- [ ] 在 `Rpg` 資料夾的網址列輸入 `cmd`，執行 `git pull`，回到 Unity。
+- [ ] 取得最新程式：所有改動都在分支 **`claude/cool-keller-xysuas`**。第一次在 `Rpg` 資料夾執行 `git fetch origin` 與 `git checkout claude/cool-keller-xysuas`；之後每次測試前執行 `git pull`，再回到 Unity。
 - [ ] Unity 選單 **Window → General → Console** 打開主控台，按 **Clear** 清空。主控台出現紅字就是錯誤，請截圖。
 - [ ] **Game** 分頁設成 1080×1920 直式，按 ▶ 播放。
 - [ ] 主控台沒有紅字。
