@@ -31,6 +31,8 @@ namespace BorderLord.App
         readonly Image storyPortrait;
         readonly Text storyName, storyText, storyHint;
         readonly GameObject storyChoices;
+        readonly GameObject adBox;
+        readonly Text adText;
         readonly List<Button> storyChoiceBtns = new List<Button>();
         string storyScene;
         int storyIdx;
@@ -463,6 +465,15 @@ namespace BorderLord.App
             }
             storyChoices.SetActive(false);
             storyBox.SetActive(false);
+
+            // 測試用的廣告畫面（最上層，擋住所有點擊）
+            var ad = UiKit.Box(safe, new Color(0.05f, 0.04f, 0.03f, 0.92f), "ad");
+            adBox = ad.gameObject;
+            UiKit.Anchor(ad.rectTransform, 0, 0, 1, 1);
+            adText = UiKit.Label(ad.transform, "", 40, Theme.Light, TextAnchor.MiddleCenter);
+            UiKit.Shade(adText);
+            UiKit.Anchor(adText.rectTransform, 0.1f, 0.3f, 0.9f, 0.7f);
+            adBox.SetActive(false);
         }
 
         // ── 教學提示：醒目框圈出要按的地方，旁邊一個說明泡泡；每個提示只出現一次 ──
@@ -778,6 +789,8 @@ namespace BorderLord.App
             RefreshGoal();
             RefreshRaid();
             RefreshHint();
+            adBox.SetActive(m.adLeft > 0);
+            if (m.adLeft > 0) adText.text = $"（{m.AdKind}：測試用畫面）\n\n接上廣告平台之後，這裡會播放真正的廣告。\n\n{Mathf.CeilToInt(m.adLeft)}";
 
             // 面板與對話框：手指按著時不重建（以免打斷點擊）
             bool pressing = Input.GetMouseButton(0) || Input.touchCount > 0;
@@ -1400,6 +1413,7 @@ namespace BorderLord.App
                 int sid = sc.Id;
                 string state = sc.Region != null ? $"探查{Data.Fields[sc.Region].Name}中，還要 {Mathf.CeilToInt((float)sc.Left)} 小時" : sc.HurtUntil >= g.Day ? $"受傷休養到第 {sc.HurtUntil} 天" : "在公會待命";
                 var btns = new List<Btn>();
+                if (Ads.BoostsOn && sc.Region != null) btns.Add(BoostBtn(Boosts.Scout, sc.Id));
                 if (Staff.WhyNotSendScout(g, sc.Id, Data.Meadow) == null)
                     foreach (var f in Data.FieldList)
                     {
@@ -1805,7 +1819,7 @@ namespace BorderLord.App
             }
         }
 
-        string buyMsg;
+        string buyMsg, buyMsg2;
 
         /// <summary>試玩結束與購買完整版</summary>
         List<Item> TrialItems()
@@ -1854,6 +1868,7 @@ namespace BorderLord.App
                 new Btn($"模擬手機精簡版：{(PlayerPrefs.GetInt("sim_lite", 0) == 1 ? "開" : "關")}", Do(() => Edition.SetSim("sim_lite", PlayerPrefs.GetInt("sim_lite", 0) != 1))),
                 new Btn($"模擬試玩版：{(PlayerPrefs.GetInt("sim_trial", 0) == 1 ? "開" : "關")}", Do(() => Edition.SetSim("sim_trial", PlayerPrefs.GetInt("sim_trial", 0) != 1))),
                 new Btn("清除購買紀錄", Do(() => Edition.ResetPurchase()))));
+            items.Add(Item.Row(new Btn($"模擬手機廣告：{(PlayerPrefs.GetInt("sim_ads", 0) == 1 ? "開" : "關")}", Do(() => PlayerPrefs.SetInt("sim_ads", PlayerPrefs.GetInt("sim_ads", 0) == 1 ? 0 : 1)))));
             return items;
         }
 
@@ -1876,8 +1891,25 @@ namespace BorderLord.App
             return items;
         }
 
+        /// <summary>一個獎勵按鈕（手機免費版看廣告換；買了去除廣告就直接領）</summary>
+        Btn BoostBtn(string id, int target = 0)
+        {
+            var why = Boosts.WhyNot(g, id, target);
+            return new Btn(why ?? Ads.RewardLabel(Boosts.Name(g, id)) + $"（剩 {Boosts.Left(g, id)} 次）", () => Ads.Rewarded(() =>
+            {
+                Boosts.Apply(g, id, target);
+                panelDirty = modalDirty = true;
+            }), why == null);
+        }
+
         void MasterGoals(List<Item> items)
         {
+            if (Ads.BoostsOn)
+            {
+                items.Add(Item.H(Ads.Removed ? "每日獎勵" : "每日獎勵（看廣告領取）"));
+                items.Add(Item.Row(BoostBtn(Boosts.Gold)));
+                items.Add(Item.Row(BoostBtn(Boosts.Heal)));
+            }
             items.Add(Item.H("目標"));
             var goals = Story.Active(g);
             if (goals.Count == 0) items.Add(Item.N("目前沒有目標。"));
@@ -1962,6 +1994,14 @@ namespace BorderLord.App
             items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
             items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
             items.Add(Item.H("設定"));
+            if (Ads.Enabled && !Ads.Removed)
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "去除廣告", Right = Edition.PriceText,
+                    Sub = "一次購買：不再出現插頁廣告，每日獎勵直接領取、不用看廣告。遊戲內容和免費版一樣。",
+                    Btns = new List<Btn> { new Btn($"購買（{Edition.PriceText}）", Do(() => buyMsg2 = Edition.Buy() ? "購買完成，謝謝支持！" : "購買功能即將開放（上架時接上 Google Play）。")) { Primary = true } },
+                });
+            if (buyMsg2 != null) items.Add(Item.N(buyMsg2, Theme.Gold));
             if (Edition.Trial)
                 items.Add(new Item
                 {
@@ -2087,6 +2127,7 @@ namespace BorderLord.App
             else items.Add(Item.N("已經是最高等級。"));
             var btns = new List<Btn>();
             int uid = b.Uid;
+            if (Ads.BoostsOn && b.Building > 0) items.Add(Item.Row(BoostBtn(Boosts.Build, b.Uid)));
             if (hasNext && pending == null) btns.Add(new Btn("申請升級", Do(() => Town.ApplyUpgrade(g, uid)), why == null) { Primary = true });
             if (Actions.WhyNotDemolish(g, b.Uid) == null)
             {

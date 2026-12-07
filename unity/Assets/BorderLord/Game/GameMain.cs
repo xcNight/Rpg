@@ -351,6 +351,32 @@ namespace BorderLord.App
                 if (Input.GetKeyDown(key)) TogglePanel(panel);
         }
 
+        // ── 測試用的廣告畫面（接上 AdMob 之前） ──
+        public float adLeft;
+        public string AdKind;
+        System.Action adDone;
+
+        public void ShowFakeAd(string kind, float seconds, System.Action done)
+        {
+            AdKind = kind;
+            adLeft = seconds;
+            adDone = done;
+        }
+
+        /// <summary>每格畫面推進測試廣告的倒數，播完給獎勵</summary>
+        void StepAd(float dt)
+        {
+            if (adLeft <= 0) return;
+            adLeft -= dt;
+            if (adLeft > 0) return;
+            var d = adDone;
+            adDone = null;
+            d?.Invoke();
+            SaveNow();
+            ui.PanelChanged();
+            ui.ModalChanged();
+        }
+
         public void Quit()
         {
             SaveNow();
@@ -364,9 +390,10 @@ namespace BorderLord.App
             if (!Application.isMobilePlatform) Hotkeys();
             float dt = Mathf.Min(0.25f, Time.unscaledDeltaTime);
             UpdateAudio(dt);
+            StepAd(dt);
             var g = G0;
             Story.Check(g);
-            bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null;
+            bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null && adLeft <= 0;
             if (running)
             {
                 acc += dt * Speed * DayScale;
@@ -395,7 +422,11 @@ namespace BorderLord.App
                 }
                 // 正在看的地城打完了，回到城鎮
                 if (Sim.IsDungeon(Scene) && !g.Expeditions.Any(e => Sim.DungeonScene(e) == Scene && e.Phase == Phase.Fight)) SetScene(Sim.Town);
-                if (newDay) SaveNow();
+                if (newDay)
+                {
+                    SaveNow();
+                    if (g.Story.Showing == null && Modal == null && (g.Raid == null || !g.Raid.Active)) Ads.MaybeInterstitial(g.Day);
+                }
             }
             if (Modal == null && g.Event != null) Modal = "event";
             // 試玩版玩到底：跳出一次購買畫面

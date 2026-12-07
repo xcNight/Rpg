@@ -1321,5 +1321,26 @@ namespace BorderLord.Tests
                 License.Full = true;
             }
         }
+
+        // ── 獎勵 ──
+        [Test]
+        public void 獎勵_每天有次數上限_隔天重置()
+        {
+            var g = G.NewGame(1);
+            int gold = g.Gold;
+            Boosts.Apply(g, Boosts.Gold);
+            Boosts.Apply(g, Boosts.Gold);
+            Assert.That(Boosts.WhyNot(g, Boosts.Gold), Does.Contain("用完"));
+            Assert.That(g.Gold, Is.EqualTo(gold + 2 * Boosts.GoldAmount(g)));
+            Assert.That(Boosts.WhyNot(g, Boosts.Build), Is.Not.Null);
+            var s = T.Spot(g, Data.Tavern);
+            var b = Actions.Build(g, Data.Tavern, s.X, s.Y);
+            int days = b.Building;
+            Boosts.Apply(g, Boosts.Build, b.Uid);
+            Assert.That(b.Building, Is.EqualTo(days - 1));
+            Day.EndDay(g);
+            Assert.That(Boosts.Left(g, Boosts.Gold), Is.EqualTo(Boosts.Limit(Boosts.Gold)));
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
     }
 }

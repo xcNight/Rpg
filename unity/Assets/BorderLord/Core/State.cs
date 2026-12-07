@@ -245,7 +245,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 8;
+        public const int Version = 9;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -292,6 +292,8 @@ namespace BorderLord.Core
         public List<string> ScoutReports = new List<string>();
         /// <summary>已經發現的地城數量（0 號哥布林洞窟一開始就知道）</summary>
         public int Discovered = 1;
+        /// <summary>今天各種獎勵用了幾次（見 Boosts）</summary>
+        public Dictionary<string, int> BoostsToday = new Dictionary<string, int>();
         /// <summary>城鎮規模（0 村、1 鎮、2 城），見 Growth</summary>
         public int Stage;
         // ── 突襲 ──

@@ -68,6 +68,7 @@ namespace BorderLord.Core
             Merchants.Daily(g, log);
             Raids.Daily(g);
             Growth.Daily(g, log);
+            Boosts.Daily(g);
 
             // ── 冒險者來訪：到櫃台排隊登記（有時候是兩人一起來的團隊） ──
             foreach (var v in g.Visitors.Where(v => v.Until < g.Day).ToList()) g.Jobs.RemoveAll(j => j.Kind == Guild.PostRegister && j.Who == v.Id);
