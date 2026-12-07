@@ -1,5 +1,5 @@
 // 廣告（只有手機免費版）：
-// ・獎勵廣告：玩家自己選擇看，看完拿好處（Core 的 Boosts）。買了「去除廣告」的人直接領，不用看。
+// ・獎勵廣告：玩家自己選擇看，看完拿好處（Core 的 Boosts）。買了完整版的人直接領，不用看。
 // ・插頁廣告：只在自然的停頓點（早上結算），每 3 天最多一次、兩次之間至少 4 分鐘；劇情、對話框、突襲中不出現。買了就不再出現。
 // 目前還沒接上廣告平台（AdMob）：先顯示「測試用的廣告畫面」幾秒，接上之後換成真的廣告。設計見 docs/ads-plan.md。
 using System;
@@ -12,7 +12,7 @@ namespace BorderLord.App
         /// <summary>這個版本有廣告（手機版；電腦上可以用測試工具模擬）</summary>
         public static bool Enabled => Application.isMobilePlatform || PlayerPrefs.GetInt("sim_ads", 0) == 1;
 
-        /// <summary>買了「去除廣告」</summary>
+        /// <summary>買了完整版（同時去除廣告）</summary>
         public static bool Removed => Edition.Purchased;
 
         /// <summary>獎勵功能有沒有開（手機版才有）</summary>
@@ -25,7 +25,7 @@ namespace BorderLord.App
         public const float InterstitialMinSeconds = 240;
         static float lastInterstitial = -9999;
 
-        /// <summary>播放獎勵廣告，看完才給獎勵；買了去除廣告就直接給</summary>
+        /// <summary>播放獎勵廣告，看完才給獎勵；買了完整版就直接給</summary>
         public static void Rewarded(Action onReward)
         {
             if (Removed)

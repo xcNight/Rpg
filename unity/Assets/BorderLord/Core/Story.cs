@@ -607,7 +607,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_trial",
-                Text = g => "試玩到這裡結束：購買完整版就能繼續第二章（公會長 → 設定）",
+                Text = g => "免費版到這裡結束：購買完整版就能繼續第二章（公會長 → 設定）",
                 Show = g => License.TrialOver(g),
                 Done = g => License.Full,
             },

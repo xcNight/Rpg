@@ -1827,7 +1827,7 @@ namespace BorderLord.App
             var items = new List<Item>
             {
                 Item.H(License.Full ? "已經是完整版" : "試玩到這裡結束"),
-                Item.N(License.Full ? "感謝購買！第二章「金秤商會」接著開始。" : "謝謝你玩到這裡！第一章到此結束。購買完整版就能繼續第二章到第四章的主線、外來商人、魔物突襲與結局，之後也能一直經營下去。\n只要購買一次，不會有其他收費；存檔會直接接著玩。", Theme.Fg),
+                Item.N(License.Full ? "感謝購買！第二章「金秤商會」接著開始。" : "謝謝你玩到這裡！免費版到第一章結束。購買完整版就能繼續第二章到第四章的主線、外來商人、魔物突襲與結局，之後也能一直經營下去" + (Ads.Enabled ? "，而且不再有廣告，每日獎勵直接領取" : "") + "。\n只要購買一次，不會有其他收費；存檔會直接接著玩。", Theme.Fg),
             };
             if (buyMsg != null) items.Add(Item.N(buyMsg, Theme.Warn));
             var btns = new List<Btn>();
@@ -1994,21 +1994,14 @@ namespace BorderLord.App
             items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
             items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
             items.Add(Item.H("設定"));
-            if (Ads.Enabled && !Ads.Removed)
+            if (!Edition.Purchased && (Edition.Trial || Ads.Enabled))
                 items.Add(new Item
                 {
-                    Kind = Item.Card, Title = "去除廣告", Right = Edition.PriceText,
-                    Sub = "一次購買：不再出現插頁廣告，每日獎勵直接領取、不用看廣告。遊戲內容和免費版一樣。",
+                    Kind = Item.Card, Title = "完整版", Right = Edition.PriceText,
+                    Sub = "免費版可以玩到第一章結束" + (Ads.Enabled ? "，並且有廣告" : "") + "。一次購買完整版：解鎖第二章之後的全部內容" + (Ads.Enabled ? "，不再出現插頁廣告，每日獎勵直接領取、不用看廣告" : "") + "。",
                     Btns = new List<Btn> { new Btn($"購買（{Edition.PriceText}）", Do(() => buyMsg2 = Edition.Buy() ? "購買完成，謝謝支持！" : "購買功能即將開放（上架時接上 Google Play）。")) { Primary = true } },
                 });
             if (buyMsg2 != null) items.Add(Item.N(buyMsg2, Theme.Gold));
-            if (Edition.Trial)
-                items.Add(new Item
-                {
-                    Kind = Item.Card, Title = "完整版", Right = "試玩中",
-                    Sub = "試玩版可以玩到第一章結束。購買完整版（一次買斷）就能繼續之後的劇情。",
-                    Btns = new List<Btn> { new Btn($"購買（{Edition.PriceText}）", () => m.OpenModal("trial")) { Primary = true } },
-                });
             items.Add(new Item
             {
                 Kind = Item.Card, Title = "音樂", Right = $"{Mathf.RoundToInt(AudioKit.MusicVolume * 100)}%",
