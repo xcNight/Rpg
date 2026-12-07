@@ -28,4 +28,38 @@
       <HintPath>$(PkgUnity3D_UnityEngine_UI)/lib/UnityEngine.UI.dll</HintPath>
     </Reference>
   </ItemGroup>
+
+  <!--
+    Unity 專案只會載入 unity/Packages/manifest.json 列出的模組（com.unity.modules.*）。
+    參考組件包含全部模組，所以這裡把「是套件、但專案沒有列」的模組拿掉，
+    用到沒列的模組（例如之前的 ScreenCapture）時，在這裡就會編譯失敗。
+    在 manifest.json 加了模組，要把它從下面的清單刪掉。
+  -->
+  <Target Name="RemoveUnlistedUnityModules" AfterTargets="FindReferenceAssembliesForReferences" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <ReferencePathWithRefAssemblies Remove="@(ReferencePathWithRefAssemblies)" Condition="'%(Filename)' == 'UnityEngine.AccessibilityModule'
+        Or '%(Filename)' == 'UnityEngine.AIModule'
+        Or '%(Filename)' == 'UnityEngine.AssetBundleModule'
+        Or '%(Filename)' == 'UnityEngine.ClothModule'
+        Or '%(Filename)' == 'UnityEngine.DirectorModule'
+        Or '%(Filename)' == 'UnityEngine.ParticleSystemModule'
+        Or '%(Filename)' == 'UnityEngine.PhysicsModule'
+        Or '%(Filename)' == 'UnityEngine.TerrainModule'
+        Or '%(Filename)' == 'UnityEngine.TerrainPhysicsModule'
+        Or '%(Filename)' == 'UnityEngine.TilemapModule'
+        Or '%(Filename)' == 'UnityEngine.UmbraModule'
+        Or '%(Filename)' == 'UnityEngine.UnityAnalyticsModule'
+        Or '%(Filename)' == 'UnityEngine.UnityWebRequestModule'
+        Or '%(Filename)' == 'UnityEngine.UnityWebRequestAssetBundleModule'
+        Or '%(Filename)' == 'UnityEngine.UnityWebRequestAudioModule'
+        Or '%(Filename)' == 'UnityEngine.UnityWebRequestTextureModule'
+        Or '%(Filename)' == 'UnityEngine.UnityWebRequestWWWModule'
+        Or '%(Filename)' == 'UnityEngine.VehiclesModule'
+        Or '%(Filename)' == 'UnityEngine.VideoModule'
+        Or '%(Filename)' == 'UnityEngine.VRModule'
+        Or '%(Filename)' == 'UnityEngine.WindModule'
+        Or '%(Filename)' == 'UnityEngine.XRModule'
+        Or '%(Filename)' == 'UnityEngine.SubsystemsModule'" />
+    </ItemGroup>
+  </Target>
 </Project>
