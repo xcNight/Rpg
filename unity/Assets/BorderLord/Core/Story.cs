@@ -68,6 +68,19 @@ namespace BorderLord.Core
         public string Look;
     }
 
+    /// <summary>
+    /// 試玩版與完整版：試玩版玩到第一章結束（第二章以後要購買完整版）。
+    /// 核心只看這個開關；預設是完整版（測試與機器人用），Unity 那邊依購買狀態設定。
+    /// </summary>
+    public static class License
+    {
+        public static bool Full = true;
+        /// <summary>試玩版最後能玩到的章節</summary>
+        public const int TrialChapter = 1;
+        /// <summary>試玩已經玩到底了（看完第一章結尾、還沒買完整版）</summary>
+        public static bool TrialOver(Game g) => !Full && g.Story.Seen.Contains("ch1_end");
+    }
+
     public static class Story
     {
         public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco", Keeper = "keeper";
@@ -245,7 +258,7 @@ namespace BorderLord.Core
                     L("巨熊被打倒了，商隊也回來了。……謝謝你們。"),
                     L("市集旁邊的土地，你可以去申請了。我想這座小鎮需要更多像樣的店。"),
                     B("……看來你們不只會逃跑。"),
-                    N("第一章完成，領主的信任度大幅上升。第二章「金秤商會」會在之後的版本加入。"),
+                    N("第一章完成，領主的信任度大幅上升。"),
                 },
                 Then = g =>
                 {
@@ -257,7 +270,7 @@ namespace BorderLord.Core
             new StoryScene
             {
                 Id = "ch2_start",
-                When = g => g.Story.Chapter >= 2 && SeenScene(g, "ch1_end"),
+                When = g => g.Story.Chapter >= 2 && SeenScene(g, "ch1_end") && License.Full,
                 Lines = new[]
                 {
                     N("第二章　金秤商會"),
@@ -590,6 +603,13 @@ namespace BorderLord.Core
                 Text = g => "攻破迷霧森林，打倒霧中巨熊",
                 Show = g => SeenScene(g, "forest_found"),
                 Done = g => g.Cleared >= 2,
+            },
+            new Objective
+            {
+                Id = "o_trial",
+                Text = g => "試玩到這裡結束：購買完整版就能繼續第二章（公會長 → 設定）",
+                Show = g => License.TrialOver(g),
+                Done = g => License.Full,
             },
             new Objective
             {

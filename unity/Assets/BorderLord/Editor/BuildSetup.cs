@@ -57,10 +57,10 @@ namespace BorderLord.EditorTools
             Common();
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.resizableWindow = true;
-            // 目前介面是直式設計，電腦版先用直式視窗；橫式介面做好後再改
-            PlayerSettings.defaultScreenWidth = 720;
-            PlayerSettings.defaultScreenHeight = 1280;
-            Debug.Log("Windows 打包設定完成：視窗模式、可以調整大小（720×1280）。");
+            // 電腦版用橫式介面（視窗比較寬時面板停靠在右側）
+            PlayerSettings.defaultScreenWidth = 1600;
+            PlayerSettings.defaultScreenHeight = 900;
+            Debug.Log("Windows 打包設定完成：視窗模式、可以調整大小（1600×900）。");
         }
 
         [MenuItem("邊境公會/打包 Android（AAB）")]

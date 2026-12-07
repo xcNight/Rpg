@@ -1298,5 +1298,28 @@ namespace BorderLord.Tests
             DevTools.ClearNext(g);
             Assert.That(g.Cleared, Is.EqualTo(1));
         }
+
+        // ── 試玩版 ──
+        [Test]
+        public void 試玩版_第一章結束後不會進入第二章()
+        {
+            try
+            {
+                License.Full = false;
+                var g = G.NewGame(1);
+                DevTools.JumpTo(g, 2);
+                g.Story.Showing = null;
+                Story.Check(g);
+                Assert.That(g.Story.Showing, Is.Null);
+                Assert.That(License.TrialOver(g), Is.True);
+                License.Full = true;
+                Story.Check(g);
+                Assert.That(g.Story.Showing, Is.EqualTo("ch2_start"));
+            }
+            finally
+            {
+                License.Full = true;
+            }
+        }
     }
 }

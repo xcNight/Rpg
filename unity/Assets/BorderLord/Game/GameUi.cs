@@ -47,7 +47,12 @@ namespace BorderLord.App
         readonly GameObject panelBox, modalBox;
         readonly RectTransform panelRt, sheetRt;
         readonly CanvasGroup panelGroup, modalGroup;
-        readonly Vector2 panelBase, sheetBase;
+        Vector2 panelBase, sheetBase;
+        // 版面：直式（手機）或橫式（電腦的寬視窗）
+        readonly CanvasScaler scaler;
+        RectTransform storyBoxRt;
+        bool? layoutLand;
+        bool Land => layoutLand == true;
         float panelAnim = 1, modalAnim = 1;
         bool panelWasOpen, modalWasOpen;
         readonly Text panelTitle;
@@ -102,7 +107,7 @@ namespace BorderLord.App
             Object.DontDestroyOnLoad(canvasGo);
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1080, 1920);
             scaler.matchWidthOrHeight = 0.5f;
@@ -396,6 +401,7 @@ namespace BorderLord.App
             stb.onClick.AddListener(() => AudioKit.Sfx("story_next"));
             stb.onClick.AddListener(StoryTap);
             var box = UiKit.Frame(st.transform, UiKit.BoardSprite, "box");
+            storyBoxRt = box.rectTransform;
             box.raycastTarget = false;
             UiKit.Anchor(box.rectTransform, 0, 0, 1, 0, 8, 30, 8, -(NavH + 300));
             storyText = UiKit.Label(box.transform, "", 34, Theme.Fg, TextAnchor.UpperLeft);
@@ -626,13 +632,15 @@ namespace BorderLord.App
             // 公會長在左邊，其他人在右邊
             bool left = line.Who == Story.You;
             float boxTop = NavH + 300 + 30 - 40;
+            // 橫式時對話框置中、寬 1400，頭像跟著對話框的邊緣
+            float edge = Land ? Mathf.Max(40, ((RectTransform)storyBox.transform).rect.width / 2 - 700 + 40) : 40;
             if (sp.Look != null)
             {
                 storyPortrait.sprite = ArtLib.Portrait(sp.Look);
                 storyPortrait.rectTransform.localScale = new Vector3(left ? 1 : -1, 1, 1);
                 storyPortraitRt.anchorMin = storyPortraitRt.anchorMax = new Vector2(left ? 0 : 1, 0);
                 storyPortraitRt.pivot = new Vector2(left ? 0 : 1, 0);
-                storyPortraitRt.anchoredPosition = new Vector2(left ? 40 : -40, boxTop);
+                storyPortraitRt.anchoredPosition = new Vector2(left ? edge : -edge, boxTop);
             }
             if (sp.Name != null)
             {
@@ -640,7 +648,72 @@ namespace BorderLord.App
                 storyNameRt.sizeDelta = new Vector2(storyName.preferredWidth + 70, 70);
                 storyNameRt.anchorMin = storyNameRt.anchorMax = new Vector2(left ? 0 : 1, 0);
                 storyNameRt.pivot = new Vector2(left ? 0 : 1, 0);
-                storyNameRt.anchoredPosition = new Vector2(left ? (sp.Look != null ? 270 : 40) : (sp.Look != null ? -270 : -40), boxTop + 6);
+                float nx = sp.Look != null ? edge + 230 : edge;
+                storyNameRt.anchoredPosition = new Vector2(left ? nx : -nx, boxTop + 6);
+            }
+        }
+
+        /// <summary>
+        /// 切換直式與橫式的版面。直式：面板從下方滑出、對話框在下方。
+        /// 橫式：面板停靠在右側（左邊看得到地圖）、對話框置中、戰鬥小視窗移到左下。
+        /// </summary>
+        void ApplyLayout(bool land)
+        {
+            layoutLand = land;
+            scaler.referenceResolution = land ? new Vector2(1920, 1080) : new Vector2(1080, 1920);
+            if (land)
+            {
+                panelRt.anchorMin = new Vector2(1, 0);
+                panelRt.anchorMax = new Vector2(1, 1);
+                panelRt.offsetMin = new Vector2(-840, NavH - 24);
+                panelRt.offsetMax = new Vector2(-4, -150);
+                sheetRt.anchorMin = new Vector2(0.5f, 0);
+                sheetRt.anchorMax = new Vector2(0.5f, 1);
+                sheetRt.offsetMin = new Vector2(-580, 40);
+                sheetRt.offsetMax = new Vector2(580, -120);
+                storyBoxRt.anchorMin = storyBoxRt.anchorMax = new Vector2(0.5f, 0);
+                storyBoxRt.offsetMin = new Vector2(-700, 30);
+                storyBoxRt.offsetMax = new Vector2(700, NavH + 300);
+            }
+            else
+            {
+                UiKit.Anchor(panelRt, 0, 0, 1, 0.6f, 4, NavH - 24, 4, 0);
+                UiKit.Anchor(sheetRt, 0, 0, 1, 0.72f, 4, -14, 4, 0);
+                UiKit.Anchor(storyBoxRt, 0, 0, 1, 0, 8, 30, 8, -(NavH + 300));
+            }
+            panelBase = panelRt.anchoredPosition;
+            sheetBase = sheetRt.anchoredPosition;
+            var chRt = (RectTransform)storyChoices.transform;
+            if (land)
+            {
+                chRt.anchorMin = chRt.anchorMax = new Vector2(0.5f, 0);
+                chRt.offsetMin = new Vector2(-620, NavH + 360);
+                chRt.offsetMax = new Vector2(620, NavH + 360 + 3 * 110);
+            }
+            else
+            {
+                chRt.anchorMin = new Vector2(0, 0);
+                chRt.anchorMax = new Vector2(1, 0);
+                chRt.offsetMin = new Vector2(60, NavH + 300 + 60);
+                chRt.offsetMax = new Vector2(-60, NavH + 300 + 60 + 3 * 110);
+            }
+            var pip = (RectTransform)pipBox.transform;
+            pip.anchorMin = pip.anchorMax = pip.pivot = land ? new Vector2(0, 0) : new Vector2(1, 0);
+            pip.anchoredPosition = land ? new Vector2(14, NavH + 16) : new Vector2(-14, NavH + 16);
+            var tk = ticker.rectTransform;
+            if (land)
+            {
+                UiKit.Anchor(tk, 0, 0, 0.5f, 0, 540, 0, 0, 0);
+                tk.pivot = new Vector2(0, 0);
+                tk.anchoredPosition = new Vector2(540, NavH + 24);
+                tk.sizeDelta = new Vector2(-540, 200);
+            }
+            else
+            {
+                UiKit.Anchor(tk, 0, 0, 0.54f, 0, 24, 0, 0, 0);
+                tk.pivot = new Vector2(0, 0);
+                tk.anchoredPosition = new Vector2(24, NavH + 24);
+                tk.sizeDelta = new Vector2(-24, 200);
             }
         }
 
@@ -668,6 +741,9 @@ namespace BorderLord.App
         // ── 每一格畫面 ──
         public void Refresh(List<WorldLabel> labels)
         {
+            // 視窗比較寬（電腦）就用橫式版面
+            bool land = Screen.width > Screen.height * 1.1f;
+            if (layoutLand != land) ApplyLayout(land);
             // 安全區域（瀏海、圓角）
             var sa = Screen.safeArea;
             safe.anchorMin = new Vector2(sa.xMin / Screen.width, sa.yMin / Screen.height);
@@ -735,7 +811,7 @@ namespace BorderLord.App
             {
                 panelAnim = Mathf.Min(1, panelAnim + dt / 0.22f);
                 float e = 1 - Mathf.Pow(1 - panelAnim, 3);
-                panelRt.anchoredPosition = panelBase + new Vector2(0, -(1 - e) * 420);
+                panelRt.anchoredPosition = panelBase + (Land ? new Vector2((1 - e) * 520, 0) : new Vector2(0, -(1 - e) * 420));
                 panelGroup.alpha = 0.4f + 0.6f * e;
             }
             if (modalOpen)
@@ -1483,7 +1559,7 @@ namespace BorderLord.App
                 Title = $"營業時間 {g.OpenHour}:00～{g.CloseHour}:00",
                 Right = open ? "營業中" : "打烊",
                 Sub = $"營業中才會處理收購、招標、登記；打烊時只受理新委託。營業 {Guild.OpenHours(g)} 小時" + (Guild.OpenHours(g) > 12 ? $"<color={Theme.WarnHex}>，超過 12 小時要付加班費</color>" : "") + "。",
-                Btns = new List<Btn>
+                Btns = Edition.Lite ? null : new List<Btn>
                 {
                     new Btn("早點開門", Do(() => Guild.SetHours(g, (g.OpenHour + 23) % 24, g.CloseHour)), Guild.WhyNotHours((g.OpenHour + 23) % 24, g.CloseHour) == null),
                     new Btn("晚點開門", Do(() => Guild.SetHours(g, (g.OpenHour + 1) % 24, g.CloseHour)), Guild.WhyNotHours((g.OpenHour + 1) % 24, g.CloseHour) == null),
@@ -1500,7 +1576,7 @@ namespace BorderLord.App
             }
 
             int owed = Guild.Outstanding(g);
-            if (Features.On(g, Features.Loans)) items.Add(new Item
+            if (Features.On(g, Features.Loans) && !Edition.Lite) items.Add(new Item
             {
                 Kind = Item.Card,
                 Title = "貸款",
@@ -1514,7 +1590,7 @@ namespace BorderLord.App
                     new Btn("利率 +5%", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate + 0.05, g.LoanMax)), g.LoanRate < Guild.LoanRateMax - 0.001),
                 },
             });
-            if (Features.On(g, Features.Loans))
+            if (Features.On(g, Features.Loans) && !Edition.Lite)
                 items.Add(Item.Row(
                     new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
                     new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
@@ -1660,7 +1736,7 @@ namespace BorderLord.App
                     Title = $"{Data.Mats[k].Name}：倉庫 {Core.G.Get(g.Items, k)}",
                     Right = $"收購價 {price}",
                     Sub = $"參考價值 {Data.Mats[k].Value}・預設收購價 {Guild.DefaultPrice(k)}",
-                    Btns = new List<Btn>
+                    Btns = Edition.Lite ? null : new List<Btn>
                     {
                         new Btn("−1", Do(() => Guild.SetPrice(g, mat, price - 1)), price > 0),
                         new Btn("+1", Do(() => Guild.SetPrice(g, mat, price + 1)), price < Data.Mats[mat].Value * 2),
@@ -1729,6 +1805,29 @@ namespace BorderLord.App
             }
         }
 
+        string buyMsg;
+
+        /// <summary>試玩結束與購買完整版</summary>
+        List<Item> TrialItems()
+        {
+            var items = new List<Item>
+            {
+                Item.H(License.Full ? "已經是完整版" : "試玩到這裡結束"),
+                Item.N(License.Full ? "感謝購買！第二章「金秤商會」接著開始。" : "謝謝你玩到這裡！第一章到此結束。購買完整版就能繼續第二章到第四章的主線、外來商人、魔物突襲與結局，之後也能一直經營下去。\n只要購買一次，不會有其他收費；存檔會直接接著玩。", Theme.Fg),
+            };
+            if (buyMsg != null) items.Add(Item.N(buyMsg, Theme.Warn));
+            var btns = new List<Btn>();
+            if (!License.Full)
+                btns.Add(new Btn($"購買完整版（{Edition.PriceText}）", () =>
+                {
+                    buyMsg = Edition.Buy() ? null : "購買功能即將開放（上架時接上 Google Play）。";
+                    modalDirty = true;
+                }) { Primary = true });
+            btns.Add(new Btn(License.Full ? "繼續" : "先繼續經營", () => m.CloseModal()));
+            items.Add(new Item { Kind = Item.Buttons, Btns = btns });
+            return items;
+        }
+
         /// <summary>測試工具：只在編輯器與開發版出現</summary>
         List<Item> DevItems()
         {
@@ -1751,6 +1850,10 @@ namespace BorderLord.App
                 new Btn("第三章", Do(() => DevTools.JumpTo(g, 3))),
                 new Btn("第四章", Do(() => DevTools.JumpTo(g, 4)))));
             items.Add(Item.N("跳章節會改掉目前這個存檔的進度，建議先換到別的存檔欄位再用。"));
+            items.Add(Item.Row(
+                new Btn($"模擬手機精簡版：{(PlayerPrefs.GetInt("sim_lite", 0) == 1 ? "開" : "關")}", Do(() => Edition.SetSim("sim_lite", PlayerPrefs.GetInt("sim_lite", 0) != 1))),
+                new Btn($"模擬試玩版：{(PlayerPrefs.GetInt("sim_trial", 0) == 1 ? "開" : "關")}", Do(() => Edition.SetSim("sim_trial", PlayerPrefs.GetInt("sim_trial", 0) != 1))),
+                new Btn("清除購買紀錄", Do(() => Edition.ResetPurchase()))));
             return items;
         }
 
@@ -1859,6 +1962,13 @@ namespace BorderLord.App
             items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
             items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
             items.Add(Item.H("設定"));
+            if (Edition.Trial)
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "完整版", Right = "試玩中",
+                    Sub = "試玩版可以玩到第一章結束。購買完整版（一次買斷）就能繼續之後的劇情。",
+                    Btns = new List<Btn> { new Btn($"購買（{Edition.PriceText}）", () => m.OpenModal("trial")) { Primary = true } },
+                });
             items.Add(new Item
             {
                 Kind = Item.Card, Title = "音樂", Right = $"{Mathf.RoundToInt(AudioKit.MusicVolume * 100)}%",
@@ -1904,6 +2014,7 @@ namespace BorderLord.App
                 case "building": return BuildingModal();
                 case "unit": return UnitModal();
                 case "event": return EventModal();
+                case "trial": return TrialItems();
                 case "quit": return new List<Item>
                 {
                     Item.H("離開遊戲？"),

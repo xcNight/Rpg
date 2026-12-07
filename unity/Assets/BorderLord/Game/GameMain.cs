@@ -140,6 +140,7 @@ namespace BorderLord.App
             TextSpeed = PlayerPrefs.GetFloat("textspeed", 40);
             Application.logMessageReceived += OnLog;
             AudioKit.Init(gameObject);
+            Edition.Apply();
             DayScale = PlayerPrefs.GetFloat("dayscale", 0.5f);
 
             var cam = Camera.main;
@@ -397,6 +398,12 @@ namespace BorderLord.App
                 if (newDay) SaveNow();
             }
             if (Modal == null && g.Event != null) Modal = "event";
+            // 試玩版玩到底：跳出一次購買畫面
+            if (Modal == null && g.Story.Showing == null && License.TrialOver(g) && !g.Story.Flags.Contains("trial_seen"))
+            {
+                g.Story.Flags.Add("trial_seen");
+                OpenModal("trial");
+            }
             if (Modal == null && g.Over != null && !OverSeen)
             {
                 Modal = "over";
