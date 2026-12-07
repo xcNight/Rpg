@@ -18,6 +18,12 @@ namespace BorderLord.App
         readonly List<Text> labelPool = new List<Text>();
         readonly Text hudDate, hudGold, hudOre, hudFame, hudTrust, ticker, banner, dungeonBanner;
         readonly GameObject goalBox, raidBox;
+        RectTransform speedRt;
+        // 教學提示
+        GameObject hintBox;
+        RectTransform hintFrame, hintBubble;
+        Text hintText;
+        string hintId;
         readonly Text goalText, raidText;
         // 劇情對話框
         readonly GameObject storyBox, storyPortraitBox, storyNameBox;
@@ -45,6 +51,8 @@ namespace BorderLord.App
         float panelAnim = 1, modalAnim = 1;
         bool panelWasOpen, modalWasOpen;
         readonly Text panelTitle;
+        readonly RectTransform tabRow;
+        string tabSig;
         readonly ListView panelList, modalList;
         readonly Dictionary<string, Text> navLabels = new Dictionary<string, Text>();
         readonly Dictionary<string, GameObject> navGlows = new Dictionary<string, GameObject>();
@@ -140,6 +148,7 @@ namespace BorderLord.App
             speed.rectTransform.pivot = new Vector2(1, 1);
             speed.rectTransform.anchoredPosition = new Vector2(-14, -14);
             speed.rectTransform.sizeDelta = new Vector2(410, 124);
+            speedRt = speed.rectTransform;
             var sh = UiKit.HLayout(speed.gameObject, 0, 6);
             sh.padding = new RectOffset(20, 20, 18, 24);
             sh.childForceExpandWidth = true;
@@ -184,7 +193,11 @@ namespace BorderLord.App
             goal.rectTransform.sizeDelta = new Vector2(820, 70);
             var gb = goalBox.AddComponent<Button>();
             gb.transition = Selectable.Transition.None;
-            gb.onClick.AddListener(() => m.OpenPanel("master"));
+            gb.onClick.AddListener(() =>
+            {
+                m.Tabs["master"] = "目標";
+                m.OpenPanel("master");
+            });
             goalBox.AddComponent<PressFx>().Pressed = 0.97f;
             var gIcon = UiKit.Icon(goal.transform, "board", 40);
             gIcon.rectTransform.anchorMin = gIcon.rectTransform.anchorMax = new Vector2(0, 0.5f);
@@ -294,6 +307,10 @@ namespace BorderLord.App
             panelBase = panelRt.anchoredPosition;
             panelList = new ListView(panel.transform);
             UiKit.Anchor(panelList.Root, 0, 0, 1, 1, 22, 30, 22, 72);
+            tabRow = UiKit.Rt(UiKit.Node("tabs", panel.transform));
+            Top(tabRow, 40, 82, 40, 82);
+            var tr = UiKit.HLayout(tabRow.gameObject, 0, 10);
+            tr.childForceExpandWidth = true;
             var head = UiKit.Frame(panel.transform, UiKit.WoodSprite, "head");
             Top(head.rectTransform, 70, -34, 70, 110);
             var hh = UiKit.HLayout(head.gameObject, 0, 10);
@@ -368,6 +385,8 @@ namespace BorderLord.App
             modalList = new ListView(sheet.transform);
             UiKit.Anchor(modalList.Root, 0, 0, 1, 1, 22, 40, 22, 30);
 
+            BuildHints();
+
             // 劇情對話框（最上層）：點任何地方繼續
             var st = UiKit.Box(safe, new Color(0.05f, 0.03f, 0.01f, 0.35f), "story");
             storyBox = st.gameObject;
@@ -438,6 +457,111 @@ namespace BorderLord.App
             }
             storyChoices.SetActive(false);
             storyBox.SetActive(false);
+        }
+
+        // ── 教學提示：醒目框圈出要按的地方，旁邊一個說明泡泡；每個提示只出現一次 ──
+        sealed class Hint
+        {
+            public string Id, Text;
+            public System.Func<bool> When;
+            public System.Func<RectTransform> Target;
+        }
+
+        List<Hint> hints;
+
+        RectTransform NavCell(string id) => (RectTransform)navIcons[id].parent;
+
+        void BuildHints()
+        {
+            hintBox = UiKit.Node("hint", safe);
+            UiKit.Anchor(UiKit.Rt(hintBox), 0, 0, 1, 1);
+            var frame = UiKit.Frame(hintBox.transform, UiKit.HighlightSprite, "frame");
+            frame.raycastTarget = false;
+            hintFrame = frame.rectTransform;
+            hintFrame.anchorMin = hintFrame.anchorMax = new Vector2(0.5f, 0.5f);
+            var bubble = UiKit.Frame(hintBox.transform, UiKit.PlankSprite, "bubble");
+            hintBubble = bubble.rectTransform;
+            hintBubble.anchorMin = hintBubble.anchorMax = new Vector2(0.5f, 0.5f);
+            hintBubble.sizeDelta = new Vector2(680, 170);
+            hintText = UiKit.Label(bubble.transform, "", 28, Theme.Light, TextAnchor.UpperLeft);
+            UiKit.Shade(hintText);
+            UiKit.Anchor(hintText.rectTransform, 0, 0, 1, 1, 28, 70, 28, 20);
+            var ok = UiKit.StyledButton(bubble.transform, "知道了", () =>
+            {
+                if (hintId != null) g.Story.Flags.Add("tip:" + hintId);
+                hintId = null;
+            }, 26, UiArt.ButtonStyle.Gold);
+            var okRt = ok.GetComponent<RectTransform>();
+            okRt.anchorMin = okRt.anchorMax = new Vector2(1, 0);
+            okRt.pivot = new Vector2(1, 0);
+            okRt.anchoredPosition = new Vector2(-20, 16);
+            okRt.sizeDelta = new Vector2(150, 62);
+            hintBox.SetActive(false);
+
+            bool Seen(string scene) => g.Story.Seen.Contains(scene);
+            var lordQ = (System.Func<Quest>)(() => g.Quests.FirstOrDefault(q => q.From == Quests.LordClient));
+            hints = new List<Hint>
+            {
+                new Hint { Id = "build", Text = "點「建設」，向領主申請土地，蓋第一間自己的店（例如酒館）。", Target = () => NavCell("build"),
+                    When = () => Seen("arrive") && g.Applications.Count == 0 && !g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild) && m.Panel != "build" && m.PlacingId == null },
+                new Hint { Id = "place", Text = "在地圖上點想蓋的位置：綠色可以蓋、紅色不行。選好之後按「送出申請」。", Target = () => (RectTransform)bannerBox.transform,
+                    When = () => m.PlacingId != null && bannerBox.activeSelf },
+                new Hint { Id = "speed", Text = "時間可以加速（1×、2×、4×），也可以暫停慢慢安排。電腦可以按空白鍵暫停。", Target = () => speedRt,
+                    When = () => Seen("first_apply") && m.Panel == null },
+                new Hint { Id = "board", Text = "點「委託」，受理領主的委託，交給櫃台招標。", Target = () => NavCell("board"),
+                    When = () => Seen("kai") && lordQ() != null && !lordQ().Accepted && m.Panel != "board" },
+                new Hint { Id = "award", Text = "冒險團隊已經投標了！打開「委託」，把委託交給一支團隊（也可以等它自動決標）。", Target = () => NavCell("board"),
+                    When = () => g.Quests.Any(q => q.Status == Quests.Bidding && q.Bids.Count > 0) && m.Panel != "board" },
+                new Hint { Id = "worker", Text = "櫃台只有你一個人，處理得很慢。到「公會」雇用工人。", Target = () => NavCell("guild"),
+                    When = () => Features.On(g, Features.Workers) && g.Workers.Count == 0 && g.Day >= 2 && m.Panel != "guild" },
+                new Hint { Id = "scout", Text = "到「地城」雇用偵察兵，派他們出城探查，才找得到新的地城。", Target = () => NavCell("quest"),
+                    When = () => Features.On(g, Features.Scouts) && g.Scouts.Count == 0 && m.Panel != "quest" },
+                new Hint { Id = "soldier", Text = "公會長的遠征只能帶公會兵。到「地城」招募公會兵。", Target = () => NavCell("quest"),
+                    When = () => Features.On(g, Features.Soldiers) && !g.Members.Any(x => x.Soldier) && m.Panel != "quest" },
+                new Hint { Id = "talk", Text = "市集用地要三方談判了！打開「建設」調整出價，或試試私下行動。", Target = () => NavCell("build"),
+                    When = () => g.Talk != null && m.Panel != "build" },
+                new Hint { Id = "raid", Text = "突襲要來了！有預警時冒險者會留在鎮上。公會兵和公會長也會一起防守。", Target = () => (RectTransform)raidBox.transform,
+                    When = () => g.Raid != null && g.Raid.Warned && raidBox.activeSelf },
+            };
+        }
+
+        void RefreshHint()
+        {
+            bool blocked = g.Story.Showing != null || m.Modal != null;
+            if (hintId != null)
+            {
+                var cur = hints.First(h => h.Id == hintId);
+                // 玩家已經照做了（條件不成立）：這個提示算看過
+                if (!cur.When())
+                {
+                    g.Story.Flags.Add("tip:" + hintId);
+                    hintId = null;
+                }
+            }
+            if (hintId == null && !blocked)
+                hintId = hints.FirstOrDefault(h => !g.Story.Flags.Contains("tip:" + h.Id) && h.When())?.Id;
+            bool show = hintId != null && !blocked;
+            hintBox.SetActive(show);
+            if (!show) return;
+            var hint = hints.First(h => h.Id == hintId);
+            var target = hint.Target();
+            hintText.text = hint.Text;
+            // 醒目框對準目標（轉成提示層的座標），一閃一閃
+            var corners = new Vector3[4];
+            target.GetWorldCorners(corners);
+            var layer = (RectTransform)hintBox.transform;
+            Vector2 a = layer.InverseTransformPoint(corners[0]), b = layer.InverseTransformPoint(corners[2]);
+            var center = (a + b) / 2;
+            hintFrame.anchoredPosition = center;
+            hintFrame.sizeDelta = (b - a) + new Vector2(36, 36);
+            float pulse = 0.65f + 0.35f * Mathf.Sin(Time.unscaledTime * 5);
+            hintFrame.GetComponent<Image>().color = new Color(1, 1, 1, pulse);
+            // 泡泡放在目標的上方（目標在畫面上半部時放下方），不超出畫面
+            float half = layer.rect.height / 2;
+            bool below = center.y > 0;
+            float y = below ? a.y - 30 - hintBubble.sizeDelta.y / 2 : b.y + 30 + hintBubble.sizeDelta.y / 2;
+            float x = Mathf.Clamp(center.x, -layer.rect.width / 2 + 360, layer.rect.width / 2 - 360);
+            hintBubble.anchoredPosition = new Vector2(x, Mathf.Clamp(y, -half + 100, half - 100));
         }
 
         // ── 劇情對話框 ──
@@ -569,6 +693,7 @@ namespace BorderLord.App
             ticker.text = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 3)).Reverse().Select(Txt.Clean));
             RefreshChips();
             RefreshNav();
+            RefreshTabs();
             RefreshBanner();
             RefreshPip();
             RefreshDungeonBanner();
@@ -576,6 +701,7 @@ namespace BorderLord.App
             RefreshStory();
             RefreshGoal();
             RefreshRaid();
+            RefreshHint();
 
             // 面板與對話框：手指按著時不重建（以免打斷點擊）
             bool pressing = Input.GetMouseButton(0) || Input.touchCount > 0;
@@ -864,14 +990,80 @@ namespace BorderLord.App
         // ── 面板 ──
         List<Item> PanelItems()
         {
+            string tab = CurrentTab(m.Panel);
             switch (m.Panel)
             {
                 case "build": return BuildItems();
-                case "quest": return QuestItems();
+                case "quest": return QuestItems(tab);
                 case "board": return BoardItems();
-                case "guild": return GuildItems();
-                case "store": return StoreItems();
-                default: return MasterItems();
+                case "guild": return GuildItems(tab);
+                case "store": return StoreItems(tab);
+                default: return MasterItems(tab);
+            }
+        }
+
+        /// <summary>面板的分頁（沒有分頁的面板回傳 null）；還沒開放的系統不顯示分頁</summary>
+        List<string> TabsOf(string panel)
+        {
+            var t = new List<string>();
+            switch (panel)
+            {
+                case "quest":
+                    t.Add("遠征");
+                    if (Features.On(g, Features.Soldiers)) t.Add("公會兵");
+                    if (Features.On(g, Features.Scouts)) t.Add("偵察兵");
+                    t.Add("戰報");
+                    return t;
+                case "guild":
+                    t.Add("櫃台");
+                    if (Features.On(g, Features.Workers)) t.Add("工人");
+                    t.Add("團隊");
+                    return t;
+                case "store":
+                    t.Add("素材");
+                    t.Add("生產");
+                    if (Features.On(g, Features.Pricing)) t.Add("價格");
+                    return t;
+                case "master":
+                    t.Add("目標");
+                    t.Add("公會長");
+                    t.Add("設定");
+                    return t;
+                default:
+                    return null;
+            }
+        }
+
+        string CurrentTab(string panel)
+        {
+            var tabs = TabsOf(panel);
+            if (tabs == null) return null;
+            return m.Tabs.TryGetValue(panel, out var t) && tabs.Contains(t) ? t : tabs[0];
+        }
+
+        void SelectTab(string tab)
+        {
+            m.Tabs[m.Panel] = tab;
+            PanelChanged();
+        }
+
+        /// <summary>分頁列：面板或分頁改變時重建</summary>
+        void RefreshTabs()
+        {
+            var tabs = m.Panel != null ? TabsOf(m.Panel) : null;
+            string cur = m.Panel != null ? CurrentTab(m.Panel) : null;
+            string sig = m.Panel + "|" + (tabs == null ? "" : string.Join(",", tabs)) + "|" + cur;
+            if (sig == tabSig) return;
+            tabSig = sig;
+            for (int i = tabRow.childCount - 1; i >= 0; i--) Object.Destroy(tabRow.GetChild(i).gameObject);
+            tabRow.gameObject.SetActive(tabs != null);
+            UiKit.Anchor(panelList.Root, 0, 0, 1, 1, 22, 30, 22, tabs != null ? 168 : 72);
+            if (tabs == null) return;
+            foreach (var t in tabs)
+            {
+                string tt = t;
+                var b = UiKit.StyledButton(tabRow, t, () => SelectTab(tt), 28, t == cur ? UiArt.ButtonStyle.Gold : UiArt.ButtonStyle.Wood);
+                UiKit.Layout(b.gameObject, flexW: 1);
             }
         }
 
@@ -996,7 +1188,17 @@ namespace BorderLord.App
             return items;
         }
 
-        List<Item> QuestItems()
+        List<Item> QuestItems(string tab)
+        {
+            var list = new List<Item>();
+            if (tab == "公會兵") SoldierItems(list, Core.G.BusyIds(g));
+            else if (tab == "偵察兵") ScoutItems(list);
+            else if (tab == "戰報") ReportItems(list);
+            else return ExpeditionItems();
+            return list;
+        }
+
+        List<Item> ExpeditionItems()
         {
             var items = new List<Item>();
             var busy = Core.G.BusyIds(g);
@@ -1083,10 +1285,6 @@ namespace BorderLord.App
                 m.Party.Clear();
             }), why == null) { Primary = true }));
 
-            // 公會兵
-            if (Features.On(g, Features.Soldiers)) SoldierItems(items, busy);
-            if (Features.On(g, Features.Scouts)) ScoutItems(items);
-            ReportItems(items);
             return items;
         }
 
@@ -1265,7 +1463,16 @@ namespace BorderLord.App
             return items;
         }
 
-        List<Item> GuildItems()
+        List<Item> GuildItems(string tab)
+        {
+            var list = new List<Item>();
+            if (tab == "工人") WorkerItems(list);
+            else if (tab == "團隊") TeamItems(list);
+            else return CounterItems();
+            return list;
+        }
+
+        List<Item> CounterItems()
         {
             var items = new List<Item>();
             bool open = Guild.IsOpen(g);
@@ -1312,8 +1519,6 @@ namespace BorderLord.App
                     new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
                     new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
 
-            if (Features.On(g, Features.Workers)) WorkerItems(items);
-            TeamItems(items);
             return items;
         }
 
@@ -1428,13 +1633,22 @@ namespace BorderLord.App
             }
         }
 
-        List<Item> StoreItems()
+        List<Item> StoreItems(string tab)
         {
-            var items = new List<Item>
+            var items = new List<Item>();
+            if (tab == "素材") StoreMats(items);
+            else if (tab == "生產") StoreShops(items);
+            else StorePrices(items);
+            return items;
+        }
+
+        void StoreMats(List<Item> items)
+        {
+            items.AddRange(new List<Item>
             {
                 Item.N("冒險者在練怪區打到的素材是他們自己的，回鎮上會到櫃台賣給公會；地城遠征帶回的素材直接進倉庫。商店會自動用素材生產商品，冒險者只能買有庫存的東西。礦石同時是蓋建築的材料。"),
                 Item.H("素材與收購價"),
-            };
+            });
             items.Add(Item.N("收購價太低，冒險者賺不到錢、買不起裝備；太高，公會自己划不來。"));
             foreach (var k in Data.MatList)
             {
@@ -1453,6 +1667,10 @@ namespace BorderLord.App
                     },
                 });
             }
+        }
+
+        void StoreShops(List<Item> items)
+        {
             items.Add(Item.H("商店與庫存"));
             foreach (var sh in Data.ShopList)
             {
@@ -1482,7 +1700,10 @@ namespace BorderLord.App
                     Btns = new List<Btn> { new Btn(off ? "恢復生產" : "暫停生產", Do(() => Economy.ToggleCraft(g, shop))) },
                 });
             }
-            if (!Features.On(g, Features.Pricing)) return items;
+        }
+
+        void StorePrices(List<Item> items)
+        {
             items.Add(Item.H("價格"));
             items.Add(Item.N("調整公會的店的價格（0.6～1.6 倍）。便宜的店客人比較多，但每次賺得少；貴的店客人少，冒險者也要存比較久才買得起裝備。"));
             foreach (var sh in Economy.PricedShops)
@@ -1506,7 +1727,6 @@ namespace BorderLord.App
                     },
                 });
             }
-            return items;
         }
 
         /// <summary>測試工具：只在編輯器與開發版出現</summary>
@@ -1544,11 +1764,17 @@ namespace BorderLord.App
             Bars = new List<(float, Color)> { ((float)(g.Trust / 100), Theme.Bar) },
         };
 
-        List<Item> MasterItems()
+        List<Item> MasterItems(string tab)
         {
-            var l = Core.G.Master(g);
-            bool can = Core.G.MasterAvailable(g);
             var items = new List<Item>();
+            if (tab == "目標") MasterGoals(items);
+            else if (tab == "公會長") MasterSelf(items);
+            else MasterSettings(items);
+            return items;
+        }
+
+        void MasterGoals(List<Item> items)
+        {
             items.Add(Item.H("目標"));
             var goals = Story.Active(g);
             if (goals.Count == 0) items.Add(Item.N("目前沒有目標。"));
@@ -1585,6 +1811,12 @@ namespace BorderLord.App
                     Btns = Raids.Pact(g) ? null : new List<Btn> { new Btn(whyPact ?? "簽訂城防協議", Do(() => Raids.SignPact(g)), whyPact == null) { Primary = true } },
                 });
             }
+        }
+
+        void MasterSelf(List<Item> items)
+        {
+            var l = Core.G.Master(g);
+            bool can = Core.G.MasterAvailable(g);
             items.Add(Item.H("公會長"));
             items.Add(AdvCard(l, Status(l) + "\n" + Data.Classes[Data.Master].Desc));
             items.Add(Item.H("公會長要做什麼？"));
@@ -1607,6 +1839,10 @@ namespace BorderLord.App
             items.Add(new Item { Kind = Item.Buttons, Btns = gear });
             items.Add(Item.H("最近發生的事"));
             items.Add(new Item { Kind = Item.Card, Sub = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 20)).Reverse().Select(Txt.Clean)), SubColor = Theme.Fg });
+        }
+
+        void MasterSettings(List<Item> items)
+        {
             items.Add(Item.H("怎麼玩？"));
             items.Add(Item.N("・你是石溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。\n" +
                              "・主線：跟著畫面上方的目標走，追查邊境魔物增加的原因。主線完成後可以一直經營下去。\n" +
@@ -1658,7 +1894,6 @@ namespace BorderLord.App
             if (System.IO.File.Exists(GameMain.ErrorLogPath))
                 items.Add(Item.N($"錯誤記錄：{GameMain.ErrorLogPath}\n回報問題時可以附上這個檔案。"));
             items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));
-            return items;
         }
 
         // ── 對話框 ──
@@ -1777,6 +2012,7 @@ namespace BorderLord.App
                 {
                     if (!m.Party.Contains(id) && m.Party.Count < Actions.MaxParty) m.Party.Add(id);
                     m.CloseModal();
+                    m.Tabs["quest"] = "遠征";
                     m.OpenPanel("quest");
                 }));
             btns.Add(CloseBtn(m));

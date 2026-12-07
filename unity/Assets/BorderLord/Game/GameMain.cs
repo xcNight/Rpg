@@ -40,6 +40,8 @@ namespace BorderLord.App
         public int OpenReport = -1;
         /// <summary>公會面板裡展開的冒險團隊</summary>
         public int OpenTeam = -1;
+        /// <summary>每個面板目前的分頁</summary>
+        public Dictionary<string, string> Tabs = new Dictionary<string, string>();
         /// <summary>最近一次私下行動的結果（顯示在談判卡片上）</summary>
         public string TalkMsg;
         /// <summary>一天的長度：1 是標準（24 秒），0.5 是兩倍長，0.25 是四倍長（存在 PlayerPrefs）</summary>

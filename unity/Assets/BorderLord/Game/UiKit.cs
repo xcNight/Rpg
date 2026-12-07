@@ -143,6 +143,7 @@ namespace BorderLord.App
         public static Sprite TrackSprite => Nine("track", UiArt.Track);
         public static Sprite FillSprite => Nine("fill", UiArt.BarFill);
         public static Sprite DividerSprite => Nine("divider", UiArt.Divider);
+        public static Sprite HighlightSprite => Nine("highlight", UiArt.Highlight);
 
         static Sprite Plain(string key, Func<Pix> make, bool smooth)
         {
@@ -376,7 +377,7 @@ namespace BorderLord.App
                     return;
                 }
                 case Item.Note:
-                    UiKit.Label(content, it.Sub, 29, it.SubColor ?? Theme.Muted);
+                    UiKit.Label(content, it.Sub, 30, it.SubColor ?? Theme.Muted);
                     return;
                 case Item.Buttons:
                     ButtonRow(content, it.Btns);
@@ -403,7 +404,7 @@ namespace BorderLord.App
             {
                 var row = UiKit.Node("title", card.transform);
                 UiKit.HLayout(row, 0, 12);
-                var t = UiKit.Label(row.transform, it.Title ?? "", 34, Theme.Fg);
+                var t = UiKit.Label(row.transform, it.Title ?? "", 35, Theme.Fg);
                 t.fontStyle = FontStyle.Bold;
                 UiKit.Layout(t.gameObject, flexW: 1);
                 if (it.Right != null)
@@ -412,7 +413,7 @@ namespace BorderLord.App
                     UiKit.Layout(r.gameObject, flexW: 0);
                 }
             }
-            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, 28, it.SubColor ?? Theme.Muted);
+            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, 30, it.SubColor ?? Theme.Muted);
             if (it.Bars != null) foreach (var (ratio, color) in it.Bars) UiKit.Bar(card.transform, ratio, color);
             if (it.Btns != null && it.Btns.Count > 0) ButtonRow(card.transform, it.Btns);
         }

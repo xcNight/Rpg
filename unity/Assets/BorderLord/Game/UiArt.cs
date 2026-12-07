@@ -239,6 +239,21 @@ namespace BorderLord.App
             return new Nine(p, 30, 0, 90, 0);
         }
 
+        /// <summary>教學提示的醒目框：中間透明、金色粗框加外光暈</summary>
+        public static Nine Highlight()
+        {
+            var p = new Pix(96, 96);
+            for (int y = 0; y < 96; y++)
+                for (int x = 0; x < 96; x++)
+                {
+                    float d = Sdf(x + 0.5f, y + 0.5f, 14, 14, 82, 82, 18);
+                    // 框外的光暈
+                    if (d > 0 && d < 12) p.Dot(x, y, C("#ffd24a", (byte)(150 * (1 - d / 12) * (1 - d / 12))));
+                }
+            Fill(p, 14, 14, 82, 82, 18, (x, y, d) => d > -7 ? (d > -2 || d < -5.5f ? Ink : C("#ffd24a")) : new Color32(0, 0, 0, 0));
+            return new Nine(p, 40, 40, 40, 40);
+        }
+
         /// <summary>導覽列目前分頁後面的光暈</summary>
         public static Pix Glow()
         {
