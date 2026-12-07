@@ -212,6 +212,8 @@ namespace BorderLord.Core
         public int Bought;
         /// <summary>收不回來的貸款</summary>
         public int BadDebt;
+        /// <summary>完成的委託數</summary>
+        public int QuestsDone;
     }
 
     /// <summary>向領主提出的建設申請（新建或升級）</summary>
@@ -243,7 +245,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 7;
+        public const int Version = 8;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -290,6 +292,8 @@ namespace BorderLord.Core
         public List<string> ScoutReports = new List<string>();
         /// <summary>已經發現的地城數量（0 號哥布林洞窟一開始就知道）</summary>
         public int Discovered = 1;
+        /// <summary>城鎮規模（0 村、1 鎮、2 城），見 Growth</summary>
+        public int Stage;
         // ── 突襲 ──
         /// <summary>安排好或進行中的突襲（null 是沒有）</summary>
         public Raid Raid;

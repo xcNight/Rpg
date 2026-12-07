@@ -46,8 +46,15 @@ namespace BorderLord.Core
 
         static int MatsValue(Dictionary<string, int> cost) => cost.Sum(kv => Data.Mats[kv.Key].Value * kv.Value);
 
-        /// <summary>隨機產生一個委託；沒有合適的就回傳 null</summary>
+        /// <summary>隨機產生一個委託（報酬依公會等級提高）；沒有合適的就回傳 null</summary>
         public static Quest Make(Game g)
+        {
+            var q = MakeRaw(g);
+            if (q != null) q.Gold = M.Round(q.Gold * Growth.RewardMul(g));
+            return q;
+        }
+
+        static Quest MakeRaw(Game g)
         {
             var kinds = new List<string> { Hunt, Collect, Collect };
             if (G.LevelOf(g, Data.Apothecary) > 0 || G.LevelOf(g, Data.Weapon) > 0 || G.LevelOf(g, Data.Armor) > 0) kinds.Add(CraftKind);
@@ -155,7 +162,7 @@ namespace BorderLord.Core
         {
             var q = g.Quests.FirstOrDefault(x => x.Id == id);
             if (q == null || q.Accepted) return "沒有這個委託";
-            if (g.Quests.Count(x => x.Accepted) >= ActiveMax) return $"最多同時受理 {ActiveMax} 個委託";
+            if (g.Quests.Count(x => x.Accepted) >= Growth.ActiveMax(g)) return $"最多同時受理 {Growth.ActiveMax(g)} 個委託（公會等級越高越多）";
             return null;
         }
 
@@ -285,7 +292,7 @@ namespace BorderLord.Core
             var t = G.TeamOf(g, teamId);
             if (q == null || q.Kind == CraftKind) return "沒有這個委託";
             if (q.Status == Assigned) return "已經交給團隊了";
-            if (!q.Accepted && g.Quests.Count(x => x.Accepted) >= ActiveMax) return $"最多同時受理 {ActiveMax} 個委託";
+            if (!q.Accepted && g.Quests.Count(x => x.Accepted) >= Growth.ActiveMax(g)) return $"最多同時受理 {Growth.ActiveMax(g)} 個委託";
             if (t == null) return "沒有這個團隊";
             if (!TeamFree(g, t)) return "這個團隊已經有委託";
             return null;
@@ -357,6 +364,7 @@ namespace BorderLord.Core
         static void Complete(Game g, Quest q, bool teamDidIt = false)
         {
             g.Quests.Remove(q);
+            g.Stats.QuestsDone++;
             g.Gold += q.Gold;
             g.Fame += q.Fame;
             g.Stats.Income += q.Gold;

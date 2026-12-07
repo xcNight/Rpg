@@ -419,6 +419,7 @@ namespace BorderLord.App
             new[] { "#4b4054", "#42384a", "#261f2e", "#7a6a90" },
             new[] { "#7a5642", "#6c4b39", "#3f2b22", "#d06a3a" },
             new[] { "#33264a", "#2b2040", "#170f24", "#a050e0" },
+            new[] { "#2a1a2e", "#22142a", "#0e0814", "#ff50a0" },
         };
 
         public static Pix DungeonGround(int d)

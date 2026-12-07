@@ -267,7 +267,7 @@ namespace BorderLord.Core
         {
             if (g.Day % 3 != 0) return;
             int houses = G.BuildingsOf(g, Data.House).Count();
-            if (houses >= HouseLimit || g.Fame < 4 * houses) return;
+            if (houses >= Growth.HouseLimit(g) || g.Fame < 4 * houses) return;
             var spot = FindSpot(g, Data.House, edge: true);
             if (spot == null) return;
             Actions.Place(g, Data.House, spot.Value.X, spot.Value.Y, Data.BuildCost(Data.House, 1).Days, Data.OwnerLord);

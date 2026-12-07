@@ -148,6 +148,7 @@ namespace BorderLord.Core
         {
             g.Buildings.RemoveAll(b => b.Owner == OwnerOf(m));
             g.Merchants.Remove(m);
+            g.Story.Flags.Add("left:" + m.Name);
             if (g.Talk != null && g.Talk.Merchant == m.Id) g.Talk = null;
             G.AddLog(g, "🛒 " + text);
         }

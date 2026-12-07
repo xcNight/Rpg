@@ -999,6 +999,7 @@ namespace BorderLord.App
             for (int i = 0; i < Data.Dungeons.Length; i++)
             {
                 var d = Data.Dungeons[i];
+                if (i == Data.RiftIndex && !g.Story.Flags.Contains("main_done")) break;
                 if (!Staff.Known(g, i))
                 {
                     items.Add(new Item { Kind = Item.Card, Title = "？？？", Sub = $"還沒發現。派偵察兵到{Data.Fields[Staff.DungeonRegion[i]].Name}一帶探查。", Dim = true });
@@ -1219,7 +1220,7 @@ namespace BorderLord.App
             var board = g.Quests.Where(q => !q.Accepted).OrderByDescending(q => q.From == Quests.LordClient).ToList();
             var items = new List<Item> { Item.N($"受理委託後，櫃台會公告招標，冒險團隊依自己的把握開價投標；交給團隊後，委託人付的委託金扣掉團隊的標價，就是公會的收入。接了沒做完會扣聲望 {Quests.FailFame}。") };
             items.Add(Item.Row(new Btn($"招標滿 {Quests.BidHours:0} 小時自動決標：{(g.AutoAward ? "開" : "關")}", Do(() => g.AutoAward = !g.AutoAward))));
-            items.Add(Item.H($"受理中（{mine.Count}／{Quests.ActiveMax}）"));
+            items.Add(Item.H($"受理中（{mine.Count}／{Growth.ActiveMax(g)}）"));
             if (mine.Count == 0) items.Add(Item.N("還沒受理任何委託。"));
             items.AddRange(mine.Select(QuestCard));
             items.Add(Item.H("告示板"));
@@ -1478,6 +1479,24 @@ namespace BorderLord.App
             var goals = Story.Active(g);
             if (goals.Count == 0) items.Add(Item.N("目前沒有目標。"));
             foreach (var (o, done) in goals) items.Add(new Item { Kind = Item.Card, Title = (done ? "✔ " : "") + o.Text(g), Dim = done, Selected = !done });
+            items.Add(Item.H("公會與城鎮"));
+            int next = Growth.ToNext(g);
+            items.Add(new Item
+            {
+                Kind = Item.Card,
+                Title = $"公會等級 {Growth.Rank(g)}",
+                Right = next > 0 ? $"再 {next} 點升級" : "最高等級",
+                Sub = $"點數 {Growth.Points(g)}（完成委託 {g.Stats.QuestsDone} 件 ×4、聲望、守住突襲 ×10、攻破地城 ×10）\n同時能受理 {Growth.ActiveMax(g)} 個委託・新委託的報酬 ×{Growth.RewardMul(g):0.00}",
+            });
+            int stage = Growth.Stage(g);
+            items.Add(new Item
+            {
+                Kind = Item.Card,
+                Title = $"石溪{Growth.Stages[stage]}",
+                Right = $"繁榮度 {Growth.Prosperity(g)}",
+                Sub = $"民宅、店家、聲望與守住的突襲會讓城鎮繁榮（60 變成鎮、150 變成城）。\n領主最多蓋 {Growth.HouseLimit(g)} 間民宅・冒險者來訪 +{Growth.VisitorBonus(g):P0}" + (stage > 0 ? "・會有新的商人進駐" : ""),
+                Bars = new List<(float, Color)> { (Mathf.Clamp01(Growth.Prosperity(g) / 150f), Theme.Good) },
+            });
             items.Add(Item.H($"領主 {Town.LordName}"));
             items.Add(LordCard());
             if (Raids.On(g))

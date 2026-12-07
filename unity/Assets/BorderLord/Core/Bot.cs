@@ -112,14 +112,15 @@ namespace BorderLord.Core
             Sim.RunDay(g, live);
         }
 
-        public static BotSummary Play(int seed)
+        public static BotSummary Play(int seed, int maxDays = 0)
         {
+            if (maxDays <= 0) maxDays = Data.YearDays;
             var g = G.NewGame(seed);
             var live = Sim.MakeLive(g);
             // 主線完成（打倒深淵之主、看完結局）或一年過去就結束
-            while (!g.Story.Flags.Contains("main_done") && g.Day <= Data.YearDays) PlayDay(g, live);
+            while (!g.Story.Flags.Contains("main_done") && g.Day <= maxDays) PlayDay(g, live);
             bool won = g.Story.Flags.Contains("main_done");
-            return new BotSummary { Won = won, Day = won ? g.Day : Data.YearDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
+            return new BotSummary { Won = won, Day = won ? g.Day : maxDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
         }
 
         /// <summary>找一個能蓋的位置：優先門口在路上、離公會近的地方（不佔用申請中的位置）</summary>

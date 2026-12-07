@@ -28,7 +28,7 @@ namespace BorderLord.Core
 
         // ── 地城的發現 ──
         /// <summary>每個地城在哪個區域附近（偵察兵要到那裡才找得到）</summary>
-        public static readonly string[] DungeonRegion = { Data.Meadow, Data.Forest, Data.Wastes, Data.Forest, Data.Wastes, Data.Wastes };
+        public static readonly string[] DungeonRegion = { Data.Meadow, Data.Forest, Data.Wastes, Data.Forest, Data.Wastes, Data.Wastes, Data.Wastes };
         /// <summary>地城有沒有被發現（第一個哥布林洞窟一開始就知道）</summary>
         public static bool Known(Game g, int d) => d < g.Discovered;
 
@@ -139,7 +139,8 @@ namespace BorderLord.Core
             var found = new List<string>();
             // 新地城
             // 深淵之門要等封印的魔晶準備好，守門人才會指路
-            bool sealOk = g.Discovered != Data.Dungeons.Length - 1 || g.Story.Flags.Contains("seal_ready");
+            // 深淵裂隙要等主線完成
+            bool sealOk = (g.Discovered != Data.AbyssIndex || g.Story.Flags.Contains("seal_ready")) && (g.Discovered != Data.RiftIndex || g.Story.Flags.Contains("main_done"));
             if (sealOk && g.Discovered < Data.Dungeons.Length && DungeonRegion[g.Discovered] == region && G.Rand(g) < 0.35 + 0.2 * s.Skill)
             {
                 var d = Data.Dungeons[g.Discovered];

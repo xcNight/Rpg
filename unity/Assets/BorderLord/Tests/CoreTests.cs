@@ -605,10 +605,12 @@ namespace BorderLord.Tests
         {
             // 環境變數 BOT_GAMES 可以改局數（局數越多誤差越小，40 局約 ±8%）
             int n = int.TryParse(Environment.GetEnvironmentVariable("BOT_GAMES"), out var k) && k > 0 ? k : 40;
-            var rs = Enumerable.Range(0, n).Select(i => Bot.Play(i * 7919 + 1)).ToList();
+            // 環境變數 BOT_DAYS 可以改最多玩幾天（預設 120 天）
+            int days = int.TryParse(Environment.GetEnvironmentVariable("BOT_DAYS"), out var dd) && dd > 0 ? dd : Data.YearDays;
+            var rs = Enumerable.Range(0, n).Select(i => Bot.Play(i * 7919 + 1, days)).ToList();
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
-                $"攻破地城分布 {string.Join(",", Enumerable.Range(0, 7).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+                $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
         }
 
         // ── 第一階段：領主、申請與劇情 ──
@@ -1212,6 +1214,59 @@ namespace BorderLord.Tests
             Assert.That(Economy.SealReserve(g, cost), Is.True);
             g.Items[Data.Crystal] = 6;
             Assert.That(Economy.SealReserve(g, cost), Is.False);
+        }
+
+        // ── 第七階段：成長 ──
+        [Test]
+        public void 公會等級_點數越多等級越高_可以受理更多委託()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Growth.Rank(g), Is.EqualTo("E"));
+            Assert.That(Growth.ActiveMax(g), Is.EqualTo(3));
+            g.Stats.QuestsDone = 30;
+            g.Fame = 100;
+            Assert.That(Growth.RankIndex(g), Is.GreaterThanOrEqualTo(2));
+            Assert.That(Growth.ActiveMax(g), Is.GreaterThan(3));
+            Assert.That(Growth.RewardMul(g), Is.GreaterThan(1));
+        }
+
+        [Test]
+        public void 繁榮度與城鎮規模_鎮以上會有新商人進駐()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Growth.Stage(g), Is.EqualTo(0));
+            g.Fame = 200;
+            Assert.That(Growth.Stage(g), Is.GreaterThanOrEqualTo(1));
+            Assert.That(Growth.HouseLimit(g), Is.GreaterThan(6));
+            g.Story.Chapter = 3;
+            for (int i = 0; i < 10; i++) Day.EndDay(g);
+            Assert.That(g.Stage, Is.GreaterThanOrEqualTo(1));
+            Assert.That(g.Merchants.Count, Is.GreaterThanOrEqualTo(1));
+        }
+
+        [Test]
+        public void 深淵裂隙要主線完成才找得到()
+        {
+            bool found = false;
+            for (int seed = 1; seed < 40 && !found; seed++)
+            {
+                var g = G.NewGame(seed);
+                g.Gold = 1000;
+                g.ScoutCands[0].Skill = 3;
+                Staff.HireScout(g, g.ScoutCands[0].Id);
+                g.Discovered = Data.RiftIndex;
+                g.Cleared = Data.RiftIndex;
+                Staff.SendScout(g, g.Scouts[0].Id, Data.Wastes);
+                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5);
+                Assert.That(g.Discovered, Is.EqualTo(Data.RiftIndex));
+                g.Story.Flags.Add("main_done");
+                if (g.Scouts.Count == 0) continue;
+                g.Scouts[0].HurtUntil = 0;
+                Staff.SendScout(g, g.Scouts[0].Id, Data.Wastes);
+                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5);
+                found = g.Discovered == Data.RiftIndex + 1;
+            }
+            Assert.That(found, Is.True);
         }
     }
 }

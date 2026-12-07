@@ -1436,7 +1436,7 @@ namespace BorderLord.Core
             g.Unread++;
             string how = e.Result == "cleared" ? "攻破！" : e.Result == "wiped" ? "全隊潰敗。" : $"打到第 {e.FloorsCleared} 層。";
             G.AddLog(g, $"⚔️ 遠征隊從{d.Name}回來了：{how}{(deaths > 0 ? $"陣亡 {deaths} 人。" : "")}");
-            if (e.Result == "cleared" && e.Dungeon == Data.Dungeons.Length - 1 && !g.Story.Flags.Contains("abyss"))
+            if (e.Result == "cleared" && e.Dungeon == Data.AbyssIndex && !g.Story.Flags.Contains("abyss"))
             {
                 g.Story.Flags.Add("abyss");
                 G.AddLog(g, "🎉 深淵之主倒下了，邊境迎來了和平！");

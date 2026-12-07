@@ -171,6 +171,8 @@ namespace BorderLord.Core
             new DungeonInfo { Name = "亡者墓穴", Rank = 9, Floors = 5, Travel = 20, Drops = new[] { Bone, Herb, Ore }, Monsters = new[] { "骷髏兵", "食屍鬼", "怨靈" }, Boss = "墓穴巫妖" },
             new DungeonInfo { Name = "飛龍斷崖", Rank = 12, Floors = 5, Travel = 26, Drops = new[] { Hide, Ore, Crystal }, Monsters = new[] { "鷹身女妖", "幼龍", "岩石巨人" }, Boss = "赤鱗飛龍" },
             new DungeonInfo { Name = "深淵之門", Rank = 15, Floors = 6, Travel = 32, Drops = new[] { Crystal, Bone, Ore, Hide }, Monsters = new[] { "深淵惡魔", "影之騎士", "虛空觸手" }, Boss = "深淵之主" },
+            // 主線完成後才會出現、可以反覆挑戰的高難度地城
+            new DungeonInfo { Name = "深淵裂隙", Rank = 18, Floors = 6, Travel = 34, Drops = new[] { Crystal, Crystal, Bone, Ore }, Monsters = new[] { "深淵惡魔", "影之騎士", "虛空觸手" }, Boss = "深淵之主" },
         };
 
         public static MonsterStats Monster(int rank, string name, bool boss)
@@ -201,6 +203,8 @@ namespace BorderLord.Core
 
         /// <summary>第一次攻破地城得到的聲望</summary>
         public static int FirstClearFame(int dungeon) => 15 * (dungeon + 1);
+        /// <summary>主線最後的地城（深淵之門）與主線後的深淵裂隙</summary>
+        public const int AbyssIndex = 5, RiftIndex = 6;
 
         // ── 一局的長度：一年四季，每季 30 天 ──
         public const int DaysPerSeason = 30;
