@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using BorderLord.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -200,7 +201,8 @@ namespace BorderLord.App
             t.fontSize = size;
             t.color = color;
             t.alignment = anchor;
-            t.text = text;
+            // 介面上的文字在這裡統一翻譯（中文時直接顯示原文）
+            t.text = Lang.T(text);
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = true;
@@ -262,7 +264,7 @@ namespace BorderLord.App
             if (t != null) t.color = TextColor(style);
         }
 
-        public static void SetButtonText(Button b, string text) => b.GetComponentInChildren<Text>().text = text;
+        public static void SetButtonText(Button b, string text) => b.GetComponentInChildren<Text>().text = Lang.T(text);
 
         public static LayoutElement Layout(GameObject go, float prefH = -1, float prefW = -1, float flexW = -1, float minH = -1)
         {

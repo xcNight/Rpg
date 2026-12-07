@@ -688,6 +688,57 @@ namespace BorderLord.Tests
         }
     }
 
+    public class 多語言
+    {
+        [TearDown]
+        public void 回到中文() => Lang.Use(Lang.Default, null);
+
+        [Test]
+        public void 整句_樣板_多行_查不到顯示原文()
+        {
+            Lang.Use("en", new Dictionary<string, string>
+            {
+                ["倉庫"] = "Storage",
+                ["礦石"] = "Ore",
+                ["金幣 {0}"] = "Gold {0}",
+                ["{0}和{1}吵了起來。"] = "{1} and {0} are fighting.",
+                ["身上的素材：{0}"] = "Carrying: {0}",
+                ["還沒翻"] = "",
+            });
+            Assert.That(Lang.T("倉庫"), Is.EqualTo("Storage"));
+            Assert.That(Lang.T("金幣 120"), Is.EqualTo("Gold 120"));
+            Assert.That(Lang.T("凱和洛克吵了起來。"), Is.EqualTo("洛克 and 凱 are fighting."));
+            // 佔位裡的字也會翻
+            Assert.That(Lang.T("身上的素材：礦石"), Is.EqualTo("Carrying: Ore"));
+            Assert.That(Lang.T("倉庫\n金幣 5"), Is.EqualTo("Storage\nGold 5"));
+            Assert.That(Lang.T("沒有這句"), Is.EqualTo("沒有這句"));
+            Assert.That(Lang.T("還沒翻"), Is.EqualTo("還沒翻"));
+            Assert.That(Lang.F("金幣 {0}", 7), Is.EqualTo("Gold 7"));
+            Lang.Use(Lang.Default, null);
+            Assert.That(Lang.T("倉庫"), Is.EqualTo("倉庫"));
+        }
+
+        [Test]
+        public void 翻譯表格式正確_佔位和原文一致()
+        {
+            var dir = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../unity/Assets/BorderLord/Resources/Lang");
+            var files = System.IO.Directory.GetFiles(dir, "*.json");
+            Assert.That(files, Is.Not.Empty);
+            foreach (var f in files)
+            {
+                var table = Lang.Parse(System.IO.File.ReadAllText(f));
+                Assert.That(table, Is.Not.Null, f);
+                foreach (var kv in table.Where(kv => kv.Value != ""))
+                {
+                    var a = System.Text.RegularExpressions.Regex.Matches(kv.Key, @"\{\d+\}").Select(m => m.Value).OrderBy(x => x);
+                    var b = System.Text.RegularExpressions.Regex.Matches(kv.Value, @"\{\d+\}").Select(m => m.Value).OrderBy(x => x);
+                    Assert.That(b, Is.EqualTo(a), $"{System.IO.Path.GetFileName(f)}：「{kv.Key}」的翻譯少了或多了 {{0}} 之類的佔位");
+                }
+                Lang.Use("x", table);
+            }
+        }
+    }
+
     public class 平衡
     {
         [Test]

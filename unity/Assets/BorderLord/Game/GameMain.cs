@@ -138,6 +138,7 @@ namespace BorderLord.App
             PipOn = PlayerPrefs.GetInt("pip", 1) == 1;
             Slot = Mathf.Clamp(PlayerPrefs.GetInt("slot", 1), 1, Slots);
             TextSpeed = PlayerPrefs.GetFloat("textspeed", 40);
+            LangKit.Init();
             UiKit.TextScale = Mathf.Clamp(PlayerPrefs.GetFloat("textscale", 1), 1, 1.3f);
             Application.logMessageReceived += OnLog;
             AudioKit.Init(gameObject);

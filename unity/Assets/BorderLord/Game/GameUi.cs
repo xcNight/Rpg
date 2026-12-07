@@ -587,7 +587,7 @@ namespace BorderLord.App
             if (!show) return;
             var hint = hints.First(h => h.Id == hintId);
             var target = hint.Target();
-            hintText.text = hint.Text;
+            hintText.text = Lang.T(hint.Text);
             // 醒目框對準目標（轉成提示層的座標），一閃一閃
             var corners = new Vector3[4];
             target.GetWorldCorners(corners);
@@ -614,7 +614,7 @@ namespace BorderLord.App
         {
             var sc = Story.SceneOf(g.Story.Showing);
             if (sc == null) return;
-            string full = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)].Text;
+            string full = Lang.T(sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)].Text);
             // 字還在一個一個出現時，先把這句顯示完
             if (storyChars < full.Length)
             {
@@ -644,13 +644,14 @@ namespace BorderLord.App
                 storyChars = 0;
             }
             var line = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)];
-            storyChars = Mathf.Min(line.Text.Length, storyChars + Time.unscaledDeltaTime * m.TextSpeed);
-            storyText.text = line.Text.Substring(0, (int)storyChars);
+            string lineText = Lang.T(line.Text);
+            storyChars = Mathf.Min(lineText.Length, storyChars + Time.unscaledDeltaTime * m.TextSpeed);
+            storyText.text = lineText.Substring(0, (int)storyChars);
             storyText.fontSize = Mathf.RoundToInt(34 * Mathf.Min(UiKit.TextScale, 1.2f));
             bool narrator = line.Who == Story.Narrator;
             storyText.color = narrator ? Theme.Muted : Theme.Fg;
             bool last = storyIdx >= sc.Lines.Length - 1;
-            bool choose = last && sc.Choices != null && storyChars >= line.Text.Length;
+            bool choose = last && sc.Choices != null && storyChars >= lineText.Length;
             storyChoices.SetActive(choose);
             if (choose)
                 for (int i = 0; i < storyChoiceBtns.Count; i++)
@@ -662,7 +663,7 @@ namespace BorderLord.App
                     UiKit.SetButtonText(storyChoiceBtns[i], sc.Choices[i].Label + (why != null ? $"（{why}）" : ""));
                     storyChoiceBtns[i].interactable = why == null;
                 }
-            storyHint.text = choose ? "請選擇 ▲" : last ? "點一下結束 ▼" : "點一下繼續 ▼";
+            storyHint.text = Lang.T(choose ? "請選擇 ▲" : last ? "點一下結束 ▼" : "點一下繼續 ▼");
             var sp = Story.SpeakerOf(g, line.Who);
             storyPortraitBox.SetActive(sp.Look != null);
             storyNameBox.SetActive(sp.Name != null);
@@ -681,7 +682,7 @@ namespace BorderLord.App
             }
             if (sp.Name != null)
             {
-                storyName.text = sp.Name;
+                storyName.text = Lang.T(sp.Name);
                 storyNameRt.sizeDelta = new Vector2(storyName.preferredWidth + 70, 70);
                 storyNameRt.anchorMin = storyNameRt.anchorMax = new Vector2(left ? 0 : 1, 0);
                 storyNameRt.pivot = new Vector2(left ? 0 : 1, 0);
@@ -803,7 +804,7 @@ namespace BorderLord.App
                 for (int i = 0; i < 4; i++) UiKit.SetButtonStyle(speedBtns[i], speeds[i] == m.Speed ? UiArt.ButtonStyle.Gold : UiArt.ButtonStyle.Dark);
             }
             paused.SetActive(m.Speed == 0 && g.Over == null && m.Modal == null && g.Story.Showing == null);
-            ticker.text = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 3)).Reverse().Select(Txt.Clean));
+            ticker.text = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 3)).Reverse().Select(l => Lang.T(Txt.Clean(l))));
             RefreshChips();
             RefreshNav();
             RefreshTabs();
@@ -827,7 +828,7 @@ namespace BorderLord.App
                 refreshT = 0;
                 if (m.Panel != null)
                 {
-                    panelTitle.text = PanelTitles[m.Panel];
+                    panelTitle.text = Lang.T(PanelTitles[m.Panel]);
                     panelList.Render(PanelItems(), panelDirty);
                 }
                 if (m.Modal != null) modalList.Render(ModalItems(), modalDirty);
@@ -912,18 +913,18 @@ namespace BorderLord.App
             if (Time.unscaledTime - m.NoticeAt < 4)
             {
                 raidBox.SetActive(true);
-                raidText.text = m.NoticeText;
+                raidText.text = Lang.T(m.NoticeText);
                 return;
             }
             var r = g.Raid;
             bool show = r != null && (r.Warned || r.Active) && !bannerBox.activeSelf && g.Story.Showing == null;
             raidBox.SetActive(show);
             if (!show) return;
-            raidText.text = r.Active && r.Waiting
+            raidText.text = Lang.T(r.Active && r.Waiting
                 ? $"突襲中！沒人值夜，緊急委託約 {System.Math.Max(0.5, r.PostAt - r.T):0.#} 小時後發布・已擊倒 {r.Killed}／{r.Count}"
                 : r.Active
                 ? $"突襲中！已擊倒 {r.Killed}／{r.Count}・緊急委託：參戰的團隊依貢獻分 {r.Pool} 金幣"
-                : $"突襲預警：第 {r.Day} 天晚上 {r.Hour} 點，大約 {r.Count} 隻{(r.Mercs ? "傭兵" : "魔物")}";
+                : $"突襲預警：第 {r.Day} 天晚上 {r.Hour} 點，大約 {r.Count} 隻{(r.Mercs ? "傭兵" : "魔物")}");
         }
 
         void RefreshGoal()
@@ -931,7 +932,7 @@ namespace BorderLord.App
             var first = Story.Active(g).FirstOrDefault(x => !x.done);
             bool show = first.o != null && !bannerBox.activeSelf && g.Story.Showing == null;
             goalBox.SetActive(show);
-            if (show) goalText.text = "目標：" + first.o.Text(g);
+            if (show) goalText.text = Lang.T("目標：") + Lang.T(first.o.Text(g));
         }
 
         static string NavName(string id) => Nav.First(x => x.id == id).name;
@@ -1013,7 +1014,7 @@ namespace BorderLord.App
                 var e = g.Expeditions.FirstOrDefault(x => Sim.DungeonScene(x) == m.Scene);
                 if (e != null && m.Live.Banner.TryGetValue(e.Id, out var b) && b.T < 2.2) text = b.Text;
             }
-            dungeonBanner.text = text;
+            dungeonBanner.text = Lang.T(text);
         }
 
         void RefreshLabels(List<WorldLabel> labels)
@@ -1038,7 +1039,7 @@ namespace BorderLord.App
                 }
                 var lab = labelPool[used++];
                 lab.gameObject.SetActive(true);
-                lab.text = l.Text;
+                lab.text = Lang.T(l.Text);
                 lab.fontSize = l.Size;
                 lab.color = new Color(l.Color.r, l.Color.g, l.Color.b, l.Alpha);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(labelLayer, sp, null, out var local);
@@ -2131,6 +2132,14 @@ namespace BorderLord.App
                 Kind = Item.Card, Title = "劇情文字速度", Right = m.TextSpeed <= 20 ? "慢" : m.TextSpeed <= 40 ? "普通" : "快",
                 Btns = new List<Btn> { new Btn("慢", Do(() => m.SetTextSpeed(20)), m.TextSpeed != 20), new Btn("普通", Do(() => m.SetTextSpeed(40)), m.TextSpeed != 40), new Btn("快", Do(() => m.SetTextSpeed(90)), m.TextSpeed != 90) },
             });
+            var langs = LangKit.Available();
+            if (langs.Count > 1)
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "語言 Language", Right = langs.First(l => l.code == Lang.Code).name,
+                    Sub = "部分文字要重新開啟遊戲才會換成新的語言。",
+                    Btns = langs.Select(l => { var code = l.code; return new Btn(l.name, Do(() => LangKit.Set(code)), code != Lang.Code); }).ToList(),
+                });
             items.Add(new Item
             {
                 Kind = Item.Card, Title = "文字大小", Sub = "放大清單與劇情對話的文字", Right = UiKit.TextScale >= 1.29f ? "特大" : UiKit.TextScale >= 1.14f ? "大" : "標準",
