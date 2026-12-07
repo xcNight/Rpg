@@ -441,6 +441,9 @@ namespace BorderLord.App
         }
 
         // ── 劇情對話框 ──
+        /// <summary>鍵盤的 Enter：和點一下對話框一樣</summary>
+        public void StoryNext() => StoryTap();
+
         void StoryTap()
         {
             var sc = Story.SceneOf(g.Story.Showing);
@@ -1506,6 +1509,31 @@ namespace BorderLord.App
             return items;
         }
 
+        /// <summary>測試工具：只在編輯器與開發版出現</summary>
+        List<Item> DevItems()
+        {
+            var items = new List<Item> { Item.H("測試工具（正式版不會出現）") };
+            items.Add(Item.Row(
+                new Btn("金幣 +1000", Do(() => DevTools.AddGold(g, 1000))),
+                new Btn("素材各 +10", Do(() => DevTools.AddMats(g, 10))),
+                new Btn("全員升級", Do(() => DevTools.Strengthen(g)))));
+            items.Add(Item.Row(
+                new Btn("信任 +20", Do(() => DevTools.AddTrust(g, 20))),
+                new Btn("聲望 +50", Do(() => DevTools.AddFame(g, 50))),
+                new Btn("偵察兵立刻回來", Do(() => DevTools.ScoutsBack(g)))));
+            items.Add(Item.Row(
+                new Btn("發現下一個地城", Do(() => DevTools.Discover(g))),
+                new Btn("攻破下一個地城", Do(() => DevTools.ClearNext(g))),
+                new Btn("一小時後突襲", Do(() => DevTools.RaidNow(g)))));
+            items.Add(Item.Row(
+                new Btn("跳到第一章", Do(() => DevTools.JumpTo(g, 1))),
+                new Btn("第二章", Do(() => DevTools.JumpTo(g, 2))),
+                new Btn("第三章", Do(() => DevTools.JumpTo(g, 3))),
+                new Btn("第四章", Do(() => DevTools.JumpTo(g, 4)))));
+            items.Add(Item.N("跳章節會改掉目前這個存檔的進度，建議先換到別的存檔欄位再用。"));
+            return items;
+        }
+
         /// <summary>領主的信任度與繳稅</summary>
         Item LordCard() => new Item
         {
@@ -1626,6 +1654,7 @@ namespace BorderLord.App
                     Btns = cur ? null : new List<Btn> { new Btn(info != null ? "讀取這個存檔" : "在這裡開新局", Do(() => m.SwitchSlot(sl))) },
                 });
             }
+            if (Application.isEditor || Debug.isDebugBuild) items.AddRange(DevItems());
             if (System.IO.File.Exists(GameMain.ErrorLogPath))
                 items.Add(Item.N($"錯誤記錄：{GameMain.ErrorLogPath}\n回報問題時可以附上這個檔案。"));
             items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));

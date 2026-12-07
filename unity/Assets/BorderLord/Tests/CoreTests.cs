@@ -1271,5 +1271,32 @@ namespace BorderLord.Tests
             }
             Assert.That(found, Is.True);
         }
+
+        // ── 測試工具 ──
+        [Test]
+        public void 測試工具_跳到每一章都會播那一章的開頭()
+        {
+            for (int ch = 1; ch <= 4; ch++)
+            {
+                var g = G.NewGame(1);
+                DevTools.JumpTo(g, ch);
+                Assert.That(g.Story.Showing, Is.EqualTo($"ch{ch}_start"), $"第 {ch} 章");
+                Story.Finish(g);
+                Assert.That(Story.Active(g).Where(x => !x.done).Select(x => x.o.Id), Does.Not.Contain("o_apply"));
+                Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void 測試工具_立刻突襲與攻破地城()
+        {
+            var g = G.NewGame(1);
+            var live = Sim.MakeLive(g);
+            DevTools.Strengthen(g, 3000);
+            DevTools.RaidNow(g);
+            Assert.That(T.Until(g, live, () => g.Raid == null, 300), Is.True);
+            DevTools.ClearNext(g);
+            Assert.That(g.Cleared, Is.EqualTo(1));
+        }
     }
 }

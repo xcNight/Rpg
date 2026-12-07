@@ -314,6 +314,39 @@ namespace BorderLord.App
             lastLog = last;
         }
 
+        /// <summary>
+        /// 電腦的快捷鍵：空白鍵暫停／繼續、1～3 切換速度、Q W E R T Y 開關六個面板、Enter 繼續劇情（劇情的選擇要用滑鼠點）
+        /// </summary>
+        int lastSpeed = 1;
+        static readonly (KeyCode key, string panel)[] panelKeys =
+        {
+            (KeyCode.Q, "build"), (KeyCode.W, "quest"), (KeyCode.E, "board"), (KeyCode.R, "guild"), (KeyCode.T, "store"), (KeyCode.Y, "master"),
+        };
+
+        void Hotkeys()
+        {
+            if (G0.Story.Showing != null)
+            {
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) ui.StoryNext();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                if (Speed > 0)
+                {
+                    lastSpeed = Speed;
+                    Speed = 0;
+                }
+                else Speed = lastSpeed;
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha1)) Speed = 1;
+            if (Input.GetKeyDown(KeyCode.Alpha2)) Speed = 2;
+            if (Input.GetKeyDown(KeyCode.Alpha3)) Speed = 4;
+            if (Modal != null) return;
+            foreach (var (key, panel) in panelKeys)
+                if (Input.GetKeyDown(key)) TogglePanel(panel);
+        }
+
         public void Quit()
         {
             SaveNow();
@@ -324,6 +357,7 @@ namespace BorderLord.App
         void Update()
         {
             if (Input.GetKeyDown(KeyCode.Escape)) OnBack();
+            if (!Application.isMobilePlatform) Hotkeys();
             float dt = Mathf.Min(0.25f, Time.unscaledDeltaTime);
             UpdateAudio(dt);
             var g = G0;
