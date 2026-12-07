@@ -128,6 +128,7 @@ art/
 | 守兵隊長拜倫 | `knight.png` |
 | 流浪鐵匠葛妲 | `smith.png` |
 | 金秤商會馬爾科 | `merchant.png` |
+| 灰袍旅人（守門人） | `keeper.png` |
 
 之後的章節加入新人物時，會再補進這張表。
 

@@ -70,7 +70,7 @@ namespace BorderLord.Core
 
     public static class Story
     {
-        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco";
+        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco", Keeper = "keeper";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
 
@@ -84,6 +84,7 @@ namespace BorderLord.Core
                 case Byron: return new Speaker { Name = "守兵隊長 拜倫", Look = "knight" };
                 case Gerda: return new Speaker { Name = "流浪鐵匠 葛妲", Look = "smith" };
                 case Marco: return new Speaker { Name = "金秤商會 馬爾科", Look = "merchant" };
+                case Keeper: return new Speaker { Name = "灰袍旅人", Look = "keeper" };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -95,6 +96,7 @@ namespace BorderLord.Core
         static StoryLine B(string t) => new StoryLine(Byron, t);
         static StoryLine Gd(string t) => new StoryLine(Gerda, t);
         static StoryLine Mc(string t) => new StoryLine(Marco, t);
+        static StoryLine Kp(string t) => new StoryLine(Keeper, t);
         static Merchant MarcoOf(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "馬爾科");
         /// <summary>趁醜聞收購金秤商會所有的店：半價</summary>
         public static int MarcoBuyout(Game g)
@@ -353,12 +355,160 @@ namespace BorderLord.Core
                         },
                     },
                 },
-                Then = g =>
+                Then = g => g.Story.Chapter = Math.Max(g.Story.Chapter, 3),
+            },
+            // ── 第三章：邊境的威脅 ──
+            new StoryScene
+            {
+                Id = "ch3_start",
+                When = g => g.Story.Chapter >= 3 && SeenScene(g, "ch2_end"),
+                Lines = new[]
                 {
-                    g.Story.Chapter = Math.Max(g.Story.Chapter, 3);
-                    G.AddLog(g, "第二章完成。第三章「邊境的威脅」會在之後的版本加入。");
+                    N("第三章　邊境的威脅"),
+                    N("最近，偵察兵在荒地與森林都看到成群的魔物往南移動。"),
+                    B("不對勁。魔物不會無緣無故成群行動……牠們是被什麼東西趕出來的。"),
+                    B("偵察兵說，三天後的晚上，牠們會到石溪鎮。"),
+                    N("突襲：魔物會在晚上攻進城鎮。鎮上的冒險者、公會兵、公會長和守兵會一起防守；參戰的團隊依擊倒數分到領主的獎金，戰利品各自拿。"),
+                    N("偵察兵出外探查時，可能提前發現下一次突襲。有預警的話，冒險者會留在鎮上準備。"),
+                },
+                Then = g => Raids.Schedule(g, g.Day + 3, true),
+            },
+            new StoryScene
+            {
+                Id = "first_raid_done",
+                When = g => SeenScene(g, "ch3_start") && g.RaidsDefended >= 1,
+                Lines = new[]
+                {
+                    B("……守住了。你們的人，比我想的能打。"),
+                    B("下次再有突襲，守兵聽你指揮。我們簽個城防協議吧。"),
+                    B("不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（150 金幣）。"),
+                },
+                Choices = new[]
+                {
+                    new StoryChoice { Label = "簽訂城防協議", Why = Raids.WhyNotPact, Run = Raids.SignPact },
+                    new StoryChoice { Label = "先不要（之後可以在「公會長」面板簽）", Run = g => { } },
                 },
             },
+            new StoryScene
+            {
+                Id = "undead",
+                When = g => SeenScene(g, "first_raid_done") && g.Discovered >= 4,
+                Lines = new[]
+                {
+                    N("偵察兵回報：突襲的魔物裡混著骷髏兵，足跡一路通往森林深處的亡者墓穴。"),
+                    L("亡者墓穴……我父親就是在調查那裡的時候過世的。"),
+                    L("拜託你們了。查清楚那裡到底發生了什麼事。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "ch3_end",
+                When = g => SeenScene(g, "undead") && g.Cleared >= 4,
+                Lines = new[]
+                {
+                    N("墓穴巫妖倒下後，隊伍在墓穴深處找到一輛燒毀的貨車。"),
+                    Y("這個徽記……是我家的商隊。"),
+                    N("貨車旁散落著碎裂的魔晶。三年前，你的家人受託把這批魔晶運往北方，卻在這裡遇襲。"),
+                    L("這是我父親留下的日記。他一直在調查北方的封印：封印要靠魔晶維持，而它正在變弱。"),
+                    L("沒有人相信他。……但我現在相信了。"),
+                    Y("所以魔物才會越來越多。……我往北走一趟。"),
+                },
+                Then = g => g.Story.Chapter = Math.Max(g.Story.Chapter, 4),
+            },
+            // ── 第四章：深淵之門 ──
+            new StoryScene
+            {
+                Id = "ch4_start",
+                When = g => g.Story.Chapter >= 4 && SeenScene(g, "ch3_end"),
+                Lines = new[]
+                {
+                    N("第四章　深淵之門"),
+                    N("一位穿著灰袍的旅人，在公會門口等你。"),
+                    Kp("你就是那支商隊的孩子吧。我是守護北方封印的最後一位守門人。"),
+                    Kp("封印要靠魔晶維持。三年前那批魔晶沒有送到，加上礦坑被亂挖，封印已經快撐不住了。"),
+                    Kp("先打通飛龍斷崖，再準備五顆魔晶。等你準備好了，我會告訴你的偵察兵，深淵之門在哪裡。"),
+                    N("第四章期間，商店不會動用倉庫裡最後 5 顆魔晶。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "ch4_mercs",
+                When = g => SeenScene(g, "ch4_start") && Has(g, "exposed"),
+                Lines = new[]
+                {
+                    N("另一方面，被趕出石溪鎮的馬爾科，帶著一群傭兵回來了。"),
+                    Mc("公會長，你毀了我在邊境的生意。這筆帳，今天一起算！"),
+                    B("傭兵兩天後的晚上會攻過來。準備迎戰！"),
+                },
+                Then = g => Raids.Schedule(g, g.Day + 2, true, true),
+            },
+            new StoryScene
+            {
+                Id = "ch4_deal",
+                When = g => SeenScene(g, "ch4_start") && Has(g, "secret_deal"),
+                Lines = new[]
+                {
+                    Mc("公會長，聽說你需要魔晶？這是我們說好的，三顆，不收錢。"),
+                    N("倉庫多了 3 顆魔晶。"),
+                },
+                Then = g =>
+                {
+                    G.Give(g.Items, Data.Crystal, 3);
+                    if (G.Rand(g) < 0.4)
+                    {
+                        g.Story.Flags.Add("deal_found");
+                        Town.AddTrust(g, -20);
+                        G.AddLog(g, "⚠️ 領主聽說了你和金秤商會私下交易的事，對公會的信任大幅下降。");
+                    }
+                },
+            },
+            new StoryScene
+            {
+                Id = "ch4_bought",
+                When = g => SeenScene(g, "ch4_start") && Has(g, "bought_marco"),
+                Lines = new[]
+                {
+                    Gd("商會的店在你手上經營得不錯嘛。北邊的事我幫不上忙，不過武器管夠。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "seal_ready",
+                When = g => SeenScene(g, "ch4_start") && g.Cleared >= 5 && G.Get(g.Items, Data.Crystal) >= Economy.SealCrystals,
+                Lines = new[]
+                {
+                    Kp("五顆魔晶都準備好了。……謝謝你，商隊的孩子。"),
+                    Kp("深淵之門在西側荒地的盡頭。派你的偵察兵去找吧，我會在那裡等你。"),
+                    N("交出了 5 顆魔晶。派偵察兵到西側荒地，就能找到深淵之門。"),
+                },
+                Then = g =>
+                {
+                    G.Take(g, new Dictionary<string, int> { [Data.Crystal] = Economy.SealCrystals });
+                    g.Story.Flags.Add("seal_ready");
+                },
+            },
+            new StoryScene
+            {
+                Id = "ending",
+                When = g => SeenScene(g, "ch4_start") && Has(g, "abyss"),
+                Lines = new[]
+                {
+                    N("深淵之主倒下，守門人用魔晶重新封住了深淵之門。"),
+                    Kp("……做得好。對了，這是三年前我從斷崖下救起的人留下的信。"),
+                    Y("這是……我家人的字跡！他們還活著，往南方去了……"),
+                    L("石溪鎮欠你一份情。從今天起，公會擁有王國授予的邊境特許狀。"),
+                    B("以後鎮上的安全，就交給守兵和公會一起守吧。"),
+                    N("主線完成！公會與城鎮會繼續成長，你可以一直經營下去。"),
+                },
+                Then = g =>
+                {
+                    g.Story.Flags.Add("main_done");
+                    Town.AddTrust(g, 20);
+                    g.Fame += 20;
+                    g.Story.Chapter = Math.Max(g.Story.Chapter, 5);
+                },
+            },
+
         };
 
         // ── 目標 ──
@@ -471,9 +621,58 @@ namespace BorderLord.Core
             },
             new Objective
             {
-                Id = "o_more",
-                Text = g => "繼續經營公會（第三章開發中）",
-                Show = g => g.Story.Chapter >= 3,
+                Id = "o_raid1",
+                Text = g => g.Raid != null ? $"守住突襲（第 {g.Raid.Day} 天晚上 {g.Raid.Hour} 點）" : "守住第一次突襲",
+                Show = g => SeenScene(g, "ch3_start"),
+                Done = g => g.RaidsDefended >= 1,
+            },
+            new Objective
+            {
+                Id = "o_pact",
+                Text = g => "和拜倫簽訂城防協議",
+                Show = g => SeenScene(g, "first_raid_done"),
+                Done = g => Has(g, "pact"),
+            },
+            new Objective
+            {
+                Id = "o_tomb_find",
+                Text = g => "派偵察兵到北方森林，追查骷髏兵的來源",
+                Show = g => SeenScene(g, "first_raid_done"),
+                Done = g => g.Discovered >= 4,
+            },
+            new Objective
+            {
+                Id = "o_tomb",
+                Text = g => "攻破亡者墓穴，打倒墓穴巫妖",
+                Show = g => SeenScene(g, "undead"),
+                Done = g => g.Cleared >= 4,
+            },
+            new Objective
+            {
+                Id = "o_cliff",
+                Text = g => g.Discovered >= 5 ? "攻破飛龍斷崖，打倒赤鱗飛龍" : "派偵察兵到西側荒地找到飛龍斷崖",
+                Show = g => SeenScene(g, "ch4_start"),
+                Done = g => g.Cleared >= 5,
+            },
+            new Objective
+            {
+                Id = "o_crystal",
+                Text = g => $"準備 {Economy.SealCrystals} 顆魔晶修補封印（倉庫有 {G.Get(g.Items, Data.Crystal)}）",
+                Show = g => SeenScene(g, "ch4_start"),
+                Done = g => Has(g, "seal_ready"),
+            },
+            new Objective
+            {
+                Id = "o_gate",
+                Text = g => g.Discovered >= 6 ? "攻破深淵之門，打倒深淵之主" : "派偵察兵到西側荒地找到深淵之門",
+                Show = g => Has(g, "seal_ready"),
+                Done = g => Has(g, "abyss"),
+            },
+            new Objective
+            {
+                Id = "o_free",
+                Text = g => "自由經營：讓公會與石溪鎮繼續成長",
+                Show = g => Has(g, "main_done"),
                 Done = null,
             },
         };

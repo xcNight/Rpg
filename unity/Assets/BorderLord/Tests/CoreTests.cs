@@ -244,14 +244,13 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 一年後結束()
+        public void 一年後可以繼續玩_日期跨年()
         {
             var g = G.NewGame(1);
             g.Members = new List<Adventurer> { g.Members[0] };
             T.SkipDays(g, Data.YearDays);
-            Assert.That(g.Over, Is.Not.Null);
-            Assert.That(g.Over.Won, Is.False);
-            Assert.That(g.Over.Day, Is.EqualTo(Data.YearDays));
+            Assert.That(g.Over, Is.Null);
+            Assert.That(Data.DateLabel(Data.YearDays + 1), Does.StartWith("第 2 年"));
         }
     }
 
@@ -1134,6 +1133,85 @@ namespace BorderLord.Tests
             Assert.That(back.Merchants.Count, Is.EqualTo(2));
             Assert.That(back.Talk, Is.Not.Null);
             Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
+        }
+
+        // ── 第六階段：突襲 ──
+        [Test]
+        public void 突襲_魔物攻進城鎮_大家迎戰_依貢獻分獎金()
+        {
+            var g = G.NewGame(1);
+            T.Strong(g);
+            g.Story.Chapter = 3;
+            var live = Sim.MakeLive(g);
+            Raids.Schedule(g, g.Day, true);
+            g.Raid.Hour = 7;
+            var raid = g.Raid;
+            Assert.That(T.Until(g, live, () => raid.Active, 30), Is.True);
+            Assert.That(T.Until(g, live, () => live.Monsters.Any(x => x.Scene == Sim.Town), 30), Is.True);
+            Assert.That(T.Until(g, live, () => g.Raid == null, 200), Is.True);
+            Assert.That(raid.Killed, Is.GreaterThan(0));
+            Assert.That(raid.Contrib.Values.Sum(), Is.GreaterThan(0));
+            Assert.That(g.RaidsDefended, Is.EqualTo(1));
+            Assert.That(g.NextRaidDay, Is.GreaterThan(g.Day));
+        }
+
+        [Test]
+        public void 沒人防守時魔物衝進公會搶錢()
+        {
+            var g = G.NewGame(1);
+            g.Members = new List<Adventurer> { g.Members[0] };
+            g.MasterOutUntil = 99;
+            g.Story.Chapter = 3;
+            g.Gold = 500;
+            var live = Sim.MakeLive(g);
+            Raids.Schedule(g, g.Day, true);
+            g.Raid.Hour = 7;
+            g.Raid.Rank = 12;
+            var raid = g.Raid;
+            Assert.That(T.Until(g, live, () => g.Raid == null, 300), Is.True);
+            Assert.That(raid.Reached, Is.GreaterThan(0));
+            Assert.That(g.Gold, Is.LessThan(500 + raid.Pool));
+        }
+
+        [Test]
+        public void 城防協議_要先守住一次_信任不夠要付裝備費()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Raids.WhyNotPact(g), Does.Contain("守住"));
+            g.RaidsDefended = 1;
+            g.Trust = 20;
+            g.Gold = 500;
+            Raids.SignPact(g);
+            Assert.That(g.Gold, Is.EqualTo(500 - Raids.PactCost));
+            Assert.That(Raids.Pact(g), Is.True);
+        }
+
+        [Test]
+        public void 結局_打倒深淵之主後主線完成但可以繼續玩()
+        {
+            var g = G.NewGame(1);
+            g.Story.Seen.AddRange(Story.Scenes.Select(x => x.Id).Where(id => id != "ending"));
+            g.Story.Chapter = 4;
+            g.Story.Flags.Add("abyss");
+            Story.Check(g);
+            Assert.That(g.Story.Showing, Is.EqualTo("ending"));
+            Story.Finish(g);
+            Assert.That(g.Story.Flags, Does.Contain("main_done"));
+            Assert.That(g.Over, Is.Null);
+            Assert.That(Story.Active(g).Any(x => x.o.Id == "o_free"), Is.True);
+        }
+
+        [Test]
+        public void 第四章保留封印用的魔晶()
+        {
+            var g = G.NewGame(1);
+            var cost = new Dictionary<string, int> { [Data.Crystal] = 1 };
+            g.Items[Data.Crystal] = 5;
+            Assert.That(Economy.SealReserve(g, cost), Is.False);
+            g.Story.Chapter = 4;
+            Assert.That(Economy.SealReserve(g, cost), Is.True);
+            g.Items[Data.Crystal] = 6;
+            Assert.That(Economy.SealReserve(g, cost), Is.False);
         }
     }
 }

@@ -17,8 +17,8 @@ namespace BorderLord.App
         readonly RectTransform safe, labelLayer;
         readonly List<Text> labelPool = new List<Text>();
         readonly Text hudDate, hudGold, hudOre, hudFame, hudTrust, ticker, banner, dungeonBanner;
-        readonly GameObject goalBox;
-        readonly Text goalText;
+        readonly GameObject goalBox, raidBox;
+        readonly Text goalText, raidText;
         // 劇情對話框
         readonly GameObject storyBox, storyPortraitBox, storyNameBox;
         readonly RectTransform storyPortraitRt, storyNameRt;
@@ -193,6 +193,19 @@ namespace BorderLord.App
             goalText.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Shade(goalText);
             UiKit.Anchor(goalText.rectTransform, 0, 0, 1, 1, 70, 8, 20, 4);
+
+            // 突襲的提示
+            var rb = UiKit.Frame(safe, UiKit.ButtonSprite(UiArt.ButtonStyle.Red), "raid");
+            raidBox = rb.gameObject;
+            rb.raycastTarget = false;
+            UiKit.Anchor(rb.rectTransform, 0, 1, 0, 1);
+            rb.rectTransform.pivot = new Vector2(0, 1);
+            rb.rectTransform.anchoredPosition = new Vector2(14, -380);
+            rb.rectTransform.sizeDelta = new Vector2(820, 72);
+            raidText = UiKit.Label(rb.transform, "", 26, Theme.Light, TextAnchor.MiddleCenter);
+            UiKit.Shade(raidText);
+            UiKit.Anchor(raidText.rectTransform, 0, 0, 1, 1, 16, 10, 16, 2);
+            raidBox.SetActive(false);
 
             // 擺放／鋪路的提示列
             var bb = UiKit.Frame(safe, UiKit.WoodSprite, "banner");
@@ -533,7 +546,7 @@ namespace BorderLord.App
 
             double hf = Guild.HourF(g);
             int hh = (int)hf, mm = (int)((hf - hh) * 60) / 10 * 10;
-            hudDate.text = $"{Data.DateLabel(Mathf.Min(g.Day, Data.YearDays))}  {hh:00}:{mm:00}  <size=24><color={(Guild.IsOpen(g) ? Theme.GoodLightHex : Theme.LightMutedHex)}>{(Guild.IsOpen(g) ? "營業中" : "打烊")}</color></size>";
+            hudDate.text = $"{Data.DateLabel(g.Day)}  {hh:00}:{mm:00}  <size=24><color={(Guild.IsOpen(g) ? Theme.GoodLightHex : Theme.LightMutedHex)}>{(Guild.IsOpen(g) ? "營業中" : "打烊")}</color></size>";
             hudSky.sprite = UiKit.IconSprite(WorldView.Darkness(g.Time) > 0.12f ? "moon" : "sun");
             hudGold.text = $"<color={Theme.GoldLightHex}>{g.Gold}</color>";
             hudOre.text = Core.G.Get(g.Items, Data.Ore).ToString();
@@ -557,6 +570,7 @@ namespace BorderLord.App
             RefreshLabels(labels);
             RefreshStory();
             RefreshGoal();
+            RefreshRaid();
 
             // 面板與對話框：手指按著時不重建（以免打斷點擊）
             bool pressing = Input.GetMouseButton(0) || Input.touchCount > 0;
@@ -626,6 +640,17 @@ namespace BorderLord.App
                 var t = b.GetComponentInChildren<Text>();
                 UiKit.Layout(b.gameObject, prefW: t.preferredWidth + 56);
             }
+        }
+
+        void RefreshRaid()
+        {
+            var r = g.Raid;
+            bool show = r != null && (r.Warned || r.Active) && !bannerBox.activeSelf && g.Story.Showing == null;
+            raidBox.SetActive(show);
+            if (!show) return;
+            raidText.text = r.Active
+                ? $"突襲中！已擊倒 {r.Killed}／{r.Count}・緊急委託：參戰的團隊依貢獻分 {r.Pool} 金幣"
+                : $"突襲預警：第 {r.Day} 天晚上 {r.Hour} 點，大約 {r.Count} 隻{(r.Mercs ? "傭兵" : "魔物")}";
         }
 
         void RefreshGoal()
@@ -1455,6 +1480,18 @@ namespace BorderLord.App
             foreach (var (o, done) in goals) items.Add(new Item { Kind = Item.Card, Title = (done ? "✔ " : "") + o.Text(g), Dim = done, Selected = !done });
             items.Add(Item.H($"領主 {Town.LordName}"));
             items.Add(LordCard());
+            if (Raids.On(g))
+            {
+                var whyPact = Raids.WhyNotPact(g);
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = "城防協議",
+                    Right = Raids.Pact(g) ? "已簽訂" : "未簽訂",
+                    Sub = $"突襲時守兵聽公會長指揮，守兵的戰力 ×1.6。已經守住 {g.RaidsDefended} 次突襲。" + (g.Raid != null && g.Raid.Warned ? $"\n<color={Theme.WarnHex}>下一次突襲：第 {g.Raid.Day} 天晚上 {g.Raid.Hour} 點</color>" : ""),
+                    Btns = Raids.Pact(g) ? null : new List<Btn> { new Btn(whyPact ?? "簽訂城防協議", Do(() => Raids.SignPact(g)), whyPact == null) { Primary = true } },
+                });
+            }
             items.Add(Item.H("公會長"));
             items.Add(AdvCard(l, Status(l) + "\n" + Data.Classes[Data.Master].Desc));
             items.Add(Item.H("公會長要做什麼？"));
@@ -1479,7 +1516,8 @@ namespace BorderLord.App
             items.Add(new Item { Kind = Item.Card, Sub = string.Join("\n", g.Log.Skip(Mathf.Max(0, g.Log.Count - 20)).Reverse().Select(Txt.Clean)), SubColor = Theme.Fg });
             items.Add(Item.H("怎麼玩？"));
             items.Add(Item.N("・你是石溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。\n" +
-                             "・目標：一年（120 天）內攻破最深處的「深淵之門」，打倒深淵之主（之後會改成主線故事）。\n" +
+                             "・主線：跟著畫面上方的目標走，追查邊境魔物增加的原因。主線完成後可以一直經營下去。\n" +
+                             "・突襲：第三章起魔物會在晚上攻進城鎮；偵察兵可能提前發現。參戰的團隊依貢獻分到領主的獎金。\n" +
                              "・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。\n" +
                              "・建設：建築有不同的大小與形狀，可以擺在城鎮裡任何空地。冒險者在石板路上走得比較快。\n" +
                              "・冒險者組成團隊登記在公會，沒有薪水：靠委託與賣素材賺錢，再花在鎮上的店。他們會自己逛店、出城打怪，在城外倒下不會死。\n" +
@@ -1489,7 +1527,7 @@ namespace BorderLord.App
                              "・素材與生產：商店用收購來的素材生產商品，冒險者只能買有庫存的東西。\n" +
                              "・進度會自動存檔。"));
             items.Add(Item.H("其他"));
-            items.Add(Item.N($"這一年還剩 {Mathf.Max(0, Data.YearDays - g.Day + 1)} 天。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
+            items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
             items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
             items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));
             return items;

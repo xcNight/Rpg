@@ -138,7 +138,9 @@ namespace BorderLord.Core
             }
             var found = new List<string>();
             // 新地城
-            if (g.Discovered < Data.Dungeons.Length && DungeonRegion[g.Discovered] == region && G.Rand(g) < 0.35 + 0.2 * s.Skill)
+            // 深淵之門要等封印的魔晶準備好，守門人才會指路
+            bool sealOk = g.Discovered != Data.Dungeons.Length - 1 || g.Story.Flags.Contains("seal_ready");
+            if (sealOk && g.Discovered < Data.Dungeons.Length && DungeonRegion[g.Discovered] == region && G.Rand(g) < 0.35 + 0.2 * s.Skill)
             {
                 var d = Data.Dungeons[g.Discovered];
                 g.Discovered++;
@@ -147,6 +149,8 @@ namespace BorderLord.Core
                 Quests.LordQuest(g, extra);
                 foreach (var line in extra) G.AddLog(g, line);
             }
+            var warn = Raids.Scout(g, s);
+            if (warn != null) found.Add(warn);
             // 野生魔物群：變成討伐委託
             if (G.Rand(g) < 0.35 && g.Quests.Count(q => !q.Accepted) < Quests.BoardMax + 1 && g.Fame >= Data.Fields[region].Fame)
             {

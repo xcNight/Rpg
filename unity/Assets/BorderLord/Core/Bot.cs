@@ -29,6 +29,8 @@ namespace BorderLord.Core
                 if (Merchants.WhyNotPrivate(g, "deal") == null && (Merchants.ById(g, g.Talk.Merchant)?.Rel ?? 0) >= 10) Merchants.Private(g, "deal");
                 if (g.Gold > 300) Merchants.SetOffer(g, 100);
             }
+            // 城防協議：可以就簽
+            if (Raids.WhyNotPact(g) == null) Raids.SignPact(g);
             // 合夥：可以就合
             foreach (var mer in g.Merchants.ToList()) if (Merchants.WhyNotPartner(g, mer.Id) == null && g.Gold - Merchants.PartnerCost > Reserve) Merchants.Partner(g, mer.Id);
             // 附條件通過的申請：付得起就接受
@@ -114,8 +116,10 @@ namespace BorderLord.Core
         {
             var g = G.NewGame(seed);
             var live = Sim.MakeLive(g);
-            while (g.Over == null) PlayDay(g, live);
-            return new BotSummary { Won = g.Over.Won, Day = g.Over.Day, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
+            // 主線完成（打倒深淵之主、看完結局）或一年過去就結束
+            while (!g.Story.Flags.Contains("main_done") && g.Day <= Data.YearDays) PlayDay(g, live);
+            bool won = g.Story.Flags.Contains("main_done");
+            return new BotSummary { Won = won, Day = won ? g.Day : Data.YearDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
         }
 
         /// <summary>找一個能蓋的位置：優先門口在路上、離公會近的地方（不佔用申請中的位置）</summary>

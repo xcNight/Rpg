@@ -209,9 +209,10 @@ namespace BorderLord.Core
 
         public static string DateLabel(int day)
         {
-            int s = Math.Min(Seasons.Length - 1, (day - 1) / DaysPerSeason);
+            int year = (day - 1) / YearDays + 1;
+            int s = ((day - 1) % YearDays) / DaysPerSeason;
             int d = ((day - 1) % DaysPerSeason) + 1;
-            return $"{Seasons[s]}季 第 {d} 天";
+            return (year > 1 ? $"第 {year} 年 " : "") + $"{Seasons[s]}季 第 {d} 天";
         }
 
         /// <summary>每格道路的價格</summary>

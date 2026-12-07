@@ -86,12 +86,17 @@ namespace BorderLord.Core
             int lv = G.LevelOf(g, shop);
             if (lv == 0 || g.CraftOff.Contains(shop)) return null;
             var options = Data.ItemList
-                .Where(i => Data.Recipes[i].Shop == shop && Data.Recipes[i].Lv <= lv && StockOf(g, i) < Data.StockCap(i, lv) && G.Have(g, Data.Recipes[i].Cost))
+                .Where(i => Data.Recipes[i].Shop == shop && Data.Recipes[i].Lv <= lv && StockOf(g, i) < Data.StockCap(i, lv) && G.Have(g, Data.Recipes[i].Cost) && !SealReserve(g, Data.Recipes[i].Cost))
                 .ToList();
             if (options.Count == 0) return null;
             // OrderBy 是穩定排序，和網頁版的 Array.sort 一致
             return options.OrderByDescending(i => Demand(g, i) - StockOf(g, i)).ThenByDescending(i => Data.Recipes[i].Lv).First();
         }
+
+        /// <summary>第四章要留 5 顆魔晶修補封印：準備好之前，生產不動用最後 5 顆</summary>
+        public const int SealCrystals = 5;
+        public static bool SealReserve(Game g, Dictionary<string, int> cost) =>
+            g.Story.Chapter >= 4 && !g.Story.Flags.Contains("seal_ready") && G.Get(cost, Data.Crystal) > 0 && G.Get(g.Items, Data.Crystal) - G.Get(cost, Data.Crystal) < SealCrystals;
 
         public static double CraftTime(string item, int shopLv) => Data.Recipes[item].Time / (1 + 0.25 * (shopLv - 1));
 

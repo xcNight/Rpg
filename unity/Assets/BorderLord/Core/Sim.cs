@@ -306,6 +306,8 @@ namespace BorderLord.Core
         // ── 城鎮裡的決定 ──
         static string BestField(Game g, Adventurer m)
         {
+            // 預警過的突襲當天，大家留在鎮上準備
+            if (Raids.Bracing(g)) return null;
             // 團隊接了委託：討伐去指定的練怪區、收集去會掉那種素材的地方；地城委託就留在鎮上準備
             var q = Quests.OfTeam(g, m.Team);
             if (q != null)
@@ -674,6 +676,20 @@ namespace BorderLord.Core
                 }
                 return true;
             }
+            // 突襲：在鎮上的成員（冒險者、公會兵、公會長）迎戰
+            if (m != null && !u.Downed && g.Raid != null && g.Raid.Active && m.Hp > G.MaxHp(m) * 0.3 && u.Goal.Type != Goal.GatherT && u.Goal.Type != Goal.DepartT
+                && live.Monsters.Any(x => x.Scene == Town))
+            {
+                u.Path = new List<Tile>();
+                if (u.Goal.Type != Goal.HuntT || !live.Monsters.Any(x => x.Id == u.Goal.Mon))
+                {
+                    var foe = live.Monsters.Where(x => x.Scene == Town).OrderBy(x => Dist(u, x)).First();
+                    u.Goal = new Goal { Type = Goal.HuntT, Mon = foe.Id };
+                }
+                Fight(g, live, u, m, dt);
+                return true;
+            }
+            if (u.Goal.Type == Goal.HuntT && u.Scene == Town) u.Goal = Goal.Of(Goal.Idle);
             // 編進遠征隊的人，手上的事立刻放下
             if (m != null && G.BusyIds(g).Contains(m.Id) && u.Goal.Type != Goal.GatherT && u.Goal.Type != Goal.DepartT)
             {
@@ -957,6 +973,28 @@ namespace BorderLord.Core
                 if (got.Count > 0) AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(got), "#d8f0ff");
                 return;
             }
+            if (mon.Scene == Town)
+            {
+                // 突襲：金幣與素材歸出手的人，擊倒數算進團隊的貢獻
+                var r = g.Raid;
+                if (r != null)
+                {
+                    r.Killed++;
+                    int key = km != null && !km.Soldier && km.Id != G.MasterId ? km.Team : 0;
+                    r.Contrib[key] = (r.Contrib.TryGetValue(key, out var c0) ? c0 : 0) + 1;
+                }
+                if (km != null) km.Gold += mon.Gold;
+                foreach (var x in mon.HitBy.Select(id => G.Member(g, id)).Where(x => x != null)) GiveXp(g, live, Town, x, mon.Xp, mon.X, mon.Y);
+                var table = Data.Dungeons[Math.Min(Data.Dungeons.Length - 1, Math.Max(0, (mon.Rank - 1) / 3))].Drops;
+                var td = Economy.RollDrop(g, table, Economy.FieldDrop);
+                if (td != null)
+                {
+                    if (km == null || km.Id == G.MasterId || km.Soldier) G.Give(g.Items, td, 1);
+                    else G.Give(km.Bag, td, 1);
+                }
+                AddFx(live, Town, mon.X, mon.Y - 12, $"+{mon.Gold}💰", "#f0c674");
+                return;
+            }
             // 城外：一半歸公會，一半由出手的人平分
             killer.Kills++;
             var helpers = mon.HitBy.Select(id => G.Member(g, id)).Where(x => x != null).ToList();
@@ -992,13 +1030,14 @@ namespace BorderLord.Core
                     if (live.Monsters.Count(x => x.Scene == FieldScene(f)) < MaxFieldMonsters(g.Day)) SpawnFieldMonster(g, live, f);
                 }
             }
-            foreach (var mon in live.Monsters)
+            foreach (var mon in live.Monsters.ToList())
             {
                 mon.Cd -= dt;
                 bool inDungeon = IsDungeon(mon.Scene);
+                bool inTown = mon.Scene == Town;
                 // 找目標：地城裡全場都看得到，戰士與公會長比較會被盯上；城外只追附近的
                 Unit target = null;
-                double best = inDungeon ? double.PositiveInfinity : 60;
+                double best = inDungeon ? double.PositiveInfinity : inTown ? 70 : 60;
                 foreach (var u in live.Units)
                 {
                     if (u.Scene != mon.Scene || u.Downed || u.Goal.Type == Goal.ToTown) continue;
@@ -1009,6 +1048,22 @@ namespace BorderLord.Core
                         best = d;
                         target = u;
                     }
+                }
+                if (target == null && inTown)
+                {
+                    // 衝向公會：到了門口就搶錢逃走
+                    var door = Center(World.DoorOf(GuildOf(g)));
+                    if (Dist(mon.X, mon.Y, door.X, door.Y) < TS)
+                    {
+                        live.Monsters.Remove(mon);
+                        int steal = Math.Min(g.Gold, 10 * mon.Rank);
+                        g.Gold -= steal;
+                        if (g.Raid != null) g.Raid.Reached++;
+                        AddFx(live, Town, mon.X, mon.Y - 20, $"-{steal}💰", "#ff8a80");
+                        G.AddLog(g, $"💥 {mon.Name}衝進公會，搶走了 {steal} 金幣！");
+                    }
+                    else MoveToward(ref mon.X, ref mon.Y, door.X, door.Y, MonWalk * 1.4 * dt, mon.Scene);
+                    continue;
                 }
                 if (target == null)
                 {
@@ -1058,7 +1113,7 @@ namespace BorderLord.Core
                     m.Hp = 1;
                     target.Goal = Goal.Of(Goal.Idle);
                     AddFx(live, mon.Scene, target.X, target.Y - 24, "倒下了！", "#ff8a80");
-                    G.AddLog(g, $"💫 {Label(m)}在{Data.Fields[FieldOf(mon.Scene)].Name}被{mon.Name}打倒，撤回鎮上養傷。");
+                    G.AddLog(g, inTown ? $"💫 {Label(m)}在鎮上被{mon.Name}打倒，退下來養傷。" : $"💫 {Label(m)}在{Data.Fields[FieldOf(mon.Scene)].Name}被{mon.Name}打倒，撤回鎮上養傷。");
                 }
             }
         }
@@ -1381,9 +1436,9 @@ namespace BorderLord.Core
             g.Unread++;
             string how = e.Result == "cleared" ? "攻破！" : e.Result == "wiped" ? "全隊潰敗。" : $"打到第 {e.FloorsCleared} 層。";
             G.AddLog(g, $"⚔️ 遠征隊從{d.Name}回來了：{how}{(deaths > 0 ? $"陣亡 {deaths} 人。" : "")}");
-            if (e.Result == "cleared" && e.Dungeon == Data.Dungeons.Length - 1 && g.Over == null)
+            if (e.Result == "cleared" && e.Dungeon == Data.Dungeons.Length - 1 && !g.Story.Flags.Contains("abyss"))
             {
-                g.Over = new Over { Won = true, Day = g.Day };
+                g.Story.Flags.Add("abyss");
                 G.AddLog(g, "🎉 深淵之主倒下了，邊境迎來了和平！");
             }
         }
@@ -1412,6 +1467,7 @@ namespace BorderLord.Core
             Economy.StepCraft(g, dt);
             Guild.Step(g, dt);
             Staff.Step(g, dt);
+            StepRaid(g, live, dt);
             TeamDepartures(g, live);
             foreach (var e in g.Expeditions.ToList()) StepExpedition(g, live, e, dt);
             var keep = new List<Unit>();
@@ -1436,9 +1492,63 @@ namespace BorderLord.Core
             return false;
         }
 
+        // ── 突襲 ──
+        static readonly string[] raidExits = { "gate", "east", "north", "west" };
+
+        static void StepRaid(Game g, Live live, double dt)
+        {
+            var r = g.Raid;
+            if (r == null) return;
+            if (!r.Active)
+            {
+                if (g.Day > r.Day || (g.Day == r.Day && Guild.Hour(g) >= r.Hour))
+                {
+                    r.Active = true;
+                    G.AddLog(g, r.Mercs ? "⚔️ 馬爾科帶著傭兵攻進石溪鎮！公會發布緊急委託，鎮上的人一起迎戰！" : "⚔️ 魔物攻進石溪鎮！公會發布緊急委託，鎮上的人一起迎戰！");
+                }
+                return;
+            }
+            double h = Guild.Hours(dt);
+            r.T += h;
+            // 每半小時從城鎮的出口冒出一隻
+            if (r.Spawned < r.Count && r.T >= r.Spawned * 0.5)
+            {
+                string exit = raidExits[r.Spawned % raidExits.Length];
+                var at = Center(World.Exits[exit].Edge);
+                int d = Math.Min(Data.Dungeons.Length - 1, Math.Max(0, (r.Rank - 1) / 3));
+                var names = r.Mercs ? new[] { "森林盜匪" } : Data.Dungeons[d].Monsters;
+                string name = names[(int)Math.Floor(G.Rand(g) * names.Length)];
+                double atk = r.Warned ? 1 : 1.15;
+                live.Monsters.Add(MakeMonster(live, Town, name, r.Rank, false, at.X, at.Y, 1, atk, false));
+                r.Spawned++;
+            }
+            // 守兵在城牆上放箭：每小時對隨機一隻造成傷害
+            var foes = live.Monsters.Where(x => x.Scene == Town).ToList();
+            if (foes.Count > 0 && G.Rand(g) < h * 2)
+            {
+                var t = foes[(int)Math.Floor(G.Rand(g) * foes.Count)];
+                int dmg = Raids.GuardPower(g);
+                t.Hp -= dmg;
+                AddFx(live, Town, t.X, t.Y - 12, dmg.ToString(), "#bfe0ff");
+                if (t.Hp <= 0)
+                {
+                    live.Monsters.Remove(t);
+                    g.Stats.Kills++;
+                    r.Killed++;
+                }
+            }
+            bool over = (r.Spawned >= r.Count && !live.Monsters.Any(x => x.Scene == Town)) || r.T >= Raids.MaxHours;
+            if (!over) return;
+            live.Monsters.RemoveAll(x => x.Scene == Town);
+            var lines = new List<string>();
+            Raids.Resolve(g, lines);
+            foreach (var line in lines) G.AddLog(g, line);
+        }
+
         /// <summary>接了地城委託的團隊：全員在鎮上、血量夠了，就自己集合出發</summary>
         static void TeamDepartures(Game g, Live live)
         {
+            if (Raids.Bracing(g)) return;
             var busy = G.BusyIds(g);
             foreach (var q in g.Quests.Where(x => x.Status == Quests.Assigned && x.Kind == Quests.DungeonKind && x.Team != 0).ToList())
             {

@@ -1038,6 +1038,7 @@ namespace BorderLord.App
             ["knight"] = new[] { "#8a2f3a", "#6a2028", "#5a5e66" },
             ["smith"] = new[] { "#7a5a3a", "#5a3f28", "#3a2c20" },
             ["merchant"] = new[] { "#b8862a", "#8a6420", "#4a2a5a" },
+            ["keeper"] = new[] { "#8a8a92", "#6a6a72", "#5a5a62" },
             [Data.Warrior] = new[] { "#9aa2ae", "#6f7783", "#7a3a2c" },
             [Data.Archer] = new[] { "#3f8a4c", "#2d6638", "#6b4a2a" },
             [Data.Mage] = new[] { "#5d4bbd", "#40338a", "#40338a" },
@@ -1101,7 +1102,7 @@ namespace BorderLord.App
             f.Rect(x - 3, y - 1 - bob, 2, 1, Line);
             f.Rect(x + 1, y - 1, 2, 1, Line);
             // 身體
-            bool robe = cls == Data.Mage || cls == Data.Priest || cls == "noble";
+            bool robe = cls == Data.Mage || cls == Data.Priest || cls == "noble" || cls == "keeper";
             if (robe)
             {
                 f.Rect(x - 3, y - 10, 7, 8, main);
@@ -1156,6 +1157,11 @@ namespace BorderLord.App
                     f.Rect(x - 3, hy - 4, 8, 3, C("#f2f0f6"));
                     f.Rect(x - 4, hy - 3, 2, 6, C("#f2f0f6"));
                     f.Rect(x, hy - 4, 1, 2, C("#d4a017"));
+                    break;
+                case "keeper":
+                    f.Rect(x - 3, hy - 4, 8, 3, C("#6a6a72"));
+                    f.Rect(x - 4, hy - 3, 2, 7, C("#6a6a72"));
+                    f.Rect(x - 1, hy + 2, 4, 3, C("#d8d8d8"));
                     break;
                 case Data.Rogue:
                     f.Rect(x - 3, hy - 4, 8, 3, C("#2a303e"));

@@ -66,6 +66,7 @@ namespace BorderLord.Core
             Town.Review(g, log);
             Town.LordBuilds(g, log);
             Merchants.Daily(g, log);
+            Raids.Daily(g);
 
             // ── 冒險者來訪：到櫃台排隊登記（有時候是兩人一起來的團隊） ──
             foreach (var v in g.Visitors.Where(v => v.Until < g.Day).ToList()) g.Jobs.RemoveAll(j => j.Kind == Guild.PostRegister && j.Who == v.Id);
@@ -95,11 +96,7 @@ namespace BorderLord.Core
             var ev = Events.Roll(g);
             if (ev != null) log.Add($"❗ {Events.Defs[ev.Id].Title}：需要你決定怎麼處理。");
 
-            if (g.Over == null && g.Day > Data.YearDays)
-            {
-                g.Over = new Over { Won = false, Day = Data.YearDays };
-                log.Add("一年過去了，王都派來的使者到了……");
-            }
+
             foreach (var line in log) G.AddLog(g, line);
             Story.Check(g);
         }
