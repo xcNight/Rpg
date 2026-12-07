@@ -50,6 +50,7 @@ namespace BorderLord.Core
         static readonly string[] phases = { Phase.Gather, Phase.Depart, Phase.Out, Phase.Fight, Phase.Back };
         static readonly string[] results = { null, "cleared", "retreat", "wiped" };
         static readonly string[] questKinds = { Quests.Hunt, Quests.Collect, Quests.CraftKind, Quests.DungeonKind };
+        static readonly string[] questStatus = { Quests.Board, Quests.Queued, Quests.Bidding, Quests.Assigned };
 
         static bool Valid(Game g)
         {
@@ -106,6 +107,16 @@ namespace BorderLord.Core
             }
             // 委託與事件
             if (g.Quests == null || !g.Quests.All(q => q != null && questKinds.Contains(q.Kind) && q.Target != null && q.Count >= 1 && ValidBag(q.Reward, Data.MatList))) return false;
+            if (!g.Quests.All(q => questStatus.Contains(q.Status) && q.Bids != null && Finite(q.BidT) && q.Bids.All(b => b != null))) return false;
+
+            // 櫃台、團隊、工人
+            if (g.Teams == null || g.Workers == null || g.WorkerCands == null || g.Jobs == null || g.BuyPrice == null || g.PostWork == null) return false;
+            if (g.OpenHour < 0 || g.OpenHour > 23 || g.CloseHour < 0 || g.CloseHour > 23) return false;
+            if (!g.Teams.All(t => t != null && t.Name != null && t.Members != null)) return false;
+            if (!g.Workers.Concat(g.WorkerCands).All(w => w != null && w.Name != null && w.Skill >= 1 && w.Skill <= 3 && (w.Post == null || Guild.Posts.Contains(w.Post)))) return false;
+            if (!g.Jobs.All(j => j != null && Guild.Posts.Contains(j.Kind) && Finite(j.Wait))) return false;
+            if (!ValidBag(g.BuyPrice, Data.MatList) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
+            if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList))) return false;
             if (g.Event != null && (g.Event.Id == null || !Events.Defs.ContainsKey(g.Event.Id) || g.Event.Who == null)) return false;
             if (g.Event?.Id == "quarrel" && g.Event.Who.Count < 2) return false;
             return true;

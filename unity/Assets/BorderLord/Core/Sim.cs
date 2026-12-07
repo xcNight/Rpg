@@ -306,6 +306,18 @@ namespace BorderLord.Core
         // ── 城鎮裡的決定 ──
         static string BestField(Game g, Adventurer m)
         {
+            // 團隊接了委託：討伐去指定的練怪區、收集去會掉那種素材的地方；地城委託就留在鎮上準備
+            var q = Quests.OfTeam(g, m.Team);
+            if (q != null)
+            {
+                if (q.Kind == Quests.Hunt && g.Fame >= Data.Fields[q.Target].Fame) return q.Target;
+                if (q.Kind == Quests.DungeonKind) return null;
+                if (q.Kind == Quests.Collect)
+                {
+                    var src = Data.FieldList.FirstOrDefault(f => g.Fame >= Data.Fields[f].Fame && Data.Fields[f].Drops.Contains(q.Target));
+                    if (src != null) return src;
+                }
+            }
             string best = null;
             foreach (var f in Data.FieldList)
             {
@@ -368,6 +380,8 @@ namespace BorderLord.Core
                 DecideMaster(g, live, u, ToFieldFn, Go);
                 return;
             }
+            // 身上有素材：先到公會櫃台賣
+            if (m.Bag.Values.Sum() > 0 && !g.Jobs.Any(j => j.Kind == Guild.PostBuy && j.Who == m.Id) && Guild.IsOpen(g) && Go(Data.Guild)) return;
             // 錢夠、店裡有貨就去買裝備
             var kinds = m.Weapon <= m.Armor ? new[] { Data.Weapon, Data.Armor } : new[] { Data.Armor, Data.Weapon };
             foreach (var k in kinds)
@@ -516,6 +530,7 @@ namespace BorderLord.Core
                     break;
                 case Data.Guild:
                     m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.05);
+                    Guild.QueueSell(g, m);
                     break;
             }
         }
@@ -843,13 +858,15 @@ namespace BorderLord.Core
             foreach (var x in helpers) GiveXp(g, live, mon.Scene, x, mon.Xp, mon.X, mon.Y);
             AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{cut}💰", "#f0c674");
             string f = FieldOf(mon.Scene);
+            // 素材是出手的人的，帶回鎮上賣給公會（公會長打到的直接進倉庫）
             var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop);
             if (fd != null)
             {
-                G.Give(g.Items, fd, 1);
+                if (km == null || km.Id == G.MasterId) G.Give(g.Items, fd, 1);
+                else G.Give(km.Bag, fd, 1);
                 AddFx(live, mon.Scene, mon.X, mon.Y - 24, "+" + Data.Mats[fd].Icon, "#d8f0ff");
             }
-            Quests.OnFieldKill(g, f);
+            Quests.OnFieldKill(g, f, km);
         }
 
         static void StepMonsters(Game g, Live live, double dt)
@@ -1132,6 +1149,7 @@ namespace BorderLord.Core
                 e.Lines.Add(text);
                 g.Dead.Add(new DeadRecord { Name = m.Name, Cls = m.Cls, Lv = m.Lv, Day = g.Day, Where = d.Name });
                 g.Members.Remove(m);
+                Guild.LeaveTeam(g, m.Id);
                 live.Units.RemoveAll(x => x.Id == m.Id);
                 G.AddLog(g, $"💀 {m.Name}在{d.Name}陣亡了。");
             }
@@ -1231,20 +1249,16 @@ namespace BorderLord.Core
             int fame = 0;
             if (e.Result == "cleared")
             {
-                Quests.OnDungeonClear(g, e.Dungeon);
+                Quests.OnDungeonClear(g, e.Dungeon, e.Party);
                 fame = e.Dungeon == g.Cleared ? Data.FirstClearFame(e.Dungeon) : 2 + e.Dungeon;
                 if (e.Dungeon == g.Cleared)
                 {
                     g.Cleared++;
-                    // 領主的懸賞：第一次攻破時，領主撥一筆賞金給公會
-                    int bounty = BorderLord.Core.Town.ClearBounty(e.Dungeon);
-                    g.Gold += bounty;
-                    g.Stats.Income += bounty;
-                    extra.Add($"💰 領主{BorderLord.Core.Town.LordName}撥了 {bounty} 金幣的賞金給公會。");
                     if (e.Dungeon + 1 < Data.Dungeons.Length) extra.Add($"🗺️ 新的地城開放了：{Data.Dungeons[e.Dungeon + 1].Name}。");
                 }
             }
             else if (e.FloorsCleared > 0) fame = 1;
+            if (e.Result != "cleared") Quests.OnDungeonFail(g, e.Dungeon, e.Party);
             g.Fame += fame;
             if (fame > 0) extra.Add($"聲望 +{fame}。");
             int deaths = e.Dead.Count;
@@ -1283,6 +1297,8 @@ namespace BorderLord.Core
 
             StepMonsters(g, live, dt);
             Economy.StepCraft(g, dt);
+            Guild.Step(g, dt);
+            TeamDepartures(g, live);
             foreach (var e in g.Expeditions.ToList()) StepExpedition(g, live, e, dt);
             var keep = new List<Unit>();
             foreach (var u in live.Units.ToList())
@@ -1304,6 +1320,31 @@ namespace BorderLord.Core
                 return true;
             }
             return false;
+        }
+
+        /// <summary>接了地城委託的團隊：全員在鎮上、血量夠了，就自己集合出發</summary>
+        static void TeamDepartures(Game g, Live live)
+        {
+            var busy = G.BusyIds(g);
+            foreach (var q in g.Quests.Where(x => x.Status == Quests.Assigned && x.Kind == Quests.DungeonKind && x.Team != 0).ToList())
+            {
+                var t = G.TeamOf(g, q.Team);
+                if (t == null || t.Members.Count == 0) continue;
+                bool ready = true;
+                foreach (int id in t.Members)
+                {
+                    var m = G.Member(g, id);
+                    var u = live.Units.FirstOrDefault(x => x.Id == id);
+                    if (m == null || busy.Contains(id) || u == null || u.Scene != Town || u.Downed || m.Hp < G.MaxHp(m) * 0.7) ready = false;
+                }
+                if (!ready) continue;
+                int d = int.Parse(q.Target);
+                if (Actions.WhyNotSend(g, d, t.Members) == null)
+                {
+                    Actions.Send(g, d, t.Members);
+                    G.AddLog(g, $"⚔️ 「{t.Name}」為了委託出發前往{Data.Dungeons[d].Name}。");
+                }
+            }
         }
 
         /// <summary>測試與機器人用：直接跑完今天剩下的時間</summary>

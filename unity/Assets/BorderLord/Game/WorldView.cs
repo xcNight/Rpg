@@ -135,12 +135,14 @@ namespace BorderLord.App
             }
         }
 
-        /// <summary>日夜：0 是白天，接近 1 是深夜（和網頁版相同的曲線）</summary>
+        /// <summary>日夜：0 是白天，0.45 是深夜。一天從早上 6 點開始（1 秒 = 1 小時）：18～21 點漸暗、5～7 點漸亮</summary>
         public static float Darkness(double time)
         {
-            double f = time / Sim.DaySeconds;
-            if (f < 0.1) return (float)(0.42 * (1 - f / 0.1));
-            if (f > 0.78) return (float)(0.42 * Mathf.Min(1, (float)((f - 0.78) / 0.18)));
+            double h = (Guild.DayStartHour + time * 24 / Sim.DaySeconds) % 24;
+            const float max = 0.45f;
+            if (h >= 21 || h < 5) return max;
+            if (h >= 18) return (float)(max * (h - 18) / 3);
+            if (h < 7) return (float)(max * (7 - h) / 2);
             return 0;
         }
 
@@ -270,6 +272,12 @@ namespace BorderLord.App
                 sr.color = b.Uid == o.SelectedBuilding ? new Color(1, 0.95f, 0.75f) : Color.white;
 
                 if (o.Scene != Sim.Town) continue;
+                if (b.Id == Data.Guild)
+                {
+                    int queue = g.Jobs.Count;
+                    string text = !Guild.IsOpen(g) ? "打烊中" : queue > 0 ? $"櫃台排隊 {queue}" : null;
+                    if (text != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.2f, 0), Text = text, Color = new Color(1, 0.93f, 0.75f), Size = 20, Alpha = 1 });
+                }
                 if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
                 // 施工天數、等級、商店狀態
                 var top = new Vector3(b.X + s.W / 2f, -b.Y + 0.4f, 0);

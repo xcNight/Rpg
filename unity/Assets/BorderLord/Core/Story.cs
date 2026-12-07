@@ -60,7 +60,7 @@ namespace BorderLord.Core
 
     public static class Story
     {
-        public const string Narrator = "narrator", You = "you", Lord = "lord";
+        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
 
@@ -70,6 +70,7 @@ namespace BorderLord.Core
             {
                 case You: return new Speaker { Name = G.Master(g).Name, Look = Data.Master };
                 case Lord: return new Speaker { Name = "領主 " + Town.LordName, Look = "noble" };
+                case Kai: return new Speaker { Name = "凱（破曉之刃）", Look = Data.Warrior };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -77,6 +78,8 @@ namespace BorderLord.Core
         static StoryLine N(string t) => new StoryLine(Narrator, t);
         static StoryLine Y(string t) => new StoryLine(You, t);
         static StoryLine L(string t) => new StoryLine(Lord, t);
+        static StoryLine K(string t) => new StoryLine(Kai, t);
+        static Quest LordGoblinQuest(Game g) => g.Quests.FirstOrDefault(q => q.From == Quests.LordClient && q.Target == "0");
 
         static bool Has(Game g, string flag) => g.Story.Flags.Contains(flag);
         static bool SeenScene(Game g, string id) => g.Story.Seen.Contains(id);
@@ -105,6 +108,20 @@ namespace BorderLord.Core
                     N("目標：申請土地蓋一間自己的店，並在 7 天內攻破哥布林洞窟。點底部的「建設」開始。"),
                 },
                 Then = g => g.Story.Flags.Add("prologue"),
+            },
+            new StoryScene
+            {
+                Id = "kai",
+                When = g => SeenScene(g, "arrive") && g.Day >= 1 && g.Time >= Sim.DaySeconds * 2 / 24 && g.Teams.Any(t => t.Name == "破曉之刃"),
+                Lines = new[]
+                {
+                    K("你就是新來的公會長？我是凱，我們是冒險團隊「破曉之刃」！"),
+                    K("聽說公會要開張了。有工作就交給我們吧，什麼魔物都不怕！"),
+                    Y("很好。領主有一件委託：清除鎮外的哥布林。我會在櫃台公告招標。"),
+                    N("委託要先「受理」，櫃台開標後，冒險團隊會依自己的把握開價投標。把委託交給團隊後，委託金扣掉團隊的標價，就是公會的收入。"),
+                    N("冒險者在城外打到的素材是他們自己的，回鎮上會到櫃台賣給公會。櫃台只在營業時間（預設 8 點到 20 點）處理業務。"),
+                    N("目前櫃台只有你一個人，處理得很慢。到「公會」面板雇用工人，業務才不會一直排隊。"),
+                },
             },
             new StoryScene
             {
@@ -147,9 +164,13 @@ namespace BorderLord.Core
                     L("哥布林洞窟被攻破了？……看來你們不只是嘴上說說。"),
                     L("公會可以留下。以後鎮上的事，也許還要麻煩你們。"),
                     Y("交給我們吧。"),
-                    N("領主的信任度上升了。序章的後半段（登記冒險團隊、委託招標、素材收購）會在下一個版本加入。"),
+                    N("序章完成，領主的信任度上升了。第一章「站穩腳步」會在之後的版本加入。"),
                 },
-                Then = g => Town.AddTrust(g, 10),
+                Then = g =>
+                {
+                    Town.AddTrust(g, 10);
+                    g.Story.Chapter = Math.Max(g.Story.Chapter, 1);
+                },
             },
         };
 
@@ -172,6 +193,34 @@ namespace BorderLord.Core
             },
             new Objective
             {
+                Id = "o_tender",
+                Text = g => "到「委託」受理領主的委託，交給櫃台招標",
+                Show = g => SeenScene(g, "kai"),
+                Done = g => (LordGoblinQuest(g)?.Accepted ?? false) || g.Cleared >= 1,
+            },
+            new Objective
+            {
+                Id = "o_award",
+                Text = g => "把領主的委託交給一支冒險團隊",
+                Show = g => SeenScene(g, "kai"),
+                Done = g => LordGoblinQuest(g)?.Status == Quests.Assigned || g.Cleared >= 1,
+            },
+            new Objective
+            {
+                Id = "o_worker",
+                Text = g => "雇用一位工人顧櫃台",
+                Show = g => SeenScene(g, "kai"),
+                Done = g => g.Workers.Count > 0,
+            },
+            new Objective
+            {
+                Id = "o_buy",
+                Text = g => "收購冒險者帶回來的素材",
+                Show = g => SeenScene(g, "kai"),
+                Done = g => g.Stats.Bought > 0,
+            },
+            new Objective
+            {
                 Id = "o_goblin",
                 Text = g => g.Day <= GoblinDeadline ? $"攻破哥布林洞窟（期限第 {GoblinDeadline} 天，還剩 {GoblinDeadline - g.Day + 1} 天）" : "攻破哥布林洞窟（已經超過期限）",
                 Show = g => Has(g, "prologue"),
@@ -180,7 +229,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_more",
-                Text = g => "繼續經營公會，累積領主的信任（序章後半開發中）",
+                Text = g => "繼續經營公會，累積領主的信任（第一章開發中）",
                 Show = g => g.Cleared >= 1 && OwnShopDone(g),
                 Done = null,
             },

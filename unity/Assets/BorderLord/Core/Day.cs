@@ -1,7 +1,8 @@
-// 結束一天：施工、繳稅與薪水、領主審核申請、冒險者來訪、委託與事件。鎮上生活與遠征都在即時模擬裡（Sim）。
+// 結束一天：施工、繳稅與工人薪水、領主審核申請、冒險者來訪登記、委託與事件。鎮上生活與遠征都在即時模擬裡（Sim）。
 // 由網頁版 day.ts 移植。
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BorderLord.Core
 {
@@ -12,8 +13,8 @@ namespace BorderLord.Core
         public const int VisitorStay = 3;
         public const int MaxVisitors = 3;
 
-        /// <summary>每天的薪水：等級越高越貴</summary>
-        public static int Salary(Adventurer a) => a.Lv + 1;
+        /// <summary>登記費：冒險者付給公會</summary>
+        public static int RegisterFee(int lv) => 5 + 5 * lv;
 
         public static void EndDay(Game g)
         {
@@ -36,6 +37,7 @@ namespace BorderLord.Core
             g.Stats.Income += residents;
             int shopIncome = g.Ledger.Shop + residents;
             int huntIncome = g.Ledger.Hunt;
+            var ledger = g.Ledger;
             g.Ledger = new Ledger();
 
             // ── 公會長自己的行動 ──
@@ -45,36 +47,13 @@ namespace BorderLord.Core
             int income = shopIncome + huntIncome;
             int tax = Town.PayTax(g, income, log);
 
-            // ── 維護費與薪水 ──
+            // ── 維護費與工人薪水（冒險者沒有薪水：靠委託與賣素材賺錢） ──
             int upkeep = 0;
             foreach (var b in g.Buildings) if (b.Owner == Data.OwnerGuild) upkeep += Data.Buildings[b.Id].Upkeep * b.Lv;
             g.Gold = Math.Max(0, g.Gold - upkeep);
-            var unpaid = new List<Adventurer>();
-            int paid = 0;
-            foreach (var m in g.Members)
-            {
-                if (m.Id == G.MasterId) continue;
-                int s = Salary(m);
-                if (g.Gold >= s)
-                {
-                    g.Gold -= s;
-                    m.Gold += s;
-                    paid += s;
-                }
-                else unpaid.Add(m);
-            }
-            var away = G.AwayIds(g);
-            foreach (var m in unpaid)
-            {
-                if (away.Contains(m.Id) || G.Rand(g) >= 0.4)
-                {
-                    log.Add($"⚠️ 付不出{m.Name}的薪水，{m.Name}很不滿。");
-                    continue;
-                }
-                g.Members.Remove(m);
-                log.Add($"💸 {m.Name}領不到薪水，離開了公會。");
-            }
-            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income}（商店 {shopIncome}、狩獵 {huntIncome}），支出 {upkeep + paid + tax}（維護 {upkeep}、薪水 {paid}、繳稅 {tax}）。");
+            int paid = Guild.PayWorkers(g, log);
+            int bought = ledger.Buy, desk = ledger.Desk;
+            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income + desk}（商店 {shopIncome}、狩獵 {huntIncome}、櫃台 {desk}），支出 {upkeep + paid + tax + bought}（維護 {upkeep}、工人 {paid}、收購 {bought}、繳稅 {tax}）。");
 
             bool poster = act == "recruit" && g.Gold >= Actions.RecruitPoster;
             if (poster) g.Gold -= Actions.RecruitPoster;
@@ -86,17 +65,26 @@ namespace BorderLord.Core
             Town.Review(g, log);
             Town.LordBuilds(g, log);
 
-            // ── 冒險者來訪 ──
+            // ── 冒險者來訪：到櫃台排隊登記（有時候是兩人一起來的團隊） ──
+            foreach (var v in g.Visitors.Where(v => v.Until < g.Day).ToList()) g.Jobs.RemoveAll(j => j.Kind == Guild.PostRegister && j.Who == v.Id);
             g.Visitors.RemoveAll(v => v.Until < g.Day);
             double chance = Math.Min(0.9, 0.2 + 0.2 * tavern + g.Fame / 300.0);
             if (g.Visitors.Count < MaxVisitors && (poster || G.Rand(g) < chance))
             {
                 int baseLv = 1 + g.Fame / 25;
-                int lv = Math.Max(1, Math.Min(20, baseLv + G.RandInt(g, -1, 1)));
-                var a = G.MakeAdventurer(g, G.Pick(g, Data.HireClasses), lv);
-                g.Visitors.Add(G.ToVisitor(a, g.Day + VisitorStay - 1, 25 * lv + 15));
-                log.Add($"🍺 {a.Name}（{Data.Classes[a.Cls].Name} {lv} 級）來到鎮上，想加入公會。");
+                bool pair = g.Visitors.Count + 2 <= MaxVisitors + 1 && G.Rand(g) < 0.3;
+                string teamName = pair ? Guild.NewTeamName(g) : null;
+                for (int i = 0; i < (pair ? 2 : 1); i++)
+                {
+                    int lv = Math.Max(1, Math.Min(20, baseLv + G.RandInt(g, -1, 1)));
+                    var a = G.MakeAdventurer(g, G.Pick(g, Data.HireClasses), lv);
+                    var v = G.ToVisitor(a, g.Day + VisitorStay - 1, RegisterFee(lv), teamName);
+                    g.Visitors.Add(v);
+                    g.Jobs.Add(new CounterJob { Id = g.NextId++, Kind = Guild.PostRegister, Who = v.Id });
+                    log.Add($"🍺 {a.Name}（{Data.Classes[a.Cls].Name} {lv} 級）{(teamName != null ? $"和同伴組成「{teamName}」" : "")}來到鎮上，在櫃台排隊登記。");
+                }
             }
+            if (g.Day % 3 == 0) Guild.RefreshCandidates(g);
 
             // ── 委託與事件 ──
             Quests.Daily(g, log);

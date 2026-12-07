@@ -55,10 +55,10 @@ namespace BorderLord.App
         float refreshT;
         bool panelDirty = true, modalDirty = true;
 
-        static readonly (string id, string name)[] Nav = { ("build", "建設"), ("quest", "地城"), ("board", "委託"), ("guild", "冒險者"), ("store", "倉庫"), ("master", "公會長") };
+        static readonly (string id, string name)[] Nav = { ("build", "建設"), ("quest", "地城"), ("board", "委託"), ("guild", "公會"), ("store", "倉庫"), ("master", "公會長") };
         static readonly Dictionary<string, string> PanelTitles = new Dictionary<string, string>
         {
-            ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託告示板", ["guild"] = "冒險者公會", ["store"] = "倉庫與生產", ["master"] = "公會長",
+            ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託與招標", ["guild"] = "公會與櫃台", ["store"] = "倉庫與生產", ["master"] = "公會長",
         };
         const float NavH = 150;
 
@@ -495,9 +495,9 @@ namespace BorderLord.App
             safe.anchorMin = new Vector2(sa.xMin / Screen.width, sa.yMin / Screen.height);
             safe.anchorMax = new Vector2(sa.xMax / Screen.width, sa.yMax / Screen.height);
 
-            int hour = (int)(6 + g.Time / Sim.DaySeconds * 18);
-            int remain = Mathf.Max(0, Data.YearDays - g.Day + 1);
-            hudDate.text = $"{Data.DateLabel(Mathf.Min(g.Day, Data.YearDays))}  {hour}:00  <size=26><color={Theme.LightMutedHex}>剩 {remain} 天</color></size>";
+            double hf = Guild.HourF(g);
+            int hh = (int)hf, mm = (int)((hf - hh) * 60) / 10 * 10;
+            hudDate.text = $"{Data.DateLabel(Mathf.Min(g.Day, Data.YearDays))}  {hh:00}:{mm:00}  <size=24><color={(Guild.IsOpen(g) ? Theme.GoodLightHex : Theme.LightMutedHex)}>{(Guild.IsOpen(g) ? "營業中" : "打烊")}</color></size>";
             hudSky.sprite = UiKit.IconSprite(WorldView.Darkness(g.Time) > 0.12f ? "moon" : "sun");
             hudGold.text = $"<color={Theme.GoldLightHex}>{g.Gold}</color>";
             hudOre.text = Core.G.Get(g.Items, Data.Ore).ToString();
@@ -743,6 +743,9 @@ namespace BorderLord.App
             var c = Data.Classes[a.Cls];
             int max = Core.G.MaxHp(a);
             string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・錢 {a.Gold}");
+            var team = Core.G.TeamOf(g, a.Team);
+            if (team != null) sub += $"\n團隊：{team.Name}";
+            if (a.Bag.Values.Sum() > 0) sub += (team != null ? "・" : "\n") + "身上的素材：" + Txt.Bag(a.Bag.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value));
             if (extra != null) sub += "\n" + extra;
             return new Item
             {
@@ -957,7 +960,7 @@ namespace BorderLord.App
         string QuestProgress(Quest q)
         {
             if (q.Kind == Quests.Hunt) return $"{q.Progress}／{q.Count}";
-            if (q.Kind == Quests.Collect) return $"倉庫有 {Core.G.Get(g.Items, q.Target)}／{q.Count}";
+            if (q.Kind == Quests.Collect) return $"已交 {q.Progress}／{q.Count}（倉庫有 {Core.G.Get(g.Items, q.Target)}）";
             if (q.Kind == Quests.CraftKind) return $"庫存 {Economy.StockOf(g, q.Target)}／{q.Count}";
             return "攻破即完成";
         }
@@ -965,37 +968,73 @@ namespace BorderLord.App
         Item QuestCard(Quest q)
         {
             int left = q.Deadline - g.Day + 1;
-            string reward = $"金幣 {q.Gold}・聲望 {q.Fame}" + (q.Reward.Count > 0 ? "・" + Txt.Bag(q.Reward) : "");
+            string reward = $"委託金 {q.Gold}・聲望 {q.Fame}" + (q.Reward.Count > 0 ? "・" + Txt.Bag(q.Reward) : "");
+            string sub = $"委託人：{Quests.Client(q)}・{reward}・" + (left <= 2 ? $"<color={Theme.WarnHex}>剩 {left} 天</color>" : $"剩 {left} 天");
             var btns = new List<Btn>();
             int qid = q.Id;
+            string right = null;
+            var free = g.Teams.Where(t => Quests.TeamFree(g, t)).OrderByDescending(t => Quests.Chance(g, t, q)).ToList();
+            switch (q.Status)
+            {
+                case Quests.Board:
+                {
+                    var why = Quests.WhyNotAccept(g, q.Id);
+                    btns.Add(new Btn(why ?? (q.Kind == Quests.CraftKind ? "受理（公會自己交貨）" : "受理並招標"), Do(() => Quests.Accept(g, qid)), why == null) { Primary = true });
+                    if (q.Kind != Quests.CraftKind && free.Count > 0 && why == null)
+                    {
+                        var t = free[0];
+                        int tid = t.Id;
+                        btns.Add(new Btn($"指名「{t.Name}」（{Quests.NamedPay(q)}）", Do(() => Quests.Name(g, qid, tid))));
+                    }
+                    if (q.Kind != Quests.CraftKind) sub += $"\n難度約 {Mathf.RoundToInt((float)Quests.Difficulty(q))} 級。受理後交給櫃台招標；指名可以跳過招標，但要付委託金的 {Mathf.RoundToInt((float)(Quests.NamedRate * 100))}%。";
+                    break;
+                }
+                case Quests.Queued:
+                    right = "等櫃台開標";
+                    sub += $"\n櫃台排隊中（招標崗位每小時處理 {Guild.PostRate(g, Guild.PostTender):0.#} 件{(Guild.IsOpen(g) ? "" : "，現在打烊")}）。";
+                    break;
+                case Quests.Bidding:
+                {
+                    right = $"招標中（{Mathf.FloorToInt((float)q.BidT)} 小時）";
+                    if (q.Bids.Count == 0) sub += "\n還沒有團隊投標（團隊空下來、實力夠時會來投標）。";
+                    else
+                    {
+                        sub += "\n投標：" + string.Join("、", q.Bids.Select(b => $"{Core.G.TeamOf(g, b.Team)?.Name} {b.Price} 金幣（把握 {Mathf.RoundToInt((float)(Quests.Chance(g, Core.G.TeamOf(g, b.Team), q) * 100))}%）"));
+                        if (g.AutoAward) sub += $"\n開標 {Quests.BidHours:0} 小時後自動交給最划算的團隊，也可以自己決定。";
+                        foreach (var b in q.Bids.Take(3))
+                        {
+                            int tid = b.Team;
+                            btns.Add(new Btn($"交給「{Core.G.TeamOf(g, b.Team)?.Name}」", Do(() => Quests.Award(g, qid, tid)), Quests.WhyNotAward(g, qid, tid) == null) { Primary = true });
+                        }
+                    }
+                    break;
+                }
+                default:
+                {
+                    var t = Core.G.TeamOf(g, q.Team);
+                    right = t != null ? $"「{t.Name}」執行中" : "公會自己處理";
+                    sub += $"\n進度：{QuestProgress(q)}" + (t != null ? $"・完成後付給團隊 {q.Pay}" : "");
+                    break;
+                }
+            }
             if (q.Accepted)
             {
-                if (q.Kind == Quests.Collect || q.Kind == Quests.CraftKind)
-                    btns.Add(new Btn("交付", Do(() => Quests.Deliver(g, qid)), Quests.WhyNotDeliver(g, q.Id) == null) { Primary = true });
+                if ((q.Kind == Quests.Collect || q.Kind == Quests.CraftKind) && Quests.WhyNotDeliver(g, q.Id) == null)
+                    btns.Add(new Btn("用倉庫交付", Do(() => Quests.Deliver(g, qid))) { Primary = q.Kind == Quests.CraftKind });
                 string key = "abandon:" + q.Id;
                 btns.Add(new Btn(Confirm(key, "放棄", $"確定放棄？（聲望 −{Quests.FailFame}）"), Twice(key, () => { Quests.Abandon(g, qid); m.SaveNow(); })) { Danger = true });
             }
-            else
-            {
-                var why = Quests.WhyNotAccept(g, q.Id);
-                btns.Add(new Btn(why ?? "接受", Do(() => Quests.Accept(g, qid)), why == null));
-            }
-            return new Item
-            {
-                Kind = Item.Card,
-                Title = Txt.Clean(Quests.Title(q)),
-                Sub = $"委託人：{Quests.Client(q)}・報酬 {reward}・" + (left <= 2 ? $"<color=#b3322a>剩 {left} 天</color>" : $"剩 {left} 天") + (q.Accepted ? $"\n進度：{QuestProgress(q)}" : ""),
-                Btns = btns,
-            };
+            return new Item { Kind = Item.Card, Title = Txt.Clean(Quests.Title(q)), Right = right, Sub = sub, Btns = btns, Selected = q.From == Quests.LordClient && !q.Accepted };
         }
 
         List<Item> BoardItems()
         {
             var mine = g.Quests.Where(q => q.Accepted).ToList();
-            var board = g.Quests.Where(q => !q.Accepted).ToList();
-            var items = new List<Item> { Item.N($"接受委託後要在期限內完成；收集與製作委託要從倉庫交付，討伐與地城委託完成時自動領獎。接了沒做完會扣聲望 {Quests.FailFame}。") };
-            items.Add(Item.H($"進行中（{mine.Count}／{Quests.ActiveMax}）"));
-            if (mine.Count == 0) items.Add(Item.N("還沒接任何委託。"));
+            var board = g.Quests.Where(q => !q.Accepted).OrderByDescending(q => q.From == Quests.LordClient).ToList();
+            var items = new List<Item> { Item.N($"受理委託後，櫃台會公告招標，冒險團隊依自己的把握開價投標；交給團隊後，委託人付的委託金扣掉團隊的標價，就是公會的收入。接了沒做完會扣聲望 {Quests.FailFame}。") };
+            items.Add(Item.Row(new Btn($"招標滿 {Quests.BidHours:0} 小時自動決標：{(g.AutoAward ? "開" : "關")}", Do(() => g.AutoAward = !g.AutoAward))));
+            items.Add(Item.H($"受理中（{mine.Count}／{Quests.ActiveMax}）"));
+            if (mine.Count == 0) items.Add(Item.N("還沒受理任何委託。"));
             items.AddRange(mine.Select(QuestCard));
             items.Add(Item.H("告示板"));
             if (board.Count == 0) items.Add(Item.N("告示板上暫時沒有新委託，過幾天再來看看。"));
@@ -1005,22 +1044,108 @@ namespace BorderLord.App
 
         List<Item> GuildItems()
         {
-            var items = new List<Item> { Item.H($"成員 {Core.G.HiredCount(g)}/{Core.G.Capacity(g)}") };
-            var busy = Core.G.BusyIds(g);
-            foreach (var a in g.Members)
+            var items = new List<Item>();
+            bool open = Guild.IsOpen(g);
+            items.Add(Item.H("櫃台"));
+            items.Add(new Item
             {
-                var card = AdvCard(a, Status(a) + (a.Id == Core.G.MasterId ? "" : $"・薪水 {Day.Salary(a)}／天"));
-                int id = a.Id;
-                card.Btns = new List<Btn> { new Btn("在地圖上找", () => m.FindUnit(id)) };
-                if (a.Id != Core.G.MasterId && !busy.Contains(a.Id))
+                Kind = Item.Card,
+                Title = $"營業時間 {g.OpenHour}:00～{g.CloseHour}:00",
+                Right = open ? "營業中" : "打烊",
+                Sub = $"營業中才會處理收購、招標、登記；打烊時只受理新委託。營業 {Guild.OpenHours(g)} 小時" + (Guild.OpenHours(g) > 12 ? $"<color={Theme.WarnHex}>，超過 12 小時要付加班費</color>" : "") + "。",
+                Btns = new List<Btn>
                 {
-                    string key = "dismiss:" + a.Id;
-                    card.Btns.Add(new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
-                }
-                items.Add(card);
+                    new Btn("早點開門", Do(() => Guild.SetHours(g, (g.OpenHour + 23) % 24, g.CloseHour)), Guild.WhyNotHours((g.OpenHour + 23) % 24, g.CloseHour) == null),
+                    new Btn("晚點開門", Do(() => Guild.SetHours(g, (g.OpenHour + 1) % 24, g.CloseHour)), Guild.WhyNotHours((g.OpenHour + 1) % 24, g.CloseHour) == null),
+                    new Btn("早點打烊", Do(() => Guild.SetHours(g, g.OpenHour, (g.CloseHour + 23) % 24)), Guild.WhyNotHours(g.OpenHour, (g.CloseHour + 23) % 24) == null),
+                    new Btn("晚點打烊", Do(() => Guild.SetHours(g, g.OpenHour, (g.CloseHour + 1) % 24)), Guild.WhyNotHours(g.OpenHour, (g.CloseHour + 1) % 24) == null),
+                },
+            });
+            foreach (var post in Guild.Posts)
+            {
+                var ws = g.Workers.Where(w => w.Post == post).ToList();
+                string who = ws.Count > 0 ? string.Join("、", ws.Select(w => w.Name)) : $"<color={Theme.GoldHex}>沒人負責，公會長在鎮上時兼著做</color>";
+                items.Add(new Item { Kind = Item.Card, Title = Guild.PostName(post), Right = $"排隊 {Guild.Queue(g, post)} 件", Sub = $"負責：{who}・每小時處理 {Guild.PostRate(g, post):0.#} 件" });
             }
-            items.Add(Item.H("來訪的冒險者"));
-            if (g.Visitors.Count == 0) items.Add(Item.N("目前沒有冒險者來訪。蓋酒館、提高聲望，或讓公會長張貼招募。地圖上名字前有「？」的就是來訪者。"));
+
+            items.Add(Item.H($"工人 {g.Workers.Count}／{Guild.MaxWorkers(g)}"));
+            if (g.Workers.Count == 0) items.Add(Item.N("還沒有工人。雇用工人顧櫃台，業務才不會一直排隊。"));
+            foreach (var w in g.Workers)
+            {
+                int wid = w.Id;
+                string next = Guild.Posts[(System.Array.IndexOf(Guild.Posts, w.Post) + 1) % Guild.Posts.Length];
+                string key = "fire:" + w.Id;
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = w.Name,
+                    Right = $"能力 {new string('★', w.Skill)}{new string('☆', 3 - w.Skill)}",
+                    Sub = $"負責{Guild.PostName(w.Post)}・每小時 {Guild.Rate(w):0.#} 件・薪水 {Guild.WageToday(g, w)}／天",
+                    Btns = new List<Btn>
+                    {
+                        new Btn($"改做{Guild.PostName(next)}", Do(() => Guild.Assign(g, wid, next))),
+                        new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Guild.Fire(g, wid); m.SaveNow(); })) { Danger = true },
+                    },
+                });
+            }
+            if (g.WorkerCands.Count > 0)
+            {
+                items.Add(Item.H("來應徵的工人"));
+                foreach (var c in g.WorkerCands)
+                {
+                    int cid = c.Id;
+                    var why = Guild.WhyNotHire(g, c.Id);
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card,
+                        Title = c.Name,
+                        Right = $"能力 {new string('★', c.Skill)}{new string('☆', 3 - c.Skill)}",
+                        Sub = $"每小時 {Guild.Rate(c):0.#} 件・薪水 {c.Wage}／天" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : ""),
+                        Btns = new List<Btn> { new Btn($"雇用（{c.Fee} 金幣）", Do(() => Guild.Hire(g, cid)), why == null) { Primary = true } },
+                    });
+                }
+            }
+
+            items.Add(Item.H($"冒險團隊（冒險者 {Core.G.HiredCount(g)}/{Core.G.Capacity(g)}）"));
+            if (g.Teams.Count == 0) items.Add(Item.N("還沒有冒險團隊。"));
+            foreach (var t in g.Teams)
+            {
+                var q = Guild.QuestOf(g, t);
+                var ms = Guild.TeamMembers(g, t);
+                bool openT = m.OpenTeam == t.Id;
+                int tid = t.Id;
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = t.Name,
+                    Right = $"{ms.Count} 人・平均 {Guild.TeamLevel(g, t):0.#} 級・信譽 {t.Rep}",
+                    Sub = string.Join("、", ms.Select(x => $"{x.Name}（{Data.Classes[x.Cls].Name} {x.Lv}）")) + "\n" + (q != null ? $"正在做：{Txt.Clean(Quests.Title(q))}" : "沒有委託，會去練怪區打怪"),
+                    Selected = openT,
+                    OnClick = Do(() => m.OpenTeam = openT ? -1 : tid),
+                });
+                if (!openT) continue;
+                foreach (var a in ms)
+                {
+                    var card = AdvCard(a, Status(a));
+                    int id = a.Id;
+                    card.Btns = new List<Btn> { new Btn("在地圖上找", () => m.FindUnit(id)) };
+                    var other = g.Teams.FirstOrDefault(x => x.Id != t.Id && Guild.WhyNotMove(g, id, x.Id) == null);
+                    if (other != null)
+                    {
+                        int oid = other.Id;
+                        card.Btns.Add(new Btn($"換到「{other.Name}」", Do(() => Guild.Move(g, id, oid))));
+                    }
+                    else if (ms.Count > 1 && Guild.WhyNotMove(g, id, 0) == null) card.Btns.Add(new Btn("自己開一隊", Do(() => Guild.Move(g, id, 0))));
+                    if (!Core.G.BusyIds(g).Contains(a.Id))
+                    {
+                        string key = "dismiss:" + a.Id;
+                        card.Btns.Add(new Btn(Confirm(key, "除名", "確定除名？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
+                    }
+                    items.Add(card);
+                }
+            }
+            items.Add(Item.H("排隊登記的冒險者"));
+            if (g.Visitors.Count == 0) items.Add(Item.N("目前沒有冒險者來登記。蓋酒館、提高聲望，或讓公會長張貼招募。地圖上名字前有「？」的就是來登記的人。"));
             items.AddRange(VisitorCards());
             return items;
         }
@@ -1029,16 +1154,21 @@ namespace BorderLord.App
         {
             foreach (var v in g.Visitors.Where(x => only < 0 || x.Id == only))
             {
-                var why = Actions.WhyNotRecruit(g, v.Id);
-                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n待到第 {v.Until} 天" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""));
+                var why = Guild.WhyNotRegister(g, v.Id);
+                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n" + (v.TeamName != null ? $"和同伴一起組成「{v.TeamName}」・" : "") + $"登記費 {v.Fee} 金幣・待到第 {v.Until} 天" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "\n在櫃台排隊，登記崗位會依序處理"));
                 int vid = v.Id;
                 card.Btns = new List<Btn>
                 {
-                    new Btn($"招募（{v.Fee} 金幣）", Do(() =>
+                    new Btn("馬上登記", Do(() =>
                     {
-                        Actions.Recruit(g, vid);
+                        Guild.Register(g, vid);
                         if (m.Modal == "unit") m.CloseModal();
                     }), why == null) { Primary = true },
+                    new Btn("婉拒", Do(() =>
+                    {
+                        Guild.Reject(g, vid);
+                        if (m.Modal == "unit") m.CloseModal();
+                    })) { Danger = true },
                 };
                 yield return card;
             }
@@ -1048,11 +1178,28 @@ namespace BorderLord.App
         {
             var items = new List<Item>
             {
-                Item.N("冒險者打倒魔物會帶回素材。商店會自動用素材生產商品，冒險者只能買有庫存的東西；出征的藥水也從藥鋪庫存拿。礦石同時是蓋建築的材料，不夠時可以暫停武器店的生產。"),
-                Item.H("素材"),
-                new Item { Kind = Item.Card, Sub = string.Join("\n", Data.MatList.Select(k => $"{Data.Mats[k].Name}：{Core.G.Get(g.Items, k)}")), SubColor = Theme.Fg },
-                Item.H("商店與庫存"),
+                Item.N("冒險者在練怪區打到的素材是他們自己的，回鎮上會到櫃台賣給公會；地城遠征帶回的素材直接進倉庫。商店會自動用素材生產商品，冒險者只能買有庫存的東西。礦石同時是蓋建築的材料。"),
+                Item.H("素材與收購價"),
             };
+            items.Add(Item.N("收購價太低，冒險者賺不到錢、買不起裝備；太高，公會自己划不來。"));
+            foreach (var k in Data.MatList)
+            {
+                string mat = k;
+                int price = Core.G.Get(g.BuyPrice, k);
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = $"{Data.Mats[k].Name}：倉庫 {Core.G.Get(g.Items, k)}",
+                    Right = $"收購價 {price}",
+                    Sub = $"參考價值 {Data.Mats[k].Value}・預設收購價 {Guild.DefaultPrice(k)}",
+                    Btns = new List<Btn>
+                    {
+                        new Btn("−1", Do(() => Guild.SetPrice(g, mat, price - 1)), price > 0),
+                        new Btn("+1", Do(() => Guild.SetPrice(g, mat, price + 1)), price < Data.Mats[mat].Value * 2),
+                    },
+                });
+            }
+            items.Add(Item.H("商店與庫存"));
             foreach (var sh in Data.ShopList)
             {
                 int lv = Core.G.LevelOf(g, sh);
@@ -1132,11 +1279,15 @@ namespace BorderLord.App
                              "・目標：一年（120 天）內攻破最深處的「深淵之門」，打倒深淵之主（之後會改成主線故事）。\n" +
                              "・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。\n" +
                              "・建設：建築有不同的大小與形狀，可以擺在城鎮裡任何空地。冒險者在石板路上走得比較快。\n" +
-                             "・冒險者會自己逛酒館、旅店、商店，也會到城外的練怪區打怪，在城外倒下不會死。\n" +
-                             "・出征：編好隊伍後，隊員先在公會集合，再一起出發。地城裡的陣亡是永久的；公會長不會死，但會昏迷休養。\n" +
-                             "・素材與生產：商店用冒險者帶回的素材生產商品，冒險者只能買有庫存的東西。\n" +
+                             "・冒險者組成團隊登記在公會，沒有薪水：靠委託與賣素材賺錢，再花在鎮上的店。他們會自己逛店、出城打怪，在城外倒下不會死。\n" +
+                             "・委託：受理後由櫃台招標，團隊開價投標；也可以指名。委託金扣掉團隊的標價就是公會的收入。\n" +
+                             "・櫃台：營業時間內處理收購、招標、登記。雇用工人分配到崗位，處理得比較快。\n" +
+                             "・出征：也可以自己編隊派去地城。地城裡的陣亡是永久的；公會長不會死，但會昏迷休養。\n" +
+                             "・素材與生產：商店用收購來的素材生產商品，冒險者只能買有庫存的東西。\n" +
                              "・進度會自動存檔。"));
             items.Add(Item.H("其他"));
+            items.Add(Item.N($"這一年還剩 {Mathf.Max(0, Data.YearDays - g.Day + 1)} 天。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
+            items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
             items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));
             return items;
         }
@@ -1224,7 +1375,7 @@ namespace BorderLord.App
             var v = g.Visitors.FirstOrDefault(x => x.Id == m.ModalId);
             if (v != null)
             {
-                var list = new List<Item> { Item.H("想加入公會的冒險者") };
+                var list = new List<Item> { Item.H("排隊登記的冒險者") };
                 list.AddRange(VisitorCards(v.Id));
                 list.Add(Item.Row(CloseBtn(m)));
                 return list;

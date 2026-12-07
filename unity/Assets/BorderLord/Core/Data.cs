@@ -122,13 +122,13 @@ namespace BorderLord.Core
         public const string Guild = "guild", Manor = "manor", Tavern = "tavern", Inn = "inn", Weapon = "weapon", Armor = "armor", Apothecary = "apothecary", Training = "training", Temple = "temple", House = "house";
         public const int MaxBuildingLevel = 3;
         public const int PotionPrice = 12;
-        public static int GuildCapacity(int lv) => 2 + 2 * lv;
+        public static int GuildCapacity(int lv) => 3 + 2 * lv;
         public static int HouseTax(int lv) => 4 * lv;
         public const string OwnerGuild = "guild", OwnerLord = "lord";
 
         public static readonly Dictionary<string, BuildingInfo> Buildings = new Dictionary<string, BuildingInfo>
         {
-            [Guild] = new BuildingInfo { Shape = new[] { "###", "###", "###", ".D." }, Name = "冒險者公會", Icon = "🏰", Gold = 300, Mats = 6, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Desc = l => $"成員上限 {GuildCapacity(l)} 人" },
+            [Guild] = new BuildingInfo { Shape = new[] { "###", "###", "###", ".D." }, Name = "冒險者公會", Icon = "🏰", Gold = 300, Mats = 6, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Desc = l => $"冒險者上限 {GuildCapacity(l)} 人、工人上限 {1 + l} 人" },
             [Tavern] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "酒館", Icon = "🍺", Gold = 120, Mats = 0, Days = 2, Upkeep = 2, Limit = 1, Trust = 15, Desc = l => $"來訪冒險者變多；冒險者每次進來喝酒花 {2 * l} 金幣" },
             [House] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "民宅", Icon = "🏠", Gold = 80, Mats = 0, Days = 1, Upkeep = 0, Limit = 12, Trust = 0, Owner = OwnerLord, Desc = l => $"領主的民宅，每天向領主繳稅 {HouseTax(l)} 金幣" },
             [Manor] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "領主宅邸", Icon = "🏛️", Gold = 0, Mats = 0, Days = 0, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => "領主莉瑟爾的住處；建設申請在這裡審核" },

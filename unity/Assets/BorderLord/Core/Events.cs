@@ -180,6 +180,7 @@ namespace BorderLord.Core
                                 int id = who[(int)(G.Rand(g) * who.Count)];
                                 string n = NameOf(g, id);
                                 g.Members.RemoveAll(m => m.Id == id);
+                                Guild.LeaveTeam(g, id);
                                 return $"{n}一氣之下離開了公會。";
                             }
                             return "吵了一陣子，最後不了了之。";

@@ -97,7 +97,7 @@ namespace BorderLord.Tests
             Assert.That(g.Buildings.Select(b => b.Id), Is.EqualTo(new[] { Data.Guild, Data.Manor }));
             Assert.That(g.Buildings[1].Owner, Is.EqualTo(Data.OwnerLord));
             Assert.That(g.Trust, Is.EqualTo(Town.StartTrust));
-            Assert.That(G.Capacity(g), Is.EqualTo(4));
+            Assert.That(G.Capacity(g), Is.EqualTo(Data.GuildCapacity(1)));
             var d = World.DoorOf(T.GuildOf(g));
             Assert.That(g.Roads, Does.Contain(World.TileIndex(d.X, d.Y)));
         }
@@ -155,9 +155,9 @@ namespace BorderLord.Tests
             int uid = T.GuildOf(g).Uid;
             Actions.Upgrade(g, uid);
             Assert.That(Actions.WhyNotUpgrade(g, uid), Is.EqualTo("施工中"));
-            Assert.That(G.Capacity(g), Is.EqualTo(4));
+            Assert.That(G.Capacity(g), Is.EqualTo(Data.GuildCapacity(1)));
             T.SkipDays(g, Data.BuildCost(Data.Guild, 2).Days);
-            Assert.That(G.Capacity(g), Is.EqualTo(6));
+            Assert.That(G.Capacity(g), Is.EqualTo(Data.GuildCapacity(2)));
         }
 
         [Test]
@@ -191,35 +191,39 @@ namespace BorderLord.Tests
     public class 公會與領主
     {
         [Test]
-        public void 招募需要空位與費用()
+        public void 登記收登記費_編進團隊_公會滿了不能登記()
         {
             var g = G.NewGame(1);
-            var v = G.ToVisitor(G.MakeAdventurer(g, Data.Mage, 3), g.Day + 2, 90);
+            var v = G.ToVisitor(G.MakeAdventurer(g, Data.Mage, 3), g.Day + 2, 20);
             g.Visitors.Add(v);
-            Actions.Recruit(g, v.Id);
-            Assert.That(g.Members.Any(m => m.Id == v.Id), Is.True);
-            Assert.That(g.Gold, Is.EqualTo(G.StartGold - 90));
+            Guild.Register(g, v.Id);
+            var m = g.Members.Single(x => x.Id == v.Id);
+            Assert.That(g.Gold, Is.EqualTo(G.StartGold + 20));
+            Assert.That(m.Team, Is.Not.EqualTo(0));
+            Assert.That(G.TeamOf(g, m.Team).Members, Does.Contain(m.Id));
+            while (G.HiredCount(g) < G.Capacity(g)) g.Members.Add(G.MakeAdventurer(g, Data.Rogue, 1));
             var v2 = G.ToVisitor(G.MakeAdventurer(g, Data.Mage, 1), g.Day + 2, 10);
             g.Visitors.Add(v2);
-            g.Members.Add(G.MakeAdventurer(g, Data.Rogue, 1));
-            Assert.That(Actions.WhyNotRecruit(g, v2.Id), Does.Contain("公會已滿"));
+            Assert.That(Guild.WhyNotRegister(g, v2.Id), Does.Contain("公會已滿"));
         }
 
         [Test]
-        public void 薪水與付不出薪水()
+        public void 冒險者沒有薪水_工人有薪水_付不出可能會走()
         {
             var g = G.NewGame(1);
             var a = g.Members[1];
             int before = a.Gold;
             Day.EndDay(g);
-            Assert.That(a.Gold, Is.EqualTo(before + Day.Salary(a)));
+            Assert.That(a.Gold, Is.EqualTo(before));
             int left = 0;
             for (int s = 1; s <= 30; s++)
             {
                 var h = G.NewGame(s);
+                h.Gold = 1000;
+                Guild.Hire(h, h.WorkerCands[0].Id);
                 h.Gold = 0;
                 Day.EndDay(h);
-                left += 3 - h.Members.Count;
+                left += 1 - h.Workers.Count;
             }
             Assert.That(left, Is.GreaterThan(5));
         }
@@ -445,24 +449,52 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 討伐委託_完成領獎()
+        public void 討伐委託_招標得標_團隊完成後公會留下差額()
         {
             var g = G.NewGame(1);
             var q = Quests.Make(g);
             for (int i = 0; i < 30 && q.Kind != Quests.Hunt; i++) q = Quests.Make(g);
             g.Quests.Add(q);
+            var team = g.Teams[0];
+            foreach (var m in Guild.TeamMembers(g, team)) G.GainXp(m, 2000);
             Quests.Accept(g, q.Id);
+            Assert.That(q.Status, Is.EqualTo(Quests.Queued));
+            Assert.That(Guild.Queue(g, Guild.PostTender), Is.EqualTo(1));
+            Quests.OpenTender(g, q.Id);
+            Assert.That(q.Status, Is.EqualTo(Quests.Bidding));
+            Assert.That(q.Bids.Count, Is.EqualTo(1));
+            int price = q.Bids[0].Price;
+            Assert.That(price, Is.LessThan(q.Gold));
+            Quests.Award(g, q.Id, team.Id);
+            Assert.That(Guild.QuestOf(g, team), Is.SameAs(q));
             int gold = g.Gold;
-            for (int i = 0; i < q.Count; i++) Quests.OnFieldKill(g, q.Target);
-            Assert.That(g.Quests, Is.Empty);
-            Assert.That(g.Gold, Is.EqualTo(gold + q.Gold));
+            var killer = Guild.TeamMembers(g, team)[0];
+            int pocket = killer.Gold;
+            // 別的團隊打的不算
+            Quests.OnFieldKill(g, q.Target, G.Master(g));
+            Assert.That(q.Progress, Is.EqualTo(0));
+            for (int i = 0; i < q.Count; i++) Quests.OnFieldKill(g, q.Target, killer);
+            Assert.That(g.Quests.Contains(q), Is.False);
+            Assert.That(g.Gold, Is.EqualTo(gold + q.Gold - price));
+            Assert.That(killer.Gold, Is.GreaterThan(pocket));
         }
 
         [Test]
-        public void 收集委託_手動交付()
+        public void 指名委託_跳過招標_付比較高的價()
         {
             var g = G.NewGame(1);
-            g.Quests.Add(new Quest { Id = 99, Kind = Quests.Collect, Target = Data.Hide, Count = 3, Gold = 50, Fame = 2, Reward = new Dictionary<string, int> { [Data.Crystal] = 1 }, Deadline = 10, Accepted = true });
+            var q = new Quest { Id = 77, Kind = Quests.Hunt, Target = Data.Meadow, Count = 2, Gold = 100, Fame = 1, Deadline = 9 };
+            g.Quests.Add(q);
+            Quests.Name(g, 77, g.Teams[0].Id);
+            Assert.That(q.Status, Is.EqualTo(Quests.Assigned));
+            Assert.That(q.Pay, Is.EqualTo(Quests.NamedPay(q)));
+        }
+
+        [Test]
+        public void 收集委託_公會可以用倉庫的素材交付()
+        {
+            var g = G.NewGame(1);
+            g.Quests.Add(new Quest { Id = 99, Kind = Quests.Collect, Target = Data.Hide, Count = 3, Gold = 50, Fame = 2, Reward = new Dictionary<string, int> { [Data.Crystal] = 1 }, Deadline = 10, Status = Quests.Assigned });
             Assert.That(Quests.WhyNotDeliver(g, 99), Does.Contain("不夠"));
             g.Items[Data.Hide] = 5;
             Quests.Deliver(g, 99);
@@ -474,8 +506,9 @@ namespace BorderLord.Tests
         public void 接了沒完成會扣聲望()
         {
             var g = G.NewGame(1);
+            g.Quests.Clear();
             g.Fame = 10;
-            for (int i = 0; i < 4; i++) g.Quests.Add(new Quest { Id = i + 1, Kind = Quests.Collect, Target = Data.Ore, Count = 1, Gold = 1, Fame = 1, Deadline = 1, Accepted = i < 3 });
+            for (int i = 0; i < 4; i++) g.Quests.Add(new Quest { Id = i + 1, Kind = Quests.Collect, Target = Data.Ore, Count = 1, Gold = 1, Fame = 1, Deadline = 1, Status = i < 3 ? Quests.Assigned : Quests.Board });
             Assert.That(Quests.WhyNotAccept(g, 4), Does.Contain("最多"));
             g.Day = 2;
             Quests.Daily(g, new List<string>());
@@ -737,6 +770,129 @@ namespace BorderLord.Tests
             Assert.That(back, Is.Not.Null);
             Assert.That(back.Applications.Count, Is.EqualTo(1));
             Assert.That(back.Story.Showing, Is.EqualTo("arrive"));
+            Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
+        }
+
+        // ── 第二階段：櫃台、工人、收購 ──
+        [Test]
+        public void 一天從早上六點開始_營業時間外櫃台不處理()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Guild.Hour(g), Is.EqualTo(6));
+            Assert.That(Guild.IsOpen(g), Is.False);
+            g.Time = Sim.DaySeconds * 2 / 24.0; // 8 點
+            Assert.That(Guild.IsOpen(g), Is.True);
+            g.Time = Sim.DaySeconds * 14 / 24.0; // 20 點
+            Assert.That(Guild.IsOpen(g), Is.False);
+            Assert.That(Guild.WhyNotHours(10, 12), Is.Not.Null);
+            Guild.SetHours(g, 22, 6);
+            Assert.That(Guild.OpenHours(g), Is.EqualTo(8));
+            g.Time = 0; // 6 點
+            Assert.That(Guild.IsOpen(g), Is.False);
+            g.Time = Sim.DaySeconds * 20 / 24.0; // 凌晨 2 點
+            Assert.That(Guild.IsOpen(g), Is.True);
+        }
+
+        [Test]
+        public void 冒險者賣素材_工人處理_公會付錢進倉庫()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 1000;
+            Guild.Hire(g, g.WorkerCands[0].Id, Guild.PostBuy);
+            var m = g.Members[1];
+            m.Bag[Data.Ore] = 3;
+            int pocket = m.Gold;
+            Guild.QueueSell(g, m);
+            Guild.QueueSell(g, m);
+            Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(1));
+            // 還沒開門
+            Guild.Step(g, 0.5);
+            Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(1));
+            g.Time = Sim.DaySeconds * 4 / 24.0;
+            for (int i = 0; i < 10; i++) Guild.Step(g, 0.1);
+            Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(0));
+            Assert.That(G.Get(g.Items, Data.Ore), Is.EqualTo(3));
+            Assert.That(m.Gold, Is.EqualTo(pocket + 3 * g.BuyPrice[Data.Ore]));
+            Assert.That(G.Get(m.Bag, Data.Ore), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void 沒有工人時公會長兼著做比較慢()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Guild.PostRate(g, Guild.PostBuy), Is.EqualTo(Guild.MasterRate));
+            g.Gold = 1000;
+            Guild.Hire(g, g.WorkerCands[0].Id, Guild.PostBuy);
+            Assert.That(Guild.PostRate(g, Guild.PostBuy), Is.GreaterThan(Guild.MasterRate));
+        }
+
+        [Test]
+        public void 營業太久要付加班費()
+        {
+            var g = G.NewGame(1);
+            var w = new Worker { Id = 1, Name = "測試", Skill = 1, Wage = 10 };
+            Assert.That(Guild.WageToday(g, w), Is.EqualTo(10));
+            Guild.SetHours(g, 6, 22);
+            Assert.That(Guild.WageToday(g, w), Is.EqualTo(14));
+        }
+
+        [Test]
+        public void 收集委託_團隊把素材交到櫃台()
+        {
+            var g = G.NewGame(1);
+            var team = g.Teams[0];
+            var q = new Quest { Id = 55, Kind = Quests.Collect, Target = Data.Herb, Count = 2, Gold = 60, Fame = 1, Deadline = 9 };
+            g.Quests.Add(q);
+            Quests.Name(g, 55, team.Id);
+            var m = Guild.TeamMembers(g, team)[0];
+            m.Bag[Data.Herb] = 3;
+            Quests.DeliverFromBag(g, m);
+            Assert.That(g.Quests.Contains(q), Is.False);
+            Assert.That(G.Get(m.Bag, Data.Herb), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 陣亡或離開的人退出團隊_沒人的團隊解散()
+        {
+            var g = G.NewGame(1);
+            var team = g.Teams[0];
+            foreach (var id in team.Members.ToList()) Guild.LeaveTeam(g, id);
+            Assert.That(g.Teams, Is.Empty);
+        }
+
+        [Test]
+        public void 領主一直掛著攻破下一個地城的委託()
+        {
+            var g = G.NewGame(1);
+            Day.EndDay(g);
+            Assert.That(g.Quests.Any(q => q.From == Quests.LordClient && q.Target == "0"), Is.True);
+        }
+
+        [Test]
+        public void 地城委託_團隊自己集合出發()
+        {
+            var g = G.NewGame(1);
+            T.Strong(g);
+            var live = Sim.MakeLive(g);
+            Day.EndDay(g);
+            var q = g.Quests.First(x => x.From == Quests.LordClient);
+            Quests.Name(g, q.Id, g.Teams[0].Id);
+            T.Run(g, 3, live);
+            Assert.That(g.Expeditions.Any(e => e.Party.SequenceEqual(g.Teams[0].Members)), Is.True);
+            Assert.That(T.Until(g, live, () => !g.Quests.Contains(q), 300), Is.True);
+            Assert.That(g.Cleared, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 櫃台與團隊可以存檔讀回()
+        {
+            var g = G.NewGame(1);
+            g.Members[1].Bag[Data.Ore] = 2;
+            Guild.QueueSell(g, g.Members[1]);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Teams.Count, Is.EqualTo(1));
+            Assert.That(back.Jobs.Count, Is.EqualTo(1));
             Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
         }
     }

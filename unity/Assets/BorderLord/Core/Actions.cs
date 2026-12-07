@@ -119,30 +119,6 @@ namespace BorderLord.Core
         }
 
         // ── 公會 ──
-        public static string WhyNotRecruit(Game g, int visitorId)
-        {
-            var v = g.Visitors.FirstOrDefault(x => x.Id == visitorId);
-            if (g.Over != null) return "這一局已經結束";
-            if (v == null) return "這位冒險者已經離開";
-            if (G.HiredCount(g) >= G.Capacity(g)) return "公會已滿（升級公會可增加上限）";
-            if (g.Gold < v.Fee) return "金幣不足";
-            return null;
-        }
-
-        public static void Recruit(Game g, int visitorId)
-        {
-            if (WhyNotRecruit(g, visitorId) != null) return;
-            var v = g.Visitors.First(x => x.Id == visitorId);
-            g.Visitors.Remove(v);
-            g.Gold -= v.Fee;
-            g.Members.Add(new Adventurer
-            {
-                Id = v.Id, Name = v.Name, Cls = v.Cls, Lv = v.Lv, Xp = v.Xp, Hp = v.Hp, Gold = v.Gold,
-                Weapon = v.Weapon, Armor = v.Armor, Joined = g.Day,
-            });
-            G.AddLog(g, $"{v.Name}加入了公會。");
-        }
-
         public static string WhyNotDismiss(Game g, int id)
         {
             if (id == G.MasterId) return "公會長不能解雇自己";
@@ -156,6 +132,7 @@ namespace BorderLord.Core
             if (WhyNotDismiss(g, id) != null) return;
             var m = G.Member(g, id);
             g.Members.Remove(m);
+            Guild.LeaveTeam(g, id);
             G.AddLog(g, $"{m.Name}離開了公會。");
         }
 
@@ -232,7 +209,7 @@ namespace BorderLord.Core
             ["rest"] = new MasterActionInfo { Name = "休息", Desc = "公會長額外回復 30% 血量" },
             ["patrol"] = new MasterActionInfo { Name = "巡視市集", Desc = "今天商店與酒館的收入 +50%" },
             ["oversee"] = new MasterActionInfo { Name = "督工", Desc = "所有施工中的建築多推進 1 天" },
-            ["recruit"] = new MasterActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來訪（花 20 金幣）" },
+            ["recruit"] = new MasterActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來登記（花 20 金幣）" },
             ["train"] = new MasterActionInfo { Name = "練劍", Desc = "公會長得到經驗，也會出城打怪" },
         };
         public const int RecruitPoster = 20;

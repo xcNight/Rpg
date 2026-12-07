@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Newtonsoft.Json;
 
 namespace BorderLord.Core
 {
@@ -18,8 +19,12 @@ namespace BorderLord.Core
         public int Gold;
         public int Weapon;
         public int Armor;
-        /// <summary>被招募進公會的日子</summary>
+        /// <summary>登記進公會的日子</summary>
         public int Joined;
+        /// <summary>所屬的冒險團隊（0 是沒有，例如公會長）</summary>
+        public int Team;
+        /// <summary>身上帶著、還沒賣給公會的素材</summary>
+        public Dictionary<string, int> Bag = new Dictionary<string, int>();
 
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
@@ -33,7 +38,56 @@ namespace BorderLord.Core
     {
         /// <summary>會待到第幾天（含）</summary>
         public int Until;
+        /// <summary>登記費（冒險者付給公會）</summary>
         public int Fee;
+        /// <summary>一起來的冒險團隊名稱（null 是獨自來的）</summary>
+        public string TeamName;
+    }
+
+    /// <summary>登記在公會的冒險團隊（2～4 人，自己挑委託投標）</summary>
+    public sealed class Team
+    {
+        public int Id;
+        public string Name;
+        public List<int> Members = new List<int>();
+        /// <summary>信譽 0～100：完成委託上升、失敗下降</summary>
+        public int Rep = 50;
+    }
+
+    /// <summary>公會的工人：分配到櫃台的崗位處理業務</summary>
+    public sealed class Worker
+    {
+        public int Id;
+        public string Name;
+        /// <summary>能力 1～3：越高每小時處理越多件</summary>
+        public int Skill;
+        /// <summary>崗位（Guild.Posts 之一；null 是還沒分配）</summary>
+        public string Post;
+        /// <summary>每天的薪水（不含加班費）</summary>
+        public int Wage;
+        /// <summary>雇用費（應徵者才有）</summary>
+        public int Fee;
+    }
+
+    /// <summary>櫃台排隊中的業務</summary>
+    public sealed class CounterJob
+    {
+        public int Id;
+        /// <summary>buy 收購、tender 招標、register 登記</summary>
+        public string Kind;
+        /// <summary>收購：賣素材的冒險者；登記：來登記的冒險者</summary>
+        public int Who;
+        /// <summary>招標：委託的 Id</summary>
+        public int Quest;
+        /// <summary>已經等了幾小時</summary>
+        public double Wait;
+    }
+
+    public sealed class Bid
+    {
+        public int Team;
+        /// <summary>團隊開的價（完成後公會付給團隊）</summary>
+        public int Price;
     }
 
     /// <summary>
@@ -90,7 +144,21 @@ namespace BorderLord.Core
         public Dictionary<string, int> Reward = new Dictionary<string, int>();
         /// <summary>最後一天（含）</summary>
         public int Deadline;
-        public bool Accepted;
+        /// <summary>board 告示板上、queued 等櫃台處理招標、bidding 招標中、assigned 已交給團隊（或公會自己處理）</summary>
+        public string Status = Quests.Board;
+        /// <summary>接下的團隊（0 是公會自己處理，例如製作委託）</summary>
+        public int Team;
+        /// <summary>完成後付給團隊的錢</summary>
+        public int Pay;
+        public List<Bid> Bids = new List<Bid>();
+        /// <summary>招標開始後過了幾小時</summary>
+        public double BidT;
+        /// <summary>委託人（null 用預設的名單）</summary>
+        public string From;
+
+        /// <summary>公會已經受理（不在告示板上了）</summary>
+        [JsonIgnore]
+        public bool Accepted => Status != Quests.Board;
     }
 
     public sealed class GameEvent
@@ -113,6 +181,10 @@ namespace BorderLord.Core
     {
         public int Shop;
         public int Hunt;
+        /// <summary>今天收購素材花的錢</summary>
+        public int Buy;
+        /// <summary>今天的登記費與委託抽成</summary>
+        public int Desk;
     }
 
     public sealed class Craft
@@ -130,6 +202,8 @@ namespace BorderLord.Core
     public sealed class Stats
     {
         public int Expeditions, Kills, Income;
+        /// <summary>收購過幾批素材</summary>
+        public int Bought;
     }
 
     /// <summary>向領主提出的建設申請（新建或升級）</summary>
@@ -161,7 +235,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 2;
+        public const int Version = 3;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -184,6 +258,20 @@ namespace BorderLord.Core
         public int LastTax;
         /// <summary>劇情進度</summary>
         public StoryState Story = new StoryState();
+        // ── 公會的櫃台 ──
+        public List<Team> Teams = new List<Team>();
+        public List<Worker> Workers = new List<Worker>();
+        /// <summary>來應徵的工人</summary>
+        public List<Worker> WorkerCands = new List<Worker>();
+        public List<CounterJob> Jobs = new List<CounterJob>();
+        /// <summary>營業時間（幾點開門、幾點打烊）</summary>
+        public int OpenHour = 8, CloseHour = 20;
+        /// <summary>每種素材的收購價</summary>
+        public Dictionary<string, int> BuyPrice = new Dictionary<string, int>();
+        /// <summary>每個崗位累積的工作量（滿 1 處理一件）</summary>
+        public Dictionary<string, double> PostWork = new Dictionary<string, double>();
+        /// <summary>招標滿 Guild.BidHours 小時後自動決標</summary>
+        public bool AutoAward = true;
         /// <summary>倉庫裡的素材</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();
         /// <summary>商店做好、等著賣的商品</summary>
@@ -297,10 +385,10 @@ namespace BorderLord.Core
             return a;
         }
 
-        public static Visitor ToVisitor(Adventurer a, int until, int fee) => new Visitor
+        public static Visitor ToVisitor(Adventurer a, int until, int fee, string teamName = null) => new Visitor
         {
             Id = a.Id, Name = a.Name, Cls = a.Cls, Lv = a.Lv, Xp = a.Xp, Hp = a.Hp, Gold = a.Gold,
-            Weapon = a.Weapon, Armor = a.Armor, Joined = a.Joined, Until = until, Fee = fee,
+            Weapon = a.Weapon, Armor = a.Armor, Joined = a.Joined, Until = until, Fee = fee, TeamName = teamName,
         };
 
         public static Game NewGame(int seed)
@@ -326,9 +414,20 @@ namespace BorderLord.Core
             var lordA = new Adventurer { Id = MasterId, Name = "諾亞", Cls = Data.Master, Lv = 1, Joined = 1 };
             lordA.Hp = MaxHp(lordA);
             g.Members.Add(lordA);
-            // 開局兩位：一位戰士與一位隨機職業
-            g.Members.Add(MakeAdventurer(g, Data.Warrior, 1));
+            // 開局兩位：一位戰士（凱）與一位隨機職業，組成第一支冒險團隊「破曉之刃」
+            var kai = MakeAdventurer(g, Data.Warrior, 1);
+            kai.Name = "凱";
+            g.Members.Add(kai);
             g.Members.Add(MakeAdventurer(g, Pick(g, Data.HireClasses.Where(c => c != Data.Warrior).ToList()), 1));
+            var team = new Team { Id = g.NextId++, Name = "破曉之刃", Members = new List<int> { g.Members[1].Id, g.Members[2].Id } };
+            g.Teams.Add(team);
+            foreach (var m in g.Members.Skip(1)) m.Team = team.Id;
+            foreach (var k in Data.MatList) g.BuyPrice[k] = Guild.DefaultPrice(k);
+            Guild.RefreshCandidates(g);
+            // 領主的第一件委託：清除哥布林
+            var log = new List<string>();
+            Quests.LordQuest(g, log);
+            foreach (var line in log) AddLog(g, line);
             AddLog(g, "你在石溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
             return g;
         }
@@ -350,6 +449,7 @@ namespace BorderLord.Core
         public static Adventurer Master(Game g) => g.Members.First(m => m.Id == MasterId);
         public static Adventurer Member(Game g, int id) => g.Members.FirstOrDefault(m => m.Id == id);
         public static bool MasterAvailable(Game g) => !BusyIds(g).Contains(MasterId) && g.MasterOutUntil < g.Day;
+        public static Team TeamOf(Game g, int teamId) => g.Teams.FirstOrDefault(t => t.Id == teamId);
         /// <summary>公會成員（不含公會長）人數</summary>
         public static int HiredCount(Game g) => g.Members.Count(m => m.Id != MasterId);
         public static int Capacity(Game g) => Data.GuildCapacity(Math.Max(1, LevelOf(g, Data.Guild)));

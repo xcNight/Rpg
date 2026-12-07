@@ -39,9 +39,13 @@ namespace BorderLord.Core
                         break;
                     }
             }
-            // 委託：有空位就接，能交就交
-            foreach (var q in g.Quests.ToList()) if (!q.Accepted && Quests.WhyNotAccept(g, q.Id) == null && q.Kind != Quests.CraftKind) Quests.Accept(g, q.Id);
+            // 委託：有空位就受理（領主的優先），能交就交；招標交給自動決標
+            foreach (var q in g.Quests.OrderByDescending(x => x.From == Quests.LordClient).ToList())
+                if (!q.Accepted && Quests.WhyNotAccept(g, q.Id) == null && q.Kind != Quests.CraftKind) Quests.Accept(g, q.Id);
             foreach (var q in g.Quests.ToList()) if (q.Accepted && Quests.WhyNotDeliver(g, q.Id) == null) Quests.Deliver(g, q.Id);
+            // 工人：每個崗位至少一人
+            foreach (var c in g.WorkerCands.OrderByDescending(x => x.Skill).ToList())
+                if (g.Workers.Count < Math.Min(3, Guild.MaxWorkers(g)) && Guild.WhyNotHire(g, c.Id) == null && g.Gold - c.Fee > Reserve) Guild.Hire(g, c.Id);
             // 建造：依序申請，信任度夠、錢夠才申請，保留薪水
             foreach (var id in BuildOrder)
             {
@@ -68,14 +72,10 @@ namespace BorderLord.Core
                     }
                 }
             }
-            // 招募
-            foreach (var v in g.Visitors.OrderByDescending(x => x.Lv).ToList())
-            {
-                if (G.HiredCount(g) >= G.Capacity(g)) break;
-                if (Actions.WhyNotRecruit(g, v.Id) == null && g.Gold - v.Fee > Reserve) Actions.Recruit(g, v.Id);
-            }
-            // 出征：只要有人手就派
+            // 出征：只要有人手就派（有地城委託在身的團隊留給委託）
             var busy = G.BusyIds(g);
+            foreach (var q in g.Quests.Where(x => x.Status == Quests.Assigned && x.Kind == Quests.DungeonKind))
+                foreach (int id in G.TeamOf(g, q.Team)?.Members ?? new List<int>()) busy.Add(id);
             var ready = g.Members
                 .Where(m => !busy.Contains(m.Id) && m.Hp >= G.MaxHp(m) * 0.7 && (m.Id != G.MasterId || G.MasterAvailable(g)))
                 .OrderByDescending(m => m.Lv)

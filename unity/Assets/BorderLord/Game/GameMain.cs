@@ -38,6 +38,10 @@ namespace BorderLord.App
         public int QuestDungeon;
         public List<int> Party = new List<int>();
         public int OpenReport = -1;
+        /// <summary>公會面板裡展開的冒險團隊</summary>
+        public int OpenTeam = -1;
+        /// <summary>一天的長度：1 是標準（24 秒），0.5 是兩倍長，0.25 是四倍長（存在 PlayerPrefs）</summary>
+        public float DayScale = 1;
         /// <summary>需要按兩次確認的按鈕（解雇、拆除、放棄委託、開新局）</summary>
         public string Confirming = "";
         public int Selected = -1;
@@ -69,6 +73,7 @@ namespace BorderLord.App
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (Application.isMobilePlatform) Screen.orientation = ScreenOrientation.Portrait;
             PipOn = PlayerPrefs.GetInt("pip", 1) == 1;
+            DayScale = PlayerPrefs.GetFloat("dayscale", 0.5f);
 
             var cam = Camera.main;
             if (cam == null)
@@ -183,7 +188,7 @@ namespace BorderLord.App
             bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null;
             if (running)
             {
-                acc += dt * Speed;
+                acc += dt * Speed * DayScale;
                 bool newDay = false;
                 while (acc >= Sim.Step)
                 {
@@ -501,6 +506,12 @@ namespace BorderLord.App
             Selected = u.Id;
             Panel = null;
             ui.PanelChanged();
+        }
+
+        public void SetDayScale(float k)
+        {
+            DayScale = k;
+            PlayerPrefs.SetFloat("dayscale", k);
         }
 
         public void SetPip(bool on)
