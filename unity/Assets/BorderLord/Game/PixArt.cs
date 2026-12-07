@@ -1035,6 +1035,7 @@ namespace BorderLord.App
             // 衣服、衣服暗部、手臂與褲子
             [Data.Master] = new[] { "#2f6e8a", "#245468", "#4a3a2a" },
             ["noble"] = new[] { "#7a3f9a", "#5a2a74", "#5a2a74" },
+            ["knight"] = new[] { "#8a2f3a", "#6a2028", "#5a5e66" },
             [Data.Warrior] = new[] { "#9aa2ae", "#6f7783", "#7a3a2c" },
             [Data.Archer] = new[] { "#3f8a4c", "#2d6638", "#6b4a2a" },
             [Data.Mage] = new[] { "#5d4bbd", "#40338a", "#40338a" },
@@ -1118,7 +1119,7 @@ namespace BorderLord.App
                 f.Rect(x, y - 9, 1, 4, C("#d4a017"));
                 f.Rect(x - 1, y - 8, 3, 1, C("#d4a017"));
             }
-            if (cls == Data.Warrior)
+            if (cls == Data.Warrior || cls == "knight")
             {
                 f.Rect(x - 3, y - 10, 7, 1, C("#c8ced6"));
                 f.Rect(x - 4, y - 10, 2, 2, C("#c8ced6"));
@@ -1130,6 +1131,11 @@ namespace BorderLord.App
             // 頭髮或頭盔、帽子
             switch (cls)
             {
+                case "knight":
+                    f.Rect(x - 3, hy - 4, 8, 2, C("#cfcfcf"));
+                    f.Rect(x - 4, hy - 3, 2, 4, C("#cfcfcf"));
+                    f.Rect(x - 1, hy + 2, 4, 2, C("#cfcfcf"));
+                    break;
                 case Data.Warrior:
                     f.Rect(x - 3, hy - 4, 8, 4, C("#a7b0ba"));
                     f.Rect(x - 4, hy - 3, 2, 5, C("#a7b0ba"));
@@ -1186,7 +1192,7 @@ namespace BorderLord.App
             int wx = x + 5;
             var steel = C("#dde3ea");
             var wood = C("#8a5a2b");
-            if (cls == Data.Warrior || cls == Data.Master)
+            if (cls == Data.Warrior || cls == Data.Master || cls == "knight")
             {
                 if (swing)
                 {

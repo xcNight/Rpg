@@ -874,7 +874,7 @@ namespace BorderLord.Core
             var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop);
             if (fd != null)
             {
-                if (km == null || km.Id == G.MasterId) G.Give(g.Items, fd, 1);
+                if (km == null || km.Id == G.MasterId || km.Soldier) G.Give(g.Items, fd, 1);
                 else G.Give(km.Bag, fd, 1);
                 AddFx(live, mon.Scene, mon.X, mon.Y - 24, "+" + Data.Mats[fd].Icon, "#d8f0ff");
             }
@@ -1311,6 +1311,7 @@ namespace BorderLord.Core
             StepMonsters(g, live, dt);
             Economy.StepCraft(g, dt);
             Guild.Step(g, dt);
+            Staff.Step(g, dt);
             TeamDepartures(g, live);
             foreach (var e in g.Expeditions.ToList()) StepExpedition(g, live, e, dt);
             var keep = new List<Unit>();
@@ -1352,9 +1353,9 @@ namespace BorderLord.Core
                 }
                 if (!ready) continue;
                 int d = int.Parse(q.Target);
-                if (Actions.WhyNotSend(g, d, t.Members) == null)
+                if (Actions.WhyNotSend(g, d, t.Members, true) == null)
                 {
-                    Actions.Send(g, d, t.Members);
+                    Actions.Send(g, d, t.Members, true);
                     G.AddLog(g, $"⚔️ 「{t.Name}」為了委託出發前往{Data.Dungeons[d].Name}。");
                 }
             }

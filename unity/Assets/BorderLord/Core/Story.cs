@@ -60,7 +60,7 @@ namespace BorderLord.Core
 
     public static class Story
     {
-        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai";
+        public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
 
@@ -71,6 +71,7 @@ namespace BorderLord.Core
                 case You: return new Speaker { Name = G.Master(g).Name, Look = Data.Master };
                 case Lord: return new Speaker { Name = "領主 " + Town.LordName, Look = "noble" };
                 case Kai: return new Speaker { Name = "凱（破曉之刃）", Look = Data.Warrior };
+                case Byron: return new Speaker { Name = "守兵隊長 拜倫", Look = "knight" };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -79,6 +80,8 @@ namespace BorderLord.Core
         static StoryLine Y(string t) => new StoryLine(You, t);
         static StoryLine L(string t) => new StoryLine(Lord, t);
         static StoryLine K(string t) => new StoryLine(Kai, t);
+        static StoryLine B(string t) => new StoryLine(Byron, t);
+        static int GuildShops(Game g) => g.Buildings.Count(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Lv > 1 || b.Building == 0));
         static Quest LordGoblinQuest(Game g) => g.Quests.FirstOrDefault(q => q.From == Quests.LordClient && q.Target == "0");
 
         static bool Has(Game g, string flag) => g.Story.Flags.Contains(flag);
@@ -172,6 +175,61 @@ namespace BorderLord.Core
                     g.Story.Chapter = Math.Max(g.Story.Chapter, 1);
                 },
             },
+            // ── 第一章：站穩腳步 ──
+            new StoryScene
+            {
+                Id = "ch1_start",
+                When = g => g.Story.Chapter >= 1 && SeenScene(g, "goblins_cleared"),
+                Lines = new[]
+                {
+                    N("第一章　站穩腳步"),
+                    L("消息傳得真快，這幾天鎮上多了不少冒險者。"),
+                    L("不過有件事讓我很頭痛：商隊說北邊森林的路上有巨熊出沒，貨都運不進來了。"),
+                    L("你們公會不是很會找東西嗎？派人去查清楚，熊到底躲在哪裡。"),
+                    N("在「地城」面板雇用偵察兵，派到北方森林探查。找到地城之後，才能交給冒險團隊或自己出征。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "byron",
+                When = g => SeenScene(g, "ch1_start") && g.Day >= 2,
+                Lines = new[]
+                {
+                    B("你就是那個公會長？我是拜倫，鎮上守兵的隊長。"),
+                    B("冒險者只是拿錢辦事的傭兵，出了事第一個逃跑。我不會把鎮上的安全交給他們。"),
+                    Y("那公會就自己養一批靠得住的人。"),
+                    B("……說得好聽。我等著看。"),
+                    N("公會可以招募自己的公會兵（在「地城」面板）。公會長的遠征只能帶公會兵；冒險團隊則透過委託自己出征。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "forest_found",
+                When = g => SeenScene(g, "ch1_start") && g.Discovered >= 2,
+                Lines = new[]
+                {
+                    L("迷霧森林……那頭熊就在那裡？"),
+                    L("把牠解決掉，商路就能重新暢通。這件事就拜託公會了。"),
+                    N("領主的委託出現在告示板上。可以招標交給冒險團隊，也可以由公會長帶著公會兵親自出征。"),
+                },
+            },
+            new StoryScene
+            {
+                Id = "ch1_end",
+                When = g => SeenScene(g, "forest_found") && g.Cleared >= 2,
+                Lines = new[]
+                {
+                    L("巨熊被打倒了，商隊也回來了。……謝謝你們。"),
+                    L("市集旁邊的土地，你可以去申請了。我想這座小鎮需要更多像樣的店。"),
+                    B("……看來你們不只會逃跑。"),
+                    N("第一章完成，領主的信任度大幅上升。第二章「金秤商會」會在之後的版本加入。"),
+                },
+                Then = g =>
+                {
+                    Town.AddTrust(g, 15);
+                    g.Story.Chapter = Math.Max(g.Story.Chapter, 2);
+                },
+            },
         };
 
         // ── 目標 ──
@@ -228,9 +286,37 @@ namespace BorderLord.Core
             },
             new Objective
             {
+                Id = "o_shop2",
+                Text = g => "開第二家自己的店",
+                Show = g => SeenScene(g, "ch1_start"),
+                Done = g => GuildShops(g) >= 2,
+            },
+            new Objective
+            {
+                Id = "o_scout",
+                Text = g => "雇用偵察兵，在北方森林找到熊的巢穴",
+                Show = g => SeenScene(g, "ch1_start"),
+                Done = g => g.Discovered >= 2,
+            },
+            new Objective
+            {
+                Id = "o_soldier",
+                Text = g => "招募一位公會兵",
+                Show = g => SeenScene(g, "byron"),
+                Done = g => g.Members.Any(m => m.Soldier),
+            },
+            new Objective
+            {
+                Id = "o_bear",
+                Text = g => "攻破迷霧森林，打倒霧中巨熊",
+                Show = g => SeenScene(g, "forest_found"),
+                Done = g => g.Cleared >= 2,
+            },
+            new Objective
+            {
                 Id = "o_more",
-                Text = g => "繼續經營公會，累積領主的信任（第一章開發中）",
-                Show = g => g.Cleared >= 1 && OwnShopDone(g),
+                Text = g => "繼續經營公會（第二章開發中）",
+                Show = g => g.Story.Chapter >= 2,
                 Done = null,
             },
         };

@@ -72,22 +72,31 @@ namespace BorderLord.Core
                     }
                 }
             }
-            // 出征：只要有人手就派（有地城委託在身的團隊留給委託）
+            // 偵察兵：雇一位，閒著就派去下一個地城所在的區域（找到之後輪流探查）
+            foreach (var c in g.ScoutCands.ToList())
+                if (g.Scouts.Count < 1 && Staff.WhyNotHireScout(g, c.Id) == null && g.Gold - c.Fee > Reserve) Staff.HireScout(g, c.Id);
+            foreach (var sc in g.Scouts.Where(x => x.Region == null && x.HurtUntil < g.Day).ToList())
+            {
+                string region = g.Discovered < Data.Dungeons.Length ? Staff.DungeonRegion[g.Discovered] : Data.FieldList[g.Day % Data.FieldList.Length];
+                Staff.SendScout(g, sc.Id, region);
+            }
+            // 公會兵：錢夠就招到上限
+            foreach (var c in g.SoldierCands.OrderByDescending(x => x.Lv).ToList())
+                if (Staff.WhyNotHireSoldier(g, c.Id) == null && g.Gold - c.Fee > Reserve) Staff.HireSoldier(g, c.Id);
+            // 公會長的遠征：公會長帶著公會兵，夠強就去打最難的地城
             var busy = G.BusyIds(g);
-            foreach (var q in g.Quests.Where(x => x.Status == Quests.Assigned && x.Kind == Quests.DungeonKind))
-                foreach (int id in G.TeamOf(g, q.Team)?.Members ?? new List<int>()) busy.Add(id);
             var ready = g.Members
-                .Where(m => !busy.Contains(m.Id) && m.Hp >= G.MaxHp(m) * 0.7 && (m.Id != G.MasterId || G.MasterAvailable(g)))
+                .Where(m => (m.Soldier || m.Id == G.MasterId) && !busy.Contains(m.Id) && m.Hp >= G.MaxHp(m) * 0.7 && (m.Id != G.MasterId || G.MasterAvailable(g)))
                 .OrderByDescending(m => m.Lv)
                 .ToList();
-            if (ready.Count >= Math.Min(3, g.Members.Count - busy.Count))
+            if (ready.Count >= 3 || (ready.Count >= 2 && ready.Count == Staff.SoldierCount(g) + 1))
             {
                 var party = ready.Take(Actions.MaxParty).ToList();
-                double avg = party.Count == 0 ? 0 : party.Average(m => m.Lv);
-                int target = 0;
-                for (int d = 0; d <= Math.Min(g.Cleared, Data.Dungeons.Length - 1); d++) if (avg >= Data.Dungeons[d].Rank) target = d;
+                double avg = party.Average(m => m.Lv);
+                int target = -1;
+                for (int d = 0; d <= Math.Min(Math.Min(g.Cleared, g.Discovered - 1), Data.Dungeons.Length - 1); d++) if (avg >= Data.Dungeons[d].Rank) target = d;
                 var ids = party.Select(m => m.Id).ToList();
-                if (Actions.WhyNotSend(g, target, ids) == null) Actions.Send(g, target, ids);
+                if (target >= 0 && Actions.WhyNotSend(g, target, ids) == null) Actions.Send(g, target, ids);
             }
             Actions.SetMasterAction(g, g.Buildings.Any(b => b.Building > 0) ? "oversee" : g.Visitors.Count == 0 && G.HiredCount(g) < G.Capacity(g) ? "recruit" : "patrol");
             Sim.RunDay(g, live);

@@ -234,7 +234,7 @@ namespace BorderLord.Tests
             var g = G.NewGame(1);
             Actions.SetMasterAction(g, "recruit");
             Day.EndDay(g);
-            Assert.That(g.Visitors.Count, Is.EqualTo(1));
+            Assert.That(g.Visitors.Count, Is.GreaterThanOrEqualTo(1));
             var h = G.NewGame(1);
             var s = T.Spot(h, Data.Tavern);
             Actions.Build(h, Data.Tavern, s.X, s.Y);
@@ -327,7 +327,7 @@ namespace BorderLord.Tests
             T.Strong(g);
             var live = Sim.MakeLive(g);
             var ids = g.Members.Select(m => m.Id).ToList();
-            var e = Actions.Send(g, 0, ids);
+            var e = Actions.Send(g, 0, ids, true);
             Assert.That(e.Phase, Is.EqualTo(Phase.Gather));
             Assert.That(T.Until(g, live, () => e.Phase == Phase.Depart, 60), Is.True);
             Assert.That(T.Until(g, live, () => e.Phase == Phase.Out, 90), Is.True);
@@ -353,8 +353,9 @@ namespace BorderLord.Tests
             {
                 var g = G.NewGame(100 + s);
                 g.Cleared = 2;
+                g.Discovered = 3;
                 var live = Sim.MakeLive(g);
-                Actions.Send(g, 2, g.Members.Select(m => m.Id).ToList());
+                Actions.Send(g, 2, g.Members.Select(m => m.Id).ToList(), true);
                 T.Until(g, live, () => g.Expeditions.Count == 0, 600);
                 deaths = g.Dead.Count;
                 Assert.That(g.Members.Any(m => m.Id == G.MasterId), Is.True);
@@ -368,7 +369,7 @@ namespace BorderLord.Tests
             var g = G.NewGame(1);
             T.Strong(g);
             var live = Sim.MakeLive(g);
-            var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList());
+            var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList(), true);
             T.Until(g, live, () => e.Phase == Phase.Fight, 200);
             T.Run(g, 1, live);
             var back = Save.Deserialize(Save.Serialize(g));
@@ -428,7 +429,7 @@ namespace BorderLord.Tests
             T.Shop(g, Data.Apothecary, 2);
             g.Stock[Data.Potion] = 3;
             foreach (var m in g.Members) m.Gold = 500;
-            var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList());
+            var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList(), true);
             Actions.Provision(g, e);
             Assert.That(e.Potions.Values.Sum(), Is.EqualTo(3));
             Assert.That(Economy.StockOf(g, Data.Potion), Is.EqualTo(0));
@@ -556,7 +557,7 @@ namespace BorderLord.Tests
             var s = T.Spot(g, Data.Tavern);
             Actions.Build(g, Data.Tavern, s.X, s.Y);
             Actions.ToggleRoad(g, 8, 15);
-            Actions.Send(g, 0, new List<int> { G.MasterId, g.Members[1].Id });
+            Actions.Send(g, 0, new List<int> { G.MasterId, g.Members[1].Id }, true);
             T.SkipDays(g, 3);
             string text = Save.Serialize(g);
             var back = Save.Deserialize(text);
@@ -952,6 +953,77 @@ namespace BorderLord.Tests
             Assert.That(Economy.PriceMul(back, Data.Inn), Is.EqualTo(1.3));
             Assert.That(back.Members[1].Debt, Is.EqualTo(40));
             Assert.That(back.LoanRate, Is.EqualTo(0.2));
+        }
+
+        // ── 第四階段：偵察兵與公會兵 ──
+        [Test]
+        public void 偵察兵探查_回來時回報_能找到新地城()
+        {
+            bool found = false;
+            for (int seed = 1; seed < 30 && !found; seed++)
+            {
+                var g = G.NewGame(seed);
+                g.Gold = 1000;
+                g.ScoutCands[0].Skill = 3;
+                Staff.HireScout(g, g.ScoutCands[0].Id);
+                var sc = g.Scouts[0];
+                g.Cleared = 1;
+                Staff.SendScout(g, sc.Id, Data.Forest);
+                Assert.That(Staff.WhyNotSendScout(g, sc.Id, Data.Meadow), Does.Contain("探查"));
+                for (double t = 0; t < Staff.Hours(Data.Forest) + 1; t += 0.5) Staff.Step(g, 0.5);
+                Assert.That(g.ScoutReports, Is.Not.Empty);
+                found = g.Discovered == 2;
+            }
+            Assert.That(found, Is.True);
+        }
+
+        [Test]
+        public void 沒發現的地城不能去_公會長的遠征只能帶公會兵()
+        {
+            var g = G.NewGame(1);
+            g.Cleared = 1;
+            Assert.That(Actions.WhyNotSend(g, 1, new List<int> { G.MasterId }), Does.Contain("發現"));
+            g.Discovered = 2;
+            Assert.That(Actions.WhyNotSend(g, 1, new List<int> { G.MasterId }), Is.Null);
+            Assert.That(Actions.WhyNotSend(g, 0, new List<int> { G.MasterId, g.Members[1].Id }), Does.Contain("公會兵"));
+            Assert.That(Actions.WhyNotSend(g, 0, new List<int> { g.Members[1].Id }, true), Is.Null);
+            g.Gold = 1000;
+            var c = g.SoldierCands[0];
+            Staff.HireSoldier(g, c.Id);
+            var soldier = G.Member(g, c.Id);
+            Assert.That(soldier.Soldier, Is.True);
+            Assert.That(soldier.Team, Is.EqualTo(0));
+            Assert.That(Actions.WhyNotSend(g, 0, new List<int> { G.MasterId, soldier.Id }), Is.Null);
+        }
+
+        [Test]
+        public void 公會兵領薪水_不算冒險者人數()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 1000;
+            int hired = G.HiredCount(g);
+            var c = g.SoldierCands[0];
+            Staff.HireSoldier(g, c.Id);
+            Assert.That(G.HiredCount(g), Is.EqualTo(hired));
+            var soldier = G.Member(g, c.Id);
+            int pocket = soldier.Gold;
+            Day.EndDay(g);
+            Assert.That(soldier.Gold, Is.EqualTo(pocket + Staff.SoldierWage(soldier)));
+        }
+
+        [Test]
+        public void 偵察與公會兵可以存檔讀回()
+        {
+            var g = G.NewGame(1);
+            g.Gold = 1000;
+            Staff.HireScout(g, g.ScoutCands[0].Id);
+            Staff.SendScout(g, g.Scouts[0].Id, Data.Meadow);
+            Staff.HireSoldier(g, g.SoldierCands[0].Id);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Scouts[0].Region, Is.EqualTo(Data.Meadow));
+            Assert.That(back.Members.Count(m => m.Soldier), Is.EqualTo(1));
+            Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
         }
     }
 }

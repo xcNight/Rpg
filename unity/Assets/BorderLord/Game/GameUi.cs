@@ -58,7 +58,7 @@ namespace BorderLord.App
         static readonly (string id, string name)[] Nav = { ("build", "建設"), ("quest", "地城"), ("board", "委託"), ("guild", "公會"), ("store", "倉庫"), ("master", "公會長") };
         static readonly Dictionary<string, string> PanelTitles = new Dictionary<string, string>
         {
-            ["build"] = "建設", ["quest"] = "地城與出征", ["board"] = "委託與招標", ["guild"] = "公會與櫃台", ["store"] = "倉庫與生產", ["master"] = "公會長",
+            ["build"] = "建設", ["quest"] = "地城、遠征與偵察", ["board"] = "委託與招標", ["guild"] = "公會與櫃台", ["store"] = "倉庫與生產", ["master"] = "公會長",
         };
         const float NavH = 150;
 
@@ -752,7 +752,7 @@ namespace BorderLord.App
             {
                 Kind = Item.Card,
                 Title = $"{Txt.Who(a)}",
-                Right = $"{c.Name} {a.Lv} 級・戰力 {Core.G.Power(a)}",
+                Right = $"{c.Name} {a.Lv} 級・戰力 {Core.G.Power(a)}" + (a.Soldier ? "・公會兵" : ""),
                 Sub = sub,
                 Bars = new List<(float, Color)> { ((float)(a.Hp / max), a.Hp < max * 0.4 ? Theme.Warn : Theme.Hp), ((float)a.Xp / Data.XpToNext(a.Lv), Theme.Xp) },
             };
@@ -879,9 +879,15 @@ namespace BorderLord.App
             for (int i = 0; i < Data.Dungeons.Length; i++)
             {
                 var d = Data.Dungeons[i];
+                if (!Staff.Known(g, i))
+                {
+                    items.Add(new Item { Kind = Item.Card, Title = "？？？", Sub = $"還沒發現。派偵察兵到{Data.Fields[Staff.DungeonRegion[i]].Name}一帶探查。", Dim = true });
+                    if (i > g.Discovered) break;
+                    continue;
+                }
                 if (i > g.Cleared)
                 {
-                    items.Add(new Item { Kind = Item.Card, Title = "？？？", Sub = "攻破前一個地城後開放", Dim = true });
+                    items.Add(new Item { Kind = Item.Card, Title = d.Name, Right = "已發現", Sub = "攻破前一個地城後才能挑戰", Dim = true });
                     continue;
                 }
                 int di = i;
@@ -897,9 +903,9 @@ namespace BorderLord.App
                 });
             }
             m.Party.RemoveAll(id => Core.G.Member(g, id) == null || busy.Contains(id));
-            items.Add(Item.H($"編隊（最多 {Actions.MaxParty} 人，已選 {m.Party.Count}）"));
-            items.Add(Item.N("按下出發後，隊員會先走回公會門口集合，到齊後一起從南門出發。"));
-            foreach (var a in g.Members.Where(x => !busy.Contains(x.Id)))
+            items.Add(Item.H($"公會長的遠征隊（最多 {Actions.MaxParty} 人，已選 {m.Party.Count}）"));
+            items.Add(Item.N("公會長的遠征只能帶公會兵；冒險團隊透過委託自己出征。按下出發後，隊員先在公會門口集合，到齊後一起從南門出發。"));
+            foreach (var a in g.Members.Where(x => !busy.Contains(x.Id) && (x.Id == Core.G.MasterId || x.Soldier)))
             {
                 var card = AdvCard(a, Status(a));
                 int id = a.Id;
@@ -932,6 +938,65 @@ namespace BorderLord.App
                 Actions.Send(g, m.QuestDungeon, m.Party);
                 m.Party.Clear();
             }), why == null) { Primary = true }));
+
+            // 公會兵
+            items.Add(Item.H($"公會兵 {Staff.SoldierCount(g)}／{Staff.MaxSoldiers(g)}"));
+            items.Add(Item.N("公會兵是公會自己的戰力：公會付薪水，平常在鎮上練功，跟公會長一起出征。在城外打到的素材直接進倉庫。"));
+            foreach (var a in g.Members.Where(x => x.Soldier))
+            {
+                var card = AdvCard(a, Status(a) + $"・薪水 {Staff.SoldierWage(a)}／天");
+                int id = a.Id;
+                card.Btns = new List<Btn> { new Btn("在地圖上找", () => m.FindUnit(id)) };
+                if (!busy.Contains(a.Id))
+                {
+                    string key = "dismiss:" + a.Id;
+                    card.Btns.Add(new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Actions.Dismiss(g, id); m.SaveNow(); })) { Danger = true });
+                }
+                items.Add(card);
+            }
+            foreach (var c in g.SoldierCands)
+            {
+                var why2 = Staff.WhyNotHireSoldier(g, c.Id);
+                var card = AdvCard(c, $"想當公會兵・薪水 {Staff.SoldierWage(c)}／天" + (why2 != null ? $"\n<color={Theme.WarnHex}>{why2}</color>" : ""));
+                int cid = c.Id;
+                card.Btns = new List<Btn> { new Btn($"招募（{c.Fee} 金幣）", Do(() => Staff.HireSoldier(g, cid)), why2 == null) { Primary = true } };
+                items.Add(card);
+            }
+
+            // 偵察兵
+            items.Add(Item.H($"偵察兵 {g.Scouts.Count}／{Staff.MaxScouts(g)}"));
+            items.Add(Item.N("派偵察兵到城外探查：可能發現新的地城、野生魔物群（變成討伐委託）、遺跡或路過的商隊。越遠的地方越危險，可能受傷或失蹤。"));
+            foreach (var sc in g.Scouts)
+            {
+                int sid = sc.Id;
+                string state = sc.Region != null ? $"探查{Data.Fields[sc.Region].Name}中，還要 {Mathf.CeilToInt((float)sc.Left)} 小時" : sc.HurtUntil >= g.Day ? $"受傷休養到第 {sc.HurtUntil} 天" : "在公會待命";
+                var btns = new List<Btn>();
+                if (Staff.WhyNotSendScout(g, sc.Id, Data.Meadow) == null)
+                    foreach (var f in Data.FieldList)
+                    {
+                        string region = f;
+                        btns.Add(new Btn($"去{Data.Fields[f].Name}", Do(() => Staff.SendScout(g, sid, region))));
+                    }
+                items.Add(new Item { Kind = Item.Card, Title = sc.Name, Right = $"能力 {new string('★', sc.Skill)}{new string('☆', 3 - sc.Skill)}", Sub = $"{state}・薪水 {sc.Wage}／天", Btns = btns });
+            }
+            foreach (var c in g.ScoutCands)
+            {
+                int cid = c.Id;
+                var why3 = Staff.WhyNotHireScout(g, c.Id);
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = $"{c.Name}（應徵偵察兵）",
+                    Right = $"能力 {new string('★', c.Skill)}{new string('☆', 3 - c.Skill)}",
+                    Sub = $"薪水 {c.Wage}／天" + (why3 != null ? $"\n<color={Theme.WarnHex}>{why3}</color>" : ""),
+                    Btns = new List<Btn> { new Btn($"雇用（{c.Fee} 金幣）", Do(() => Staff.HireScout(g, cid)), why3 == null) { Primary = true } },
+                });
+            }
+            if (g.ScoutReports.Count > 0)
+            {
+                items.Add(Item.H("偵察報告"));
+                items.Add(new Item { Kind = Item.Card, Sub = string.Join("\n", g.ScoutReports.Take(8).Select(Txt.Clean)), SubColor = Theme.Fg });
+            }
 
             items.Add(Item.H("戰報"));
             if (g.Reports.Count == 0) items.Add(Item.N("還沒有隊伍回來。"));
@@ -1428,8 +1493,8 @@ namespace BorderLord.App
             var items = new List<Item> { Item.H(Txt.Who(a)), AdvCard(a, Status(a)), Item.N(Data.Classes[a.Cls].Desc) };
             var btns = new List<Btn>();
             int id = a.Id;
-            if (!Core.G.BusyIds(g).Contains(a.Id))
-                btns.Add(new Btn("編入出征隊伍", () =>
+            if (!Core.G.BusyIds(g).Contains(a.Id) && (a.Soldier || a.Id == Core.G.MasterId))
+                btns.Add(new Btn("編入遠征隊", () =>
                 {
                     if (!m.Party.Contains(id) && m.Party.Count < Actions.MaxParty) m.Party.Add(id);
                     m.CloseModal();

@@ -27,6 +27,8 @@ namespace BorderLord.Core
         public Dictionary<string, int> Bag = new Dictionary<string, int>();
         /// <summary>欠公會的錢（含利息），每天從身上的錢還一半</summary>
         public int Debt;
+        /// <summary>公會兵：公會付薪水、跟公會長出征，不屬於冒險團隊</summary>
+        public bool Soldier;
 
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
@@ -241,7 +243,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 4;
+        public const int Version = 5;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -280,6 +282,14 @@ namespace BorderLord.Core
         public bool AutoAward = true;
         /// <summary>公會的店的價格倍率（建築代號 → 0.6～1.6）</summary>
         public Dictionary<string, double> Prices = new Dictionary<string, double>();
+        // ── 偵察兵與公會兵 ──
+        public List<Scout> Scouts = new List<Scout>();
+        public List<Scout> ScoutCands = new List<Scout>();
+        public List<Visitor> SoldierCands = new List<Visitor>();
+        /// <summary>偵察報告（新的在前）</summary>
+        public List<string> ScoutReports = new List<string>();
+        /// <summary>已經發現的地城數量（0 號哥布林洞窟一開始就知道）</summary>
+        public int Discovered = 1;
         /// <summary>貸款：開放與否、利率、單筆上限</summary>
         public bool LoansOn = true;
         public double LoanRate = 0.1;
@@ -436,6 +446,8 @@ namespace BorderLord.Core
             foreach (var m in g.Members.Skip(1)) m.Team = team.Id;
             foreach (var k in Data.MatList) g.BuyPrice[k] = Guild.DefaultPrice(k);
             Guild.RefreshCandidates(g);
+            Staff.RefreshScoutCands(g);
+            Staff.RefreshSoldierCands(g);
             // 領主的第一件委託：清除哥布林
             var log = new List<string>();
             Quests.LordQuest(g, log);
@@ -463,7 +475,7 @@ namespace BorderLord.Core
         public static bool MasterAvailable(Game g) => !BusyIds(g).Contains(MasterId) && g.MasterOutUntil < g.Day;
         public static Team TeamOf(Game g, int teamId) => g.Teams.FirstOrDefault(t => t.Id == teamId);
         /// <summary>公會成員（不含公會長）人數</summary>
-        public static int HiredCount(Game g) => g.Members.Count(m => m.Id != MasterId);
+        public static int HiredCount(Game g) => g.Members.Count(m => m.Id != MasterId && !m.Soldier);
         public static int Capacity(Game g) => Data.GuildCapacity(Math.Max(1, LevelOf(g, Data.Guild)));
 
         // ── 素材（袋子是「素材 → 數量」） ──

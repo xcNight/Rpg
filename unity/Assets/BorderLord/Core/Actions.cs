@@ -138,11 +138,14 @@ namespace BorderLord.Core
         }
 
         // ── 出征 ──
-        public static string WhyNotSend(Game g, int dungeon, IList<int> ids)
+        /// <summary>出征：team 為 true 是冒險團隊為了委託自己出發；否則是公會長的遠征，只能帶公會長與公會兵</summary>
+        public static string WhyNotSend(Game g, int dungeon, IList<int> ids, bool team = false)
         {
             if (g.Over != null) return "這一局已經結束";
             if (dungeon < 0 || dungeon >= Data.Dungeons.Length) return "沒有這個地城";
+            if (!Staff.Known(g, dungeon)) return "還沒發現這個地城（派偵察兵去找）";
             if (dungeon > g.Cleared) return "先攻破前一個地城";
+            if (!team && ids.Any(id => id != G.MasterId && !(G.Member(g, id)?.Soldier ?? false))) return "公會長的遠征只能帶公會兵（冒險團隊透過委託出征）";
             if (ids.Count == 0) return "至少選一位隊員";
             if (ids.Count > MaxParty) return $"一隊最多 {MaxParty} 人";
             if (new HashSet<int>(ids).Count != ids.Count) return "隊員重複";
@@ -158,9 +161,9 @@ namespace BorderLord.Core
         }
 
         /// <summary>編好隊伍：隊員先到公會門口集合，到齊後才一起出發（即時進行，見 Sim）</summary>
-        public static Expedition Send(Game g, int dungeon, IList<int> ids)
+        public static Expedition Send(Game g, int dungeon, IList<int> ids, bool team = false)
         {
-            if (WhyNotSend(g, dungeon, ids) != null) return null;
+            if (WhyNotSend(g, dungeon, ids, team) != null) return null;
             var e = new Expedition { Id = g.NextUid++, Dungeon = dungeon, Party = ids.ToList(), Phase = Phase.Gather, DepartedDay = g.Day };
             g.Expeditions.Add(e);
             G.AddLog(g, $"前往{Data.Dungeons[dungeon].Name}的隊伍在公會門口集合。");

@@ -95,7 +95,7 @@ namespace BorderLord.Core
                 }
                 default:
                 {
-                    int d = G.RandInt(g, 0, Math.Min(g.Cleared, Data.Dungeons.Length - 1));
+                    int d = G.RandInt(g, 0, Math.Min(Math.Min(g.Cleared, g.Discovered - 1), Data.Dungeons.Length - 1));
                     q.Reward = d >= 2 ? new Dictionary<string, int> { [Data.Crystal] = 1 + d / 2 } : new Dictionary<string, int> { [Data.Ore] = 3 };
                     q.Target = d.ToString();
                     q.Count = 1;
@@ -137,7 +137,7 @@ namespace BorderLord.Core
         public static string LordClient => "領主 " + Town.LordName;
         public static void LordQuest(Game g, List<string> log)
         {
-            if (g.Cleared >= Data.Dungeons.Length) return;
+            if (g.Cleared >= Data.Dungeons.Length || !Staff.Known(g, g.Cleared)) return;
             string target = g.Cleared.ToString();
             if (g.Quests.Any(q => q.Kind == DungeonKind && q.Target == target && q.From == LordClient)) return;
             var d = Data.Dungeons[g.Cleared];

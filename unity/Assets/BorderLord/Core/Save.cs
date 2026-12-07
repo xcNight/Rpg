@@ -118,6 +118,9 @@ namespace BorderLord.Core
             if (!ValidBag(g.BuyPrice, Data.MatList) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
             if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList) && m.Debt >= 0)) return false;
             if (g.Prices == null || !g.Prices.All(kv => Economy.PricedShops.Contains(kv.Key) && Finite(kv.Value) && kv.Value >= Economy.PriceMin - 1e-9 && kv.Value <= Economy.PriceMax + 1e-9)) return false;
+            if (g.Scouts == null || g.ScoutCands == null || g.SoldierCands == null || g.ScoutReports == null) return false;
+            if (!g.Scouts.Concat(g.ScoutCands).All(x => x != null && x.Name != null && x.Skill >= 1 && x.Skill <= 3 && Finite(x.Left) && (x.Region == null || Data.FieldList.Contains(x.Region)))) return false;
+            if (!g.SoldierCands.All(ValidAdv) || g.Discovered < 1 || g.Discovered > Data.Dungeons.Length || g.Discovered < g.Cleared) return false;
             if (!Finite(g.LoanRate) || g.LoanRate < 0 || g.LoanRate > Guild.LoanRateMax || g.LoanMax < 0) return false;
             if (g.Event != null && (g.Event.Id == null || !Events.Defs.ContainsKey(g.Event.Id) || g.Event.Who == null)) return false;
             if (g.Event?.Id == "quarrel" && g.Event.Who.Count < 2) return false;
