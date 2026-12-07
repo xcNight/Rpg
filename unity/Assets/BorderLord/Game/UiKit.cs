@@ -187,6 +187,11 @@ namespace BorderLord.App
             s.effectDistance = new Vector2(2, -2);
         }
 
+        /// <summary>清單與劇情文字的放大倍率（設定裡的「文字大小」；存在 PlayerPrefs）</summary>
+        public static float TextScale = 1;
+        /// <summary>依文字大小設定放大的字級（只用在會自動調整高度的地方：清單、劇情對話）</summary>
+        public static int Fs(int size) => Mathf.RoundToInt(size * TextScale);
+
         public static Text Label(Transform parent, string text, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft, bool outline = false)
         {
             var go = Node("text", parent);
@@ -369,7 +374,7 @@ namespace BorderLord.App
                     var h = UiKit.Node("header", content);
                     var v = UiKit.VLayout(h, 0, 2);
                     v.padding = new RectOffset(4, 0, 12, 0);
-                    var t = UiKit.Label(h.transform, it.Title, 38, Theme.Gold);
+                    var t = UiKit.Label(h.transform, it.Title, UiKit.Fs(38), Theme.Gold);
                     t.fontStyle = FontStyle.Bold;
                     var line = UiKit.Frame(h.transform, UiKit.DividerSprite, "divider");
                     line.raycastTarget = false;
@@ -377,7 +382,7 @@ namespace BorderLord.App
                     return;
                 }
                 case Item.Note:
-                    UiKit.Label(content, it.Sub, 30, it.SubColor ?? Theme.Muted);
+                    UiKit.Label(content, it.Sub, UiKit.Fs(30), it.SubColor ?? Theme.Muted);
                     return;
                 case Item.Buttons:
                     ButtonRow(content, it.Btns);
@@ -404,16 +409,16 @@ namespace BorderLord.App
             {
                 var row = UiKit.Node("title", card.transform);
                 UiKit.HLayout(row, 0, 12);
-                var t = UiKit.Label(row.transform, it.Title ?? "", 35, Theme.Fg);
+                var t = UiKit.Label(row.transform, it.Title ?? "", UiKit.Fs(35), Theme.Fg);
                 t.fontStyle = FontStyle.Bold;
                 UiKit.Layout(t.gameObject, flexW: 1);
                 if (it.Right != null)
                 {
-                    var r = UiKit.Label(row.transform, it.Right, 27, Theme.Muted, TextAnchor.MiddleRight);
+                    var r = UiKit.Label(row.transform, it.Right, UiKit.Fs(27), Theme.Muted, TextAnchor.MiddleRight);
                     UiKit.Layout(r.gameObject, flexW: 0);
                 }
             }
-            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, 30, it.SubColor ?? Theme.Muted);
+            if (!string.IsNullOrEmpty(it.Sub)) UiKit.Label(card.transform, it.Sub, UiKit.Fs(30), it.SubColor ?? Theme.Muted);
             if (it.Bars != null) foreach (var (ratio, color) in it.Bars) UiKit.Bar(card.transform, ratio, color);
             if (it.Btns != null && it.Btns.Count > 0) ButtonRow(card.transform, it.Btns);
         }

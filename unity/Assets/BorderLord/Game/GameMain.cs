@@ -138,6 +138,7 @@ namespace BorderLord.App
             PipOn = PlayerPrefs.GetInt("pip", 1) == 1;
             Slot = Mathf.Clamp(PlayerPrefs.GetInt("slot", 1), 1, Slots);
             TextSpeed = PlayerPrefs.GetFloat("textspeed", 40);
+            UiKit.TextScale = Mathf.Clamp(PlayerPrefs.GetFloat("textscale", 1), 1, 1.3f);
             Application.logMessageReceived += OnLog;
             AudioKit.Init(gameObject);
             Edition.Apply();
@@ -194,9 +195,14 @@ namespace BorderLord.App
         void Load()
         {
             // 主檔壞掉時用備份
-            G0 = ReadSave(SavePath) ?? ReadSave(SavePath + ".bak");
-            if (G0 == null) G0 = Core.G.NewGame(System.Environment.TickCount);
+            Use(ReadSave(SavePath) ?? ReadSave(SavePath + ".bak") ?? Core.G.NewGame(System.Environment.TickCount));
+        }
+
+        void Use(Game g)
+        {
+            G0 = g;
             Live = Sim.MakeLive(G0);
+            seenDepart.Clear();
             foreach (var e in G0.Expeditions.Where(x => x.Phase != Phase.Gather)) seenDepart.Add(e.Id);
             QuestDungeon = Mathf.Min(G0.Cleared, Data.Dungeons.Length - 1);
             if (G0.Over != null) Modal = "over";
@@ -260,6 +266,11 @@ namespace BorderLord.App
         /// <summary>手機的返回鍵（電腦是 Esc）：依序關閉對話框、擺放、面板；都沒有就問要不要離開</summary>
         void OnBack()
         {
+            if (PhotoMode)
+            {
+                SetPhotoMode(false);
+                return;
+            }
             if (G0.Story.Showing != null) return;
             if (Modal == "quit")
             {
@@ -329,6 +340,8 @@ namespace BorderLord.App
 
         void Hotkeys()
         {
+            if (Input.GetKeyDown(KeyCode.F12)) TakeShot();
+            if (Input.GetKeyDown(KeyCode.H) && G0.Story.Showing == null && (Modal == null || PhotoMode)) SetPhotoMode(!PhotoMode);
             if (G0.Story.Showing != null)
             {
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) ui.StoryNext();
@@ -393,6 +406,7 @@ namespace BorderLord.App
             StepAd(dt);
             var g = G0;
             Story.Check(g);
+            if (PhotoMode && (g.Story.Showing != null || Modal != null || g.Event != null)) SetPhotoMode(false);
             bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null && adLeft <= 0;
             if (running)
             {
@@ -740,6 +754,115 @@ namespace BorderLord.App
         {
             DayScale = k;
             PlayerPrefs.SetFloat("dayscale", k);
+        }
+
+        public void SetTextScale(float k)
+        {
+            UiKit.TextScale = k;
+            PlayerPrefs.SetFloat("textscale", k);
+        }
+
+        // ── 提示訊息（顯示在畫面上方幾秒） ──
+        public string NoticeText = "";
+        public float NoticeAt = -99;
+
+        public void Notice(string text)
+        {
+            NoticeText = text;
+            NoticeAt = Time.unscaledTime;
+        }
+
+        // ── 存檔匯出、匯入 ──
+        public static string ExportPath => Path.Combine(Application.persistentDataPath, "borderlord-export.txt");
+
+        public void ExportSave()
+        {
+            SaveNow();
+            string code = Save.ExportCode(G0);
+            GUIUtility.systemCopyBuffer = code;
+            try
+            {
+                File.WriteAllText(ExportPath, code);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("匯出存檔失敗：" + e.Message);
+            }
+            Notice($"存檔代碼已複製到剪貼簿（{code.Length} 字）");
+        }
+
+        /// <summary>從剪貼簿匯入（剪貼簿不是存檔代碼時，改讀匯出的檔案）；蓋掉目前欄位前先備份</summary>
+        public void ImportSave()
+        {
+            var g = Save.ImportCode(GUIUtility.systemCopyBuffer);
+            if (g == null && File.Exists(ExportPath)) g = Save.ImportCode(File.ReadAllText(ExportPath));
+            if (g == null)
+            {
+                Notice("剪貼簿裡沒有有效的存檔代碼");
+                return;
+            }
+            try
+            {
+                SaveNow();
+                if (File.Exists(SavePath)) File.Copy(SavePath, SavePath + ".before-import", true);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("匯入前備份失敗：" + e.Message);
+            }
+            Use(g);
+            ResetView();
+            SaveNow();
+            Notice("已匯入存檔：" + Describe(g));
+        }
+
+        // ── 拍照模式、截圖 ──
+        public bool PhotoMode;
+        public static string ShotDir => Path.Combine(Application.persistentDataPath, "Screenshots");
+
+        public void SetPhotoMode(bool on)
+        {
+            if (PhotoMode == on) return;
+            PhotoMode = on;
+            if (on)
+            {
+                Panel = null;
+                ui.PanelChanged();
+            }
+            ui.SetPhotoMode(on);
+        }
+
+        bool shooting;
+
+        public void TakeShot()
+        {
+            if (!shooting) StartCoroutine(Shot());
+        }
+
+        System.Collections.IEnumerator Shot()
+        {
+            shooting = true;
+            if (PhotoMode) ui.ShowPhotoBar(false);
+            yield return new WaitForEndOfFrame();
+            string path = null;
+            try
+            {
+                // 電腦版存兩倍大小，手機版維持原尺寸（省記憶體）
+                var tex = ScreenCapture.CaptureScreenshotAsTexture(Application.isMobilePlatform ? 1 : 2);
+                var png = tex.EncodeToPNG();
+                Destroy(tex);
+                Directory.CreateDirectory(ShotDir);
+                path = Path.Combine(ShotDir, $"borderguild-{System.DateTime.Now:yyyyMMdd-HHmmss}.png");
+                File.WriteAllBytes(path, png);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("截圖失敗：" + e.Message);
+            }
+            if (PhotoMode) ui.ShowPhotoBar(true);
+            AudioKit.Sfx("click");
+            Notice(path != null ? "截圖已存好：" + Path.GetFileName(path) : "截圖失敗");
+            shooting = false;
         }
 
         public void SetPip(bool on)

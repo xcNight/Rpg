@@ -102,10 +102,13 @@ namespace BorderLord.App
             return t;
         }
 
+        readonly GameObject canvasRoot, photoRoot, photoBar;
+
         public GameUi(GameMain main)
         {
             m = main;
             var canvasGo = new GameObject("UI");
+            canvasRoot = canvasGo;
             Object.DontDestroyOnLoad(canvasGo);
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -116,6 +119,28 @@ namespace BorderLord.App
             canvasGo.AddComponent<GraphicRaycaster>();
             safe = UiKit.Rt(UiKit.Node("safe", canvasGo.transform));
             UiKit.Anchor(safe, 0, 0, 1, 1);
+
+            // 拍照模式：整個介面隱藏，只留下面一排小按鈕（截圖時也會藏起來）
+            photoRoot = new GameObject("PhotoUI");
+            Object.DontDestroyOnLoad(photoRoot);
+            var pc = photoRoot.AddComponent<Canvas>();
+            pc.renderMode = RenderMode.ScreenSpaceOverlay;
+            pc.sortingOrder = 50;
+            var ps = photoRoot.AddComponent<CanvasScaler>();
+            ps.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            ps.referenceResolution = new Vector2(1080, 1920);
+            ps.matchWidthOrHeight = 0.5f;
+            photoRoot.AddComponent<GraphicRaycaster>();
+            var pb = UiKit.Frame(photoRoot.transform, UiKit.WoodSprite, "photobar");
+            photoBar = pb.gameObject;
+            UiKit.Anchor(pb.rectTransform, 0.5f, 0, 0.5f, 0, -260, 40, 260, 160);
+            var pbl = UiKit.HLayout(photoBar, 14, 16);
+            pbl.childForceExpandWidth = true;
+            pbl.childControlWidth = true;
+            pbl.childControlHeight = true;
+            UiKit.StyledButton(photoBar.transform, "拍照", () => m.TakeShot(), 34, UiArt.ButtonStyle.Gold);
+            UiKit.StyledButton(photoBar.transform, "結束拍照", () => m.SetPhotoMode(false), 34, UiArt.ButtonStyle.Wood);
+            photoRoot.SetActive(false);
 
             // 地圖上的文字（最底層，不擋點擊）
             labelLayer = UiKit.Rt(UiKit.Node("labels", safe));
@@ -621,6 +646,7 @@ namespace BorderLord.App
             var line = sc.Lines[Mathf.Min(storyIdx, sc.Lines.Length - 1)];
             storyChars = Mathf.Min(line.Text.Length, storyChars + Time.unscaledDeltaTime * m.TextSpeed);
             storyText.text = line.Text.Substring(0, (int)storyChars);
+            storyText.fontSize = Mathf.RoundToInt(34 * Mathf.Min(UiKit.TextScale, 1.2f));
             bool narrator = line.Who == Story.Narrator;
             storyText.color = narrator ? Theme.Muted : Theme.Fg;
             bool last = storyIdx >= sc.Lines.Length - 1;
@@ -862,6 +888,17 @@ namespace BorderLord.App
             }
         }
 
+        /// <summary>拍照模式：藏起整個介面，只留拍照按鈕</summary>
+        public void SetPhotoMode(bool on)
+        {
+            canvasRoot.SetActive(!on);
+            photoRoot.SetActive(on);
+            photoBar.SetActive(true);
+        }
+
+        /// <summary>截圖的那一格把拍照按鈕也藏起來</summary>
+        public void ShowPhotoBar(bool on) => photoBar.SetActive(on);
+
         void RefreshRaid()
         {
             // 發生錯誤時提示一下（內容寫在錯誤記錄檔）
@@ -869,6 +906,13 @@ namespace BorderLord.App
             {
                 raidBox.SetActive(true);
                 raidText.text = "發生錯誤，已寫進錯誤記錄檔（公會長 → 設定可以看到位置）";
+                return;
+            }
+            // 一般的提示訊息（截圖存好了、匯出完成等）
+            if (Time.unscaledTime - m.NoticeAt < 4)
+            {
+                raidBox.SetActive(true);
+                raidText.text = m.NoticeText;
                 return;
             }
             var r = g.Raid;
@@ -2047,8 +2091,34 @@ namespace BorderLord.App
                 Kind = Item.Card, Title = "劇情文字速度", Right = m.TextSpeed <= 20 ? "慢" : m.TextSpeed <= 40 ? "普通" : "快",
                 Btns = new List<Btn> { new Btn("慢", Do(() => m.SetTextSpeed(20)), m.TextSpeed != 20), new Btn("普通", Do(() => m.SetTextSpeed(40)), m.TextSpeed != 40), new Btn("快", Do(() => m.SetTextSpeed(90)), m.TextSpeed != 90) },
             });
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "文字大小", Sub = "放大清單與劇情對話的文字", Right = UiKit.TextScale >= 1.29f ? "特大" : UiKit.TextScale >= 1.14f ? "大" : "標準",
+                Btns = new List<Btn>
+                {
+                    new Btn("標準", Do(() => m.SetTextScale(1f)), UiKit.TextScale != 1f),
+                    new Btn("大", Do(() => m.SetTextScale(1.15f)), UiKit.TextScale != 1.15f),
+                    new Btn("特大", Do(() => m.SetTextScale(1.3f)), UiKit.TextScale != 1.3f),
+                },
+            });
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "拍照模式",
+                Sub = "隱藏所有介面，可以移動、縮放地圖再拍照。截圖存在：" + GameMain.ShotDir + (Application.isMobilePlatform ? "" : "（電腦版：H 切換拍照模式，F12 隨時截圖）"),
+                Btns = new List<Btn> { new Btn("進入拍照模式", () => m.SetPhotoMode(true)) },
+            });
             items.Add(Item.H("存檔"));
             items.Add(Item.N("進度會自動存檔（每 5 秒、每天結束、切到背景時）。有三個存檔欄位，換欄位前會先存好目前的進度。"));
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "匯出／匯入存檔",
+                Sub = "匯出：把目前的存檔變成一串代碼，複製到剪貼簿，也存成檔案（" + GameMain.ExportPath + "）。換手機、備份或回報問題時可以用。\n匯入：讀剪貼簿裡的代碼，蓋掉目前這個存檔欄位（原本的進度會另外備份一份）。",
+                Btns = new List<Btn>
+                {
+                    new Btn("匯出存檔", () => m.ExportSave()),
+                    new Btn(Confirm("import", "從剪貼簿匯入", "確定蓋掉目前存檔？"), Twice("import", () => m.ImportSave())) { Danger = true },
+                },
+            });
             for (int slot = 1; slot <= GameMain.Slots; slot++)
             {
                 int sl = slot;

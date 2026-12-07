@@ -589,6 +589,25 @@ namespace BorderLord.Tests
     public class 存檔
     {
         [Test]
+        public void 存檔代碼_匯出再匯入內容相同()
+        {
+            var g = G.NewGame(9);
+            DevTools.JumpTo(g, 2);
+            g.Gold = 4321;
+            string code = Save.ExportCode(g);
+            Assert.That(code, Does.StartWith(Save.CodePrefix));
+            Assert.That(code.Length, Is.LessThan(Save.Serialize(g).Length));
+            // 中間夾了換行、前後有空白也能讀
+            var back = Save.ImportCode("  " + code.Insert(20, "\n") + "\n");
+            Assert.That(back, Is.Not.Null);
+            Assert.That(Save.Serialize(back), Is.EqualTo(Save.Serialize(g)));
+            Assert.That(Save.ImportCode(""), Is.Null);
+            Assert.That(Save.ImportCode("hello"), Is.Null);
+            Assert.That(Save.ImportCode(Save.CodePrefix + "!!!"), Is.Null);
+            Assert.That(Save.ImportCode(Save.CodePrefix + System.Convert.ToBase64String(new byte[] { 1, 2, 3 })), Is.Null);
+        }
+
+        [Test]
         public void 存了再讀回一模一樣()
         {
             var g = G.NewGame(9);

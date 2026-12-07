@@ -18,6 +18,40 @@ namespace BorderLord.Core
 
         public static string Serialize(Game g) => JsonConvert.SerializeObject(g, settings);
 
+        /// <summary>存檔代碼的開頭（之後格式變了可以換成 BG2）</summary>
+        public const string CodePrefix = "BG1:";
+
+        /// <summary>把存檔壓縮成一行文字（換手機、備份、回報問題時用）</summary>
+        public static string ExportCode(Game g)
+        {
+            var raw = System.Text.Encoding.UTF8.GetBytes(Serialize(g));
+            using (var ms = new System.IO.MemoryStream())
+            {
+                using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Compress)) gz.Write(raw, 0, raw.Length);
+                return CodePrefix + Convert.ToBase64String(ms.ToArray());
+            }
+        }
+
+        /// <summary>讀回存檔代碼；格式不對或內容不合法時回傳 null（前後的空白、換行會忽略）</summary>
+        public static Game ImportCode(string code)
+        {
+            if (string.IsNullOrWhiteSpace(code)) return null;
+            code = new string(code.Where(c => !char.IsWhiteSpace(c)).ToArray());
+            if (!code.StartsWith(CodePrefix)) return null;
+            try
+            {
+                var bytes = Convert.FromBase64String(code.Substring(CodePrefix.Length));
+                using (var ms = new System.IO.MemoryStream(bytes))
+                using (var gz = new System.IO.Compression.GZipStream(ms, System.IO.Compression.CompressionMode.Decompress))
+                using (var rd = new System.IO.StreamReader(gz, System.Text.Encoding.UTF8))
+                    return Deserialize(rd.ReadToEnd());
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         public static Game Deserialize(string text)
         {
             Game g;
