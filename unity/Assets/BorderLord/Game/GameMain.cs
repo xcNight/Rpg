@@ -406,6 +406,7 @@ namespace BorderLord.App
             StepAd(dt);
             var g = G0;
             Story.Check(g);
+            CheckAchievements(dt);
             if (PhotoMode && (g.Story.Showing != null || Modal != null || g.Event != null)) SetPhotoMode(false);
             bool running = Speed > 0 && Modal == null && g.Over == null && g.Story.Showing == null && adLeft <= 0;
             if (running)
@@ -754,6 +755,20 @@ namespace BorderLord.App
         {
             DayScale = k;
             PlayerPrefs.SetFloat("dayscale", k);
+        }
+
+        // ── 成就：每兩秒檢查一次 ──
+        float achT;
+
+        void CheckAchievements(float dt)
+        {
+            achT += dt;
+            if (achT < 2) return;
+            achT = 0;
+            var got = AchievementKit.Check(G0);
+            if (got.Count == 0) return;
+            Notice("成就達成：" + string.Join("、", got.Select(d => d.Name)));
+            AudioKit.Sfx("achievement");
         }
 
         public void SetTextScale(float k)

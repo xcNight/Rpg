@@ -169,6 +169,7 @@
 | 一鍵打包設定（Unity 選單「邊境公會」：Android AAB、Windows） | C ✅ |
 | 音樂與音效的播放系統（檔名見 `audio-list.md`） | D ✅ |
 | 免費試玩＋解鎖完整版（如果選方案 ②） | D |
+| 成就系統（之後接 Steam 成就） | C1 ✅ |
 | 隱私權政策、商店說明、Play Console 聲明的草稿（`store-listing.md`） | F ✅ |
 
 ## 六、粗估時程

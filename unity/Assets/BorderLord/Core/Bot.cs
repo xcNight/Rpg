@@ -10,6 +10,8 @@ namespace BorderLord.Core
     {
         public bool Won;
         public int Day, Cleared, Deaths, MasterLv;
+        /// <summary>這一局結束時達成的成就</summary>
+        public List<string> Achievements = new List<string>();
     }
 
     public static class Bot
@@ -123,7 +125,11 @@ namespace BorderLord.Core
             // 主線完成（打倒深淵之主、看完結局）或一年過去就結束
             while (!g.Story.Flags.Contains("main_done") && g.Day <= maxDays) PlayDay(g, live);
             bool won = g.Story.Flags.Contains("main_done");
-            return new BotSummary { Won = won, Day = won ? g.Day : maxDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv };
+            return new BotSummary
+            {
+                Won = won, Day = won ? g.Day : maxDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv,
+                Achievements = Core.Achievements.Check(g, new HashSet<string>()).Select(d => d.Id).ToList(),
+            };
         }
 
         /// <summary>找一個能蓋的位置：優先門口在路上、離公會近的地方（不佔用申請中的位置）</summary>

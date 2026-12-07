@@ -347,6 +347,7 @@ flowchart LR
 - **文字大小**：標準／大（×1.15）／特大（×1.3），放大清單與劇情對話（這些地方高度會自動調整；上方 HUD 等固定大小的地方不變）。
 - **存檔匯出匯入**：存檔用 GZip 壓縮後轉成 `BG1:` 開頭的一行文字（`Save.ExportCode`／`ImportCode`），複製到剪貼簿並存成 `borderlord-export.txt`；匯入要按兩次確認，蓋掉前把原本的存檔備份成 `.before-import`。
 - **值夜班**：工人多一個「值夜」崗位（不顧櫃台，薪水 ×1.3，突襲開放後才能排）。突襲發生在打烊時間時，有人值夜就馬上發布緊急委託；沒人值夜要等公會長被叫醒（約 2 小時），這段時間只有守兵和公會兵在擋，冒險者不會出來。機器人 160 局 120 天內完成主線 35.0%。
+- **成就 31 個**（`Core/Achievements.cs`，記錄在 `Game/AchievementKit.cs`）：起步、主線、公會與城鎮、戰鬥、商人與支線五類，其中 3 個是隱藏成就。成就跟著玩家、不分存檔欄位（存在 PlayerPrefs）；達成時畫面上方提示並播 `achievement` 音效。在「公會長 → 成就」查看。上架 Steam 時在 `AchievementKit.OnUnlock` 接 Steamworks，Steam 後台用同樣的 Id。機器人玩 240 天的達成率從 0% 到 100% 都有，可以用平衡模擬（`BOT_DAYS=240`）看每個成就的難度。
 - **自動測試**（`.github/workflows/tests.yml`）：每次推送到 GitHub 都會自動跑核心測試（含機器人平衡模擬）與 Unity 程式編譯檢查；結果在 GitHub 專案的「Actions」頁。
 
 ## 十四、待定

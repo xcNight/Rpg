@@ -1162,6 +1162,7 @@ namespace BorderLord.App
                 case "master":
                     t.Add("目標");
                     t.Add("公會長");
+                    t.Add("成就");
                     t.Add("設定");
                     return t;
                 default:
@@ -1909,6 +1910,7 @@ namespace BorderLord.App
                 new Btn("金幣 +1000", Do(() => DevTools.AddGold(g, 1000))),
                 new Btn("素材各 +10", Do(() => DevTools.AddMats(g, 10))),
                 new Btn("全員升級", Do(() => DevTools.Strengthen(g)))));
+            items.Add(Item.Row(new Btn("清除所有成就", Do(() => AchievementKit.ResetAll()))));
             items.Add(Item.Row(
                 new Btn("信任 +20", Do(() => DevTools.AddTrust(g, 20))),
                 new Btn("聲望 +50", Do(() => DevTools.AddFame(g, 50))),
@@ -1946,6 +1948,7 @@ namespace BorderLord.App
             var items = new List<Item>();
             if (tab == "目標") MasterGoals(items);
             else if (tab == "公會長") MasterSelf(items);
+            else if (tab == "成就") AchievementItems(items);
             else MasterSettings(items);
             return items;
         }
@@ -2033,6 +2036,28 @@ namespace BorderLord.App
                     Right = Raids.Pact(g) ? "已簽訂" : "未簽訂",
                     Sub = $"突襲時守兵聽公會長指揮，守兵的戰力 ×1.6。已經守住 {g.RaidsDefended} 次突襲。" + (g.Raid != null && g.Raid.Warned ? $"\n<color={Theme.WarnHex}>下一次突襲：第 {g.Raid.Day} 天晚上 {g.Raid.Hour} 點</color>" : ""),
                     Btns = Raids.Pact(g) ? null : new List<Btn> { new Btn(whyPact ?? "簽訂城防協議", Do(() => Raids.SignPact(g)), whyPact == null) { Primary = true } },
+                });
+            }
+        }
+
+        void AchievementItems(List<Item> items)
+        {
+            int have = Achievements.Defs.Count(d => AchievementKit.Has(d.Id));
+            items.Add(Item.H($"成就 {have}／{Achievements.Defs.Length}"));
+            items.Add(Item.N("成就跟著你，不分存檔欄位；換存檔、開新局都會保留。"));
+            // 已達成的排前面
+            foreach (var d in Achievements.Defs.OrderBy(d => AchievementKit.Has(d.Id) ? 0 : 1))
+            {
+                bool got = AchievementKit.Has(d.Id);
+                bool hide = d.Hidden && !got;
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = (got ? "✔ " : "") + (hide ? "？？？" : d.Name),
+                    Sub = hide ? "隱藏成就" : d.Desc,
+                    Right = got ? "已達成" : null,
+                    Selected = got,
+                    Dim = !got,
                 });
             }
         }

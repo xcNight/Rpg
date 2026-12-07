@@ -669,6 +669,8 @@ namespace BorderLord.Tests
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
                 $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+            // 成就的達成率（看看哪些成就太難或太簡單）
+            TestContext.WriteLine("成就達成率：" + string.Join("、", Achievements.Defs.Select(d => $"{d.Name} {rs.Count(r => r.Achievements.Contains(d.Id)) / (double)n:P0}")));
         }
 
         // ── 第一階段：領主、申請與劇情 ──
@@ -929,6 +931,25 @@ namespace BorderLord.Tests
             Raids.Begin(g);
             Assert.That(g.Raid.Waiting, Is.False);
             Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
+        public void 成就_開局沒有_玩下去會解鎖()
+        {
+            Assert.That(Achievements.Defs.Select(d => d.Id).Distinct().Count(), Is.EqualTo(Achievements.Defs.Length));
+            Assert.That(Achievements.Defs.All(d => d.Id.All(c => char.IsLetterOrDigit(c) || c == '_')), Is.True, "Id 只能用英數字與底線（Steam 的規定）");
+            var g = G.NewGame(1);
+            var none = new HashSet<string>();
+            Assert.That(Achievements.Check(g, none), Is.Empty);
+            DevTools.JumpTo(g, 3);
+            var got = Achievements.Check(g, none).Select(d => d.Id).ToList();
+            Assert.That(got, Does.Contain("chapter1").And.Contain("chapter3").And.Not.Contain("main_done"));
+            // 已解鎖的不會再回報
+            var have = new HashSet<string>(got);
+            Assert.That(Achievements.Check(g, have), Is.Empty);
+            // 機器人玩一陣子會解鎖基本的成就
+            var r = Bot.Play(4, 60);
+            Assert.That(r.Achievements, Does.Contain("first_quest").And.Contain("chapter1"));
         }
 
         [Test]
