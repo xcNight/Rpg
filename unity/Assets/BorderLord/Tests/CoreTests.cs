@@ -917,6 +917,9 @@ namespace BorderLord.Tests
         public void 貸款_櫃台借錢_每天還一半_陣亡收不回來()
         {
             var g = G.NewGame(1);
+            // 序章還沒開放貸款
+            Assert.That(Guild.WantLoan(g, g.Members[1], 999), Is.False);
+            g.Story.Chapter = 1;
             g.Gold = 1000;
             g.Time = Sim.DaySeconds * 4 / 24.0;
             var m = g.Members[1];
