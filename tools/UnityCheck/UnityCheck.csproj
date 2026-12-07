@@ -59,7 +59,8 @@
         Or '%(Filename)' == 'UnityEngine.VRModule'
         Or '%(Filename)' == 'UnityEngine.WindModule'
         Or '%(Filename)' == 'UnityEngine.XRModule'
-        Or '%(Filename)' == 'UnityEngine.SubsystemsModule'" />
+        Or '%(Filename)' == 'UnityEngine.SubsystemsModule'
+        Or '%(Filename)' == 'UnityEngine.ScreenCaptureModule'" />
     </ItemGroup>
   </Target>
 </Project>

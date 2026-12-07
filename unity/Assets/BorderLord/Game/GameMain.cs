@@ -871,8 +871,10 @@ namespace BorderLord.App
             string path = null;
             try
             {
-                // 電腦版存兩倍大小，手機版維持原尺寸（省記憶體）
-                var tex = ScreenCapture.CaptureScreenshotAsTexture(Application.isMobilePlatform ? 1 : 2);
+                // 直接讀這一格畫好的畫面（含介面）；只用核心功能，不需要另外的截圖模組
+                var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0);
+                tex.Apply();
                 var png = tex.EncodeToPNG();
                 Destroy(tex);
                 Directory.CreateDirectory(ShotDir);
