@@ -112,7 +112,7 @@
 狩獵抽成,unity/Assets/BorderLord/Core/Books.cs:30
 櫃台,unity/Assets/BorderLord/Core/Books.cs:30 unity/Assets/BorderLord/Game/GameUi.cs:1158 unity/Assets/BorderLord/Game/GameUi.cs:1622
 貸款收回,unity/Assets/BorderLord/Core/Books.cs:30
-其他,unity/Assets/BorderLord/Core/Books.cs:30 unity/Assets/BorderLord/Game/GameUi.cs:2244
+其他,unity/Assets/BorderLord/Core/Books.cs:30 unity/Assets/BorderLord/Game/GameUi.cs:2247
 薪水,unity/Assets/BorderLord/Core/Books.cs:32
 維護,unity/Assets/BorderLord/Core/Books.cs:32
 租金,unity/Assets/BorderLord/Core/Books.cs:32
@@ -125,7 +125,7 @@
 還欠款,unity/Assets/BorderLord/Core/Books.cs:32
 捐款,unity/Assets/BorderLord/Core/Books.cs:32
 鎮上受傷的人恢復一半血量,unity/Assets/BorderLord/Core/Boosts.cs:26
-偵察兵立刻回來,unity/Assets/BorderLord/Core/Boosts.cs:27 unity/Assets/BorderLord/Game/GameUi.cs:1957
+偵察兵立刻回來,unity/Assets/BorderLord/Core/Boosts.cs:27 unity/Assets/BorderLord/Game/GameUi.cs:1960
 施工快一天,unity/Assets/BorderLord/Core/Boosts.cs:28
 今天的次數用完了,unity/Assets/BorderLord/Core/Boosts.cs:36
 鎮上沒有受傷的人,unity/Assets/BorderLord/Core/Boosts.cs:41
@@ -454,7 +454,7 @@
 "請他指導（4,000 艾格爾，經驗 +150）",unity/Assets/BorderLord/Core/Events.cs:478
 練了一整天，進步很多。,unity/Assets/BorderLord/Core/Events.cs:480
 "請他幫忙打磨武器（2,400 艾格爾，武器 +1）",unity/Assets/BorderLord/Core/Events.cs:484
-這個人已經不在了,unity/Assets/BorderLord/Core/Events.cs:485 unity/Assets/BorderLord/Core/Hands.cs:56
+這個人已經不在了,unity/Assets/BorderLord/Core/Events.cs:485 unity/Assets/BorderLord/Core/Hands.cs:68
 武器已經是最好的了,unity/Assets/BorderLord/Core/Events.cs:485
 劍刃閃閃發亮。,unity/Assets/BorderLord/Core/Events.cs:486
 謝謝，不用了,unity/Assets/BorderLord/Core/Events.cs:488
@@ -585,7 +585,7 @@
 哈洛,unity/Assets/BorderLord/Core/Guild.cs:59
 蘿絲,unity/Assets/BorderLord/Core/Guild.cs:59
 梅格,unity/Assets/BorderLord/Core/Guild.cs:59
-二世,unity/Assets/BorderLord/Core/Guild.cs:90 unity/Assets/BorderLord/Core/Hands.cs:44 unity/Assets/BorderLord/Core/Staff.cs:49 unity/Assets/BorderLord/Core/State.cs:480
+二世,unity/Assets/BorderLord/Core/Guild.cs:90 unity/Assets/BorderLord/Core/Hands.cs:49 unity/Assets/BorderLord/Core/Staff.cs:49 unity/Assets/BorderLord/Core/State.cs:480
 這位應徵者已經離開,unity/Assets/BorderLord/Core/Guild.cs:99 unity/Assets/BorderLord/Core/Staff.cs:58 unity/Assets/BorderLord/Core/Staff.cs:218
 最多 {0} 位工人（升級公會可以增加）,unity/Assets/BorderLord/Core/Guild.cs:100
 👷 雇用了工人{0}，負責{1}。,unity/Assets/BorderLord/Core/Guild.cs:115
@@ -619,29 +619,29 @@
 公會已滿,unity/Assets/BorderLord/Core/Guild.cs:359
 🏦 借給{0} {1}（要還 {2}）。,unity/Assets/BorderLord/Core/Guild.cs:401
 🏦 {0}欠的 {1}收不回來了。,unity/Assets/BorderLord/Core/Guild.cs:427
-老鐵匠巴頓,unity/Assets/BorderLord/Core/Hands.cs:27
-布倫,unity/Assets/BorderLord/Core/Hands.cs:27
-縫紉師艾達,unity/Assets/BorderLord/Core/Hands.cs:27
-鍊金師維克,unity/Assets/BorderLord/Core/Hands.cs:27
-學徒湯姆,unity/Assets/BorderLord/Core/Hands.cs:27
-鍛工歐文,unity/Assets/BorderLord/Core/Hands.cs:27
-製革師萊拉,unity/Assets/BorderLord/Core/Hands.cs:27
-雕工杜克,unity/Assets/BorderLord/Core/Hands.cs:27
-精明的蘿絲,unity/Assets/BorderLord/Core/Hands.cs:28
-老掌櫃賀伯,unity/Assets/BorderLord/Core/Hands.cs:28
-笑臉妮可,unity/Assets/BorderLord/Core/Hands.cs:28
-算盤手卡爾,unity/Assets/BorderLord/Core/Hands.cs:28
-前商隊員莎拉,unity/Assets/BorderLord/Core/Hands.cs:28
-口才好的路易,unity/Assets/BorderLord/Core/Hands.cs:28
-工匠,unity/Assets/BorderLord/Core/Hands.cs:30
-店長,unity/Assets/BorderLord/Core/Hands.cs:30
-這間店不需要,unity/Assets/BorderLord/Core/Hands.cs:57
-這間店還沒蓋好,unity/Assets/BorderLord/Core/Hands.cs:58
-這間店不生產東西,unity/Assets/BorderLord/Core/Hands.cs:59
-這間店已經有{0}了,unity/Assets/BorderLord/Core/Hands.cs:60
-👷 {0}成為{1}的{2}。,unity/Assets/BorderLord/Core/Hands.cs:74
-{0}離開了{1}。,unity/Assets/BorderLord/Core/Hands.cs:82
-💸 {0}領不到薪水，離開了{1}。,unity/Assets/BorderLord/Core/Hands.cs:99
+老鐵匠巴頓,unity/Assets/BorderLord/Core/Hands.cs:30
+布倫,unity/Assets/BorderLord/Core/Hands.cs:30
+縫紉師艾達,unity/Assets/BorderLord/Core/Hands.cs:30
+鍊金師維克,unity/Assets/BorderLord/Core/Hands.cs:30
+學徒湯姆,unity/Assets/BorderLord/Core/Hands.cs:30
+鍛工歐文,unity/Assets/BorderLord/Core/Hands.cs:30
+製革師萊拉,unity/Assets/BorderLord/Core/Hands.cs:30
+雕工杜克,unity/Assets/BorderLord/Core/Hands.cs:30
+精明的蘿絲,unity/Assets/BorderLord/Core/Hands.cs:33
+老掌櫃賀伯,unity/Assets/BorderLord/Core/Hands.cs:33
+笑臉妮可,unity/Assets/BorderLord/Core/Hands.cs:33
+算盤手卡爾,unity/Assets/BorderLord/Core/Hands.cs:33
+前商隊員莎拉,unity/Assets/BorderLord/Core/Hands.cs:33
+口才好的路易,unity/Assets/BorderLord/Core/Hands.cs:33
+工匠,unity/Assets/BorderLord/Core/Hands.cs:35
+店長,unity/Assets/BorderLord/Core/Hands.cs:35
+這間店不需要,unity/Assets/BorderLord/Core/Hands.cs:69
+這間店還沒蓋好,unity/Assets/BorderLord/Core/Hands.cs:70
+這間店不生產東西,unity/Assets/BorderLord/Core/Hands.cs:71
+這間店已經有{0}了,unity/Assets/BorderLord/Core/Hands.cs:72
+👷 {0}成為{1}的{2}。,unity/Assets/BorderLord/Core/Hands.cs:86
+{0}離開了{1}。,unity/Assets/BorderLord/Core/Hands.cs:94
+💸 {0}領不到薪水，離開了{1}。,unity/Assets/BorderLord/Core/Hands.cs:111
 {0}代號重複：{1},unity/Assets/BorderLord/Core/ItemData.cs:139
 {0}少了代號,unity/Assets/BorderLord/Core/ItemData.cs:140
 素材,unity/Assets/BorderLord/Core/ItemData.cs:142 unity/Assets/BorderLord/Game/GameUi.cs:1163 unity/Assets/BorderLord/Game/GameUi.cs:1795
@@ -805,61 +805,63 @@
 在北方森林打倒 15 隻魔物（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:144
 在北方森林打倒魔物（{0}／15）,unity/Assets/BorderLord/Core/SideQuests.cs:148
 就是它！……謝謝你，真的謝謝。,unity/Assets/BorderLord/Core/SideQuests.cs:152
-以後公會的冒險者來我的店，我都打折。這是我的一點心意。,unity/Assets/BorderLord/Core/SideQuests.cs:153
-和瑪格的關係 +30、她的店價格 ×0.9、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:155
-領主的日記,unity/Assets/BorderLord/Core/SideQuests.cs:169
-公會長，有件私事……想拜託你。,unity/Assets/BorderLord/Core/SideQuests.cs:173
-我父親生前有寫日記的習慣。他戰死之後，我只找到一本被撕掉好幾頁的本子。,unity/Assets/BorderLord/Core/SideQuests.cs:174
-他最後那一年常常一個人出城，去森林、去舊礦坑，最後是墓穴。缺的那幾頁，也許就掉在那些地方。,unity/Assets/BorderLord/Core/SideQuests.cs:175
-冒險者進地城時，我讓他們留意。,unity/Assets/BorderLord/Core/SideQuests.cs:176
-……謝謝。這件事，別讓其他人知道。,unity/Assets/BorderLord/Core/SideQuests.cs:177
-接下之後，攻破迷霧森林、廢棄礦坑、亡者墓穴各一次（冒險團隊或公會長都算），就能找回散落的日記。,unity/Assets/BorderLord/Core/SideQuests.cs:178
-在{0}找回日記（攻破一次）,unity/Assets/BorderLord/Core/SideQuests.cs:182
-這是父親的字……沒錯。,unity/Assets/BorderLord/Core/SideQuests.cs:187
-「礦坑的晶石和北方用的是同一種。不能再讓人挖了。」「墓穴裡的東西是被引來的，不是本來就在那裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:188
-最後一頁只寫了一句：「封印在變弱，必須有人去。」,unity/Assets/BorderLord/Core/SideQuests.cs:189
-他一直想告訴大家，卻沒有人聽。……我也沒有。,unity/Assets/BorderLord/Core/SideQuests.cs:190
-現在有人聽了。,unity/Assets/BorderLord/Core/SideQuests.cs:191
-……嗯。公會長，以後有什麼需要，直接來找我。,unity/Assets/BorderLord/Core/SideQuests.cs:192
-信任度 +15、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:194
-守兵與傭兵,unity/Assets/BorderLord/Core/SideQuests.cs:203
-哈爾德,unity/Assets/BorderLord/Core/SideQuests.cs:203 unity/Assets/BorderLord/Game/WorldView.cs:296
-公會長，昨晚酒館的事你聽說了吧？我的守兵和你的公會兵打起來了。,unity/Assets/BorderLord/Core/SideQuests.cs:207
-守兵說公會兵是拿錢辦事的，公會兵說守兵只會躲在城牆後面。……兩邊都沒說錯。,unity/Assets/BorderLord/Core/SideQuests.cs:208
-這樣下去，下次突襲誰也不會掩護誰。我想讓他們一起演習，一起守一次城。,unity/Assets/BorderLord/Core/SideQuests.cs:209
-好。公會兵我來安排，你負責管好你的人。,unity/Assets/BorderLord/Core/SideQuests.cs:210
-哼，這句話該我說。,unity/Assets/BorderLord/Core/SideQuests.cs:211
-讓公會兵增加到 3 位，並在接下這個支線之後再守住一次突襲。,unity/Assets/BorderLord/Core/SideQuests.cs:212
-公會兵增加到 {0} 位（現在 {1} 位）,unity/Assets/BorderLord/Core/SideQuests.cs:217
-和守兵一起再守住一次突襲,unity/Assets/BorderLord/Core/SideQuests.cs:218
-……昨晚，我的人被魔物圍住，是你的公會兵衝進來把他們拉出去的。,unity/Assets/BorderLord/Core/SideQuests.cs:222
-今天早上，兩邊坐在同一張桌子喝酒。我當了三十年兵，第一次看到這種事。,unity/Assets/BorderLord/Core/SideQuests.cs:223
-公會長，我收回當初那句話。冒險者不全是會逃跑的傭兵。,unity/Assets/BorderLord/Core/SideQuests.cs:224
-守兵也不全是只會躲在城牆後面的人。,unity/Assets/BorderLord/Core/SideQuests.cs:225
-哈！……下次突襲，守兵會打得更狠。,unity/Assets/BorderLord/Core/SideQuests.cs:226
-城防協議變強（守兵戰力 ×1.6 → ×2）、信任度 +5、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:228
-灰袍旅人的請求,unity/Assets/BorderLord/Core/SideQuests.cs:238
-灰袍旅人,unity/Assets/BorderLord/Core/SideQuests.cs:238 unity/Assets/BorderLord/Core/Story.cs:102 unity/Assets/BorderLord/Game/WorldView.cs:296
-偵察兵從西側荒地回來，帶著一塊刻滿紋路的石頭碎片。,unity/Assets/BorderLord/Core/SideQuests.cs:242
-「是一個穿灰袍的旅人要我交給公會長的。」偵察兵說，「他說，剩下的還在荒地裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:243
-……你收到了。很好。,unity/Assets/BorderLord/Core/SideQuests.cs:244
-那是一塊石碑。很久以前，守護北方的人把路刻在上面，後來石碑碎了，散在荒地。,unity/Assets/BorderLord/Core/SideQuests.cs:245
-把它拼回來吧。總有一天，你會需要知道路怎麼走。,unity/Assets/BorderLord/Core/SideQuests.cs:246
-在西側荒地打倒魔物，每打倒 6 隻找到一塊碎片，一共要 3 塊（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:247
-在西側荒地找回石碑碎片（{0}／{1}）,unity/Assets/BorderLord/Core/SideQuests.cs:251
-碎片拼起來，是一幅地圖：西側荒地的盡頭、飛龍盤據的斷崖，再往北，畫著一道門。,unity/Assets/BorderLord/Core/SideQuests.cs:255
-……拼好了。上面畫的，是通往封印的路。,unity/Assets/BorderLord/Core/SideQuests.cs:256
-這顆晶石也給你。戰爭爆發那天，有一整車這樣的晶石沒能送到。,unity/Assets/BorderLord/Core/SideQuests.cs:257
-這條路……跟北方的封印有關？,unity/Assets/BorderLord/Core/SideQuests.cs:258
-你很快就會知道。,unity/Assets/BorderLord/Core/SideQuests.cs:259
-灰袍旅人把一顆魔晶放在桌上，轉身走進風沙裡。,unity/Assets/BorderLord/Core/SideQuests.cs:260
-魔晶 +1、聲望 +6,unity/Assets/BorderLord/Core/SideQuests.cs:262
-❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:291
-支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:300
-✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:306
-沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:315
-同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:316
-接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:326
+錘子回來了，手感也回來了。我爺爺說過，這把錘子打得出能傳下去的好東西。,unity/Assets/BorderLord/Core/SideQuests.cs:153
+以後公會的冒險者來我的店，我都打折。這是我的一點心意。,unity/Assets/BorderLord/Core/SideQuests.cs:154
+和瑪格的關係 +30、她的店價格 ×0.9、打得出好品質的裝備（傳奇「霜溪之牙」只在她的店出現）、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:156
+領主的日記,unity/Assets/BorderLord/Core/SideQuests.cs:170
+公會長，有件私事……想拜託你。,unity/Assets/BorderLord/Core/SideQuests.cs:174
+我父親生前有寫日記的習慣。他戰死之後，我只找到一本被撕掉好幾頁的本子。,unity/Assets/BorderLord/Core/SideQuests.cs:175
+他最後那一年常常一個人出城，去森林、去舊礦坑，最後是墓穴。缺的那幾頁，也許就掉在那些地方。,unity/Assets/BorderLord/Core/SideQuests.cs:176
+冒險者進地城時，我讓他們留意。,unity/Assets/BorderLord/Core/SideQuests.cs:177
+……謝謝。這件事，別讓其他人知道。,unity/Assets/BorderLord/Core/SideQuests.cs:178
+接下之後，攻破迷霧森林、廢棄礦坑、亡者墓穴各一次（冒險團隊或公會長都算），就能找回散落的日記。,unity/Assets/BorderLord/Core/SideQuests.cs:179
+在{0}找回日記（攻破一次）,unity/Assets/BorderLord/Core/SideQuests.cs:183
+這是父親的字……沒錯。,unity/Assets/BorderLord/Core/SideQuests.cs:188
+「礦坑的晶石和北方用的是同一種。不能再讓人挖了。」「墓穴裡的東西是被引來的，不是本來就在那裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:189
+最後一頁只寫了一句：「封印在變弱，必須有人去。」,unity/Assets/BorderLord/Core/SideQuests.cs:190
+他一直想告訴大家，卻沒有人聽。……我也沒有。,unity/Assets/BorderLord/Core/SideQuests.cs:191
+現在有人聽了。,unity/Assets/BorderLord/Core/SideQuests.cs:192
+……嗯。公會長，以後有什麼需要，直接來找我。,unity/Assets/BorderLord/Core/SideQuests.cs:193
+信任度 +15、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:195
+守兵與傭兵,unity/Assets/BorderLord/Core/SideQuests.cs:204
+哈爾德,unity/Assets/BorderLord/Core/SideQuests.cs:204 unity/Assets/BorderLord/Game/WorldView.cs:296
+公會長，昨晚酒館的事你聽說了吧？我的守兵和你的公會兵打起來了。,unity/Assets/BorderLord/Core/SideQuests.cs:208
+守兵說公會兵是拿錢辦事的，公會兵說守兵只會躲在城牆後面。……兩邊都沒說錯。,unity/Assets/BorderLord/Core/SideQuests.cs:209
+這樣下去，下次突襲誰也不會掩護誰。我想讓他們一起演習，一起守一次城。,unity/Assets/BorderLord/Core/SideQuests.cs:210
+好。公會兵我來安排，你負責管好你的人。,unity/Assets/BorderLord/Core/SideQuests.cs:211
+哼，這句話該我說。,unity/Assets/BorderLord/Core/SideQuests.cs:212
+讓公會兵增加到 3 位，並在接下這個支線之後再守住一次突襲。,unity/Assets/BorderLord/Core/SideQuests.cs:213
+公會兵增加到 {0} 位（現在 {1} 位）,unity/Assets/BorderLord/Core/SideQuests.cs:218
+和守兵一起再守住一次突襲,unity/Assets/BorderLord/Core/SideQuests.cs:219
+……昨晚，我的人被魔物圍住，是你的公會兵衝進來把他們拉出去的。,unity/Assets/BorderLord/Core/SideQuests.cs:223
+今天早上，兩邊坐在同一張桌子喝酒。我當了三十年兵，第一次看到這種事。,unity/Assets/BorderLord/Core/SideQuests.cs:224
+公會長，我收回當初那句話。冒險者不全是會逃跑的傭兵。,unity/Assets/BorderLord/Core/SideQuests.cs:225
+守兵也不全是只會躲在城牆後面的人。,unity/Assets/BorderLord/Core/SideQuests.cs:226
+哈！……下次突襲，守兵會打得更狠。,unity/Assets/BorderLord/Core/SideQuests.cs:227
+以後訓練場，守兵和你的人一起操練。我親自帶。,unity/Assets/BorderLord/Core/SideQuests.cs:228
+城防協議變強（守兵戰力 ×1.6 → ×2）、訓練場經驗 ×1.5、受訓後的經驗加成 30% → 45%、信任度 +5、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:230
+灰袍旅人的請求,unity/Assets/BorderLord/Core/SideQuests.cs:240
+灰袍旅人,unity/Assets/BorderLord/Core/SideQuests.cs:240 unity/Assets/BorderLord/Core/Story.cs:102 unity/Assets/BorderLord/Game/WorldView.cs:296
+偵察兵從西側荒地回來，帶著一塊刻滿紋路的石頭碎片。,unity/Assets/BorderLord/Core/SideQuests.cs:244
+「是一個穿灰袍的旅人要我交給公會長的。」偵察兵說，「他說，剩下的還在荒地裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:245
+……你收到了。很好。,unity/Assets/BorderLord/Core/SideQuests.cs:246
+那是一塊石碑。很久以前，守護北方的人把路刻在上面，後來石碑碎了，散在荒地。,unity/Assets/BorderLord/Core/SideQuests.cs:247
+把它拼回來吧。總有一天，你會需要知道路怎麼走。,unity/Assets/BorderLord/Core/SideQuests.cs:248
+在西側荒地打倒魔物，每打倒 6 隻找到一塊碎片，一共要 3 塊（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:249
+在西側荒地找回石碑碎片（{0}／{1}）,unity/Assets/BorderLord/Core/SideQuests.cs:253
+碎片拼起來，是一幅地圖：西側荒地的盡頭、飛龍盤據的斷崖，再往北，畫著一道門。,unity/Assets/BorderLord/Core/SideQuests.cs:257
+……拼好了。上面畫的，是通往封印的路。,unity/Assets/BorderLord/Core/SideQuests.cs:258
+這顆晶石也給你。戰爭爆發那天，有一整車這樣的晶石沒能送到。,unity/Assets/BorderLord/Core/SideQuests.cs:259
+這條路……跟北方的封印有關？,unity/Assets/BorderLord/Core/SideQuests.cs:260
+你很快就會知道。,unity/Assets/BorderLord/Core/SideQuests.cs:261
+灰袍旅人把一顆魔晶放在桌上，轉身走進風沙裡。,unity/Assets/BorderLord/Core/SideQuests.cs:262
+魔晶 +1、聲望 +6,unity/Assets/BorderLord/Core/SideQuests.cs:264
+❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:293
+支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:302
+✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:308
+沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:317
+同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:318
+接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:328
 品質的,unity/Assets/BorderLord/Core/Sim.cs:604
 🛒 {0}買了{1}「{2}」（{3}）。,unity/Assets/BorderLord/Core/Sim.cs:604
 🛒 {0}在{1}的店買了「{2}」。,unity/Assets/BorderLord/Core/Sim.cs:669
@@ -1027,7 +1029,7 @@
 下次再有突襲，守兵聽你指揮。我們簽個城防協議吧。,unity/Assets/BorderLord/Core/Story.cs:415
 簽了協議，訓練場也讓你的人多用一點：費用打七折，可以同時進來 4 個人。,unity/Assets/BorderLord/Core/Story.cs:416
 "不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（6,000 艾格爾）。",unity/Assets/BorderLord/Core/Story.cs:417
-簽訂城防協議,unity/Assets/BorderLord/Core/Story.cs:421 unity/Assets/BorderLord/Game/GameUi.cs:2107
+簽訂城防協議,unity/Assets/BorderLord/Core/Story.cs:421 unity/Assets/BorderLord/Game/GameUi.cs:2110
 先不要（之後可以在「公會長」面板簽）,unity/Assets/BorderLord/Core/Story.cs:422
 偵察兵回報：突襲的魔物裡混著骷髏兵，足跡一路通往森林深處的亡者墓穴。,unity/Assets/BorderLord/Core/Story.cs:431
 亡者墓穴……我父親戰死之前，最後追查的就是那裡。,unity/Assets/BorderLord/Core/Story.cs:432
@@ -1158,7 +1160,7 @@
 倉庫與生產,unity/Assets/BorderLord/Game/GameUi.cs:78
 拍照,unity/Assets/BorderLord/Game/GameUi.cs:141
 結束拍照,unity/Assets/BorderLord/Game/GameUi.cs:142
-目標,unity/Assets/BorderLord/Game/GameUi.cs:230 unity/Assets/BorderLord/Game/GameUi.cs:1168 unity/Assets/BorderLord/Game/GameUi.cs:2016 unity/Assets/BorderLord/Game/GameUi.cs:2072
+目標,unity/Assets/BorderLord/Game/GameUi.cs:230 unity/Assets/BorderLord/Game/GameUi.cs:1168 unity/Assets/BorderLord/Game/GameUi.cs:2019 unity/Assets/BorderLord/Game/GameUi.cs:2075
 確定,unity/Assets/BorderLord/Game/GameUi.cs:269
 取消,unity/Assets/BorderLord/Game/GameUi.cs:274 unity/Assets/BorderLord/Game/GameUi.cs:1360
 暫停中,unity/Assets/BorderLord/Game/GameUi.cs:284
@@ -1237,15 +1239,15 @@
 身上的素材：,unity/Assets/BorderLord/Game/GameUi.cs:1099
 {0} {1} 級・戰力 {2},unity/Assets/BorderLord/Game/GameUi.cs:1105
 ・公會兵,unity/Assets/BorderLord/Game/GameUi.cs:1105
-遠征,unity/Assets/BorderLord/Game/GameUi.cs:1152 unity/Assets/BorderLord/Game/GameUi.cs:2460
+遠征,unity/Assets/BorderLord/Game/GameUi.cs:1152 unity/Assets/BorderLord/Game/GameUi.cs:2463
 戰報,unity/Assets/BorderLord/Game/GameUi.cs:1155 unity/Assets/BorderLord/Game/GameUi.cs:1338 unity/Assets/BorderLord/Game/GameUi.cs:1500
 工人,unity/Assets/BorderLord/Game/GameUi.cs:1159 unity/Assets/BorderLord/Game/GameUi.cs:1612
 團隊,unity/Assets/BorderLord/Game/GameUi.cs:1160 unity/Assets/BorderLord/Game/GameUi.cs:1613
 生產,unity/Assets/BorderLord/Game/GameUi.cs:1164 unity/Assets/BorderLord/Game/GameUi.cs:1796
-價格,unity/Assets/BorderLord/Game/GameUi.cs:1165 unity/Assets/BorderLord/Game/GameUi.cs:1897
-報表,unity/Assets/BorderLord/Game/GameUi.cs:1170 unity/Assets/BorderLord/Game/GameUi.cs:2019
-成就,unity/Assets/BorderLord/Game/GameUi.cs:1171 unity/Assets/BorderLord/Game/GameUi.cs:2018
-設定,unity/Assets/BorderLord/Game/GameUi.cs:1172 unity/Assets/BorderLord/Game/GameUi.cs:2247
+價格,unity/Assets/BorderLord/Game/GameUi.cs:1165 unity/Assets/BorderLord/Game/GameUi.cs:1900
+報表,unity/Assets/BorderLord/Game/GameUi.cs:1170 unity/Assets/BorderLord/Game/GameUi.cs:2022
+成就,unity/Assets/BorderLord/Game/GameUi.cs:1171 unity/Assets/BorderLord/Game/GameUi.cs:2021
+設定,unity/Assets/BorderLord/Game/GameUi.cs:1172 unity/Assets/BorderLord/Game/GameUi.cs:2250
 {0}升到 {1} 級,unity/Assets/BorderLord/Game/GameUi.cs:1216
 領主有些猶豫：多付 {0}就同意（{1} 天內沒決定會自動撤回）。,unity/Assets/BorderLord/Game/GameUi.cs:1223
 接受（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:1224
@@ -1273,7 +1275,7 @@
 合夥：{0},unity/Assets/BorderLord/Game/GameUi.cs:1270
 收購{0}（{1}）,unity/Assets/BorderLord/Game/GameUi.cs:1275
 友好,unity/Assets/BorderLord/Game/GameUi.cs:1277
-普通,unity/Assets/BorderLord/Game/GameUi.cs:1277 unity/Assets/BorderLord/Game/GameUi.cs:2268 unity/Assets/BorderLord/Game/GameUi.cs:2269
+普通,unity/Assets/BorderLord/Game/GameUi.cs:1277 unity/Assets/BorderLord/Game/GameUi.cs:2271 unity/Assets/BorderLord/Game/GameUi.cs:2272
 冷淡,unity/Assets/BorderLord/Game/GameUi.cs:1277
 敵對,unity/Assets/BorderLord/Game/GameUi.cs:1277
 （合夥中）,unity/Assets/BorderLord/Game/GameUi.cs:1281
@@ -1290,7 +1292,7 @@
 <color={0}>領主可能會要求多付一筆錢</color>,unity/Assets/BorderLord/Game/GameUi.cs:1313
 <color={0}>信任度不足，很可能被駁回</color>,unity/Assets/BorderLord/Game/GameUi.cs:1313
 {0}・需要信任 {1},unity/Assets/BorderLord/Game/GameUi.cs:1318
-・礦石 {0},unity/Assets/BorderLord/Game/GameUi.cs:1319 unity/Assets/BorderLord/Game/GameUi.cs:2418
+・礦石 {0},unity/Assets/BorderLord/Game/GameUi.cs:1319 unity/Assets/BorderLord/Game/GameUi.cs:2421
 "・{0} 天・維護 {1}／天
 ",unity/Assets/BorderLord/Game/GameUi.cs:1319
 選位置申請,unity/Assets/BorderLord/Game/GameUi.cs:1320
@@ -1302,8 +1304,8 @@
 出征中的隊伍,unity/Assets/BorderLord/Game/GameUi.cs:1349
 在主畫面觀看,unity/Assets/BorderLord/Game/GameUi.cs:1358
 小視窗,unity/Assets/BorderLord/Game/GameUi.cs:1359
-開,unity/Assets/BorderLord/Game/GameUi.cs:1364 unity/Assets/BorderLord/Game/GameUi.cs:1599 unity/Assets/BorderLord/Game/GameUi.cs:1969 unity/Assets/BorderLord/Game/GameUi.cs:1970 unity/Assets/BorderLord/Game/GameUi.cs:1972
-關,unity/Assets/BorderLord/Game/GameUi.cs:1364 unity/Assets/BorderLord/Game/GameUi.cs:1599 unity/Assets/BorderLord/Game/GameUi.cs:1969 unity/Assets/BorderLord/Game/GameUi.cs:1970 unity/Assets/BorderLord/Game/GameUi.cs:1972
+開,unity/Assets/BorderLord/Game/GameUi.cs:1364 unity/Assets/BorderLord/Game/GameUi.cs:1599 unity/Assets/BorderLord/Game/GameUi.cs:1972 unity/Assets/BorderLord/Game/GameUi.cs:1973 unity/Assets/BorderLord/Game/GameUi.cs:1975
+關,unity/Assets/BorderLord/Game/GameUi.cs:1364 unity/Assets/BorderLord/Game/GameUi.cs:1599 unity/Assets/BorderLord/Game/GameUi.cs:1972 unity/Assets/BorderLord/Game/GameUi.cs:1973 unity/Assets/BorderLord/Game/GameUi.cs:1975
 出征時自動跳出戰鬥小視窗：{0},unity/Assets/BorderLord/Game/GameUi.cs:1364
 還沒發現。派偵察兵到{0}一帶探查。,unity/Assets/BorderLord/Game/GameUi.cs:1372
 已發現,unity/Assets/BorderLord/Game/GameUi.cs:1378
@@ -1423,7 +1425,7 @@
 除名,unity/Assets/BorderLord/Game/GameUi.cs:1758
 確定？欠款 {0} 收不回,unity/Assets/BorderLord/Game/GameUi.cs:1758
 確定除名？,unity/Assets/BorderLord/Game/GameUi.cs:1758
-排隊登記的冒險者,unity/Assets/BorderLord/Game/GameUi.cs:1763 unity/Assets/BorderLord/Game/GameUi.cs:2445
+排隊登記的冒險者,unity/Assets/BorderLord/Game/GameUi.cs:1763 unity/Assets/BorderLord/Game/GameUi.cs:2448
 目前沒有冒險者來登記。蓋酒館、提高聲望，或讓公會長張貼招募。地圖上名字前有「？」的就是來登記的人。,unity/Assets/BorderLord/Game/GameUi.cs:1764
 和同伴一起組成「{0}」・,unity/Assets/BorderLord/Game/GameUi.cs:1773
 登記費 {0}・待到第 {1} 天,unity/Assets/BorderLord/Game/GameUi.cs:1773
@@ -1448,271 +1450,272 @@
 材料 {0}・{1} 小時,unity/Assets/BorderLord/Game/GameUi.cs:1852
 貨架 {0}／{1}：,unity/Assets/BorderLord/Game/GameUi.cs:1854
 空的,unity/Assets/BorderLord/Game/GameUi.cs:1854
-{0}（{1} 級）,unity/Assets/BorderLord/Game/GameUi.cs:1860 unity/Assets/BorderLord/Game/GameUi.cs:2386 unity/Assets/BorderLord/Game/GameUi.cs:2394
+{0}（{1} 級）,unity/Assets/BorderLord/Game/GameUi.cs:1860 unity/Assets/BorderLord/Game/GameUi.cs:2389 unity/Assets/BorderLord/Game/GameUi.cs:2397
 恢復生產,unity/Assets/BorderLord/Game/GameUi.cs:1864
-生產快 {0}%、好品質的機會變高（專長等級 {1}）,unity/Assets/BorderLord/Game/GameUi.cs:1877
+生產快 {0}%、好品質的機會變高（專長等級 {1}{2}）,unity/Assets/BorderLord/Game/GameUi.cs:1877
 客人願意多付 {0}%,unity/Assets/BorderLord/Game/GameUi.cs:1877
 ・日薪 {0},unity/Assets/BorderLord/Game/GameUi.cs:1877
 {0}：還沒有,unity/Assets/BorderLord/Game/GameUi.cs:1886
 目前沒有人應徵（每 4 天換一批）,unity/Assets/BorderLord/Game/GameUi.cs:1887
-{0} {1}・日薪 {2}・雇用費 {3},unity/Assets/BorderLord/Game/GameUi.cs:1887
+{0} {1}{2}・日薪 {3}・雇用費 {4},unity/Assets/BorderLord/Game/GameUi.cs:1887
 雇用{0},unity/Assets/BorderLord/Game/GameUi.cs:1888
-調整公會的店的價格（0.6～1.6 倍）。便宜的店客人比較多，但每次賺得少；貴的店客人少，冒險者也要存比較久才買得起裝備。,unity/Assets/BorderLord/Game/GameUi.cs:1898
-一杯 {0},unity/Assets/BorderLord/Game/GameUi.cs:1905
-住一晚 {0},unity/Assets/BorderLord/Game/GameUi.cs:1905
-練一次 {0},unity/Assets/BorderLord/Game/GameUi.cs:1905
-藥水一瓶 {0},unity/Assets/BorderLord/Game/GameUi.cs:1905
-+1 裝備 {0}、+3 裝備 {1},unity/Assets/BorderLord/Game/GameUi.cs:1905
-價格 ×{0},unity/Assets/BorderLord/Game/GameUi.cs:1910
-{0}・來客 ×{1},unity/Assets/BorderLord/Game/GameUi.cs:1911
-降價,unity/Assets/BorderLord/Game/GameUi.cs:1914
-恢復原價,unity/Assets/BorderLord/Game/GameUi.cs:1915
-漲價,unity/Assets/BorderLord/Game/GameUi.cs:1916
-已經是完整版,unity/Assets/BorderLord/Game/GameUi.cs:1929
-試玩到這裡結束,unity/Assets/BorderLord/Game/GameUi.cs:1929
-感謝購買！第二章「金秤商會」接著開始。,unity/Assets/BorderLord/Game/GameUi.cs:1930
-謝謝你玩到這裡！免費版到第一章結束。購買完整版就能繼續第二章到第四章的主線、外來商人、魔物突襲與結局，之後也能一直經營下去,unity/Assets/BorderLord/Game/GameUi.cs:1930
-，而且不再有廣告，每日獎勵直接領取,unity/Assets/BorderLord/Game/GameUi.cs:1930
+・也會{0} Lv{1},unity/Assets/BorderLord/Game/GameUi.cs:1896
+調整公會的店的價格（0.6～1.6 倍）。便宜的店客人比較多，但每次賺得少；貴的店客人少，冒險者也要存比較久才買得起裝備。,unity/Assets/BorderLord/Game/GameUi.cs:1901
+一杯 {0},unity/Assets/BorderLord/Game/GameUi.cs:1908
+住一晚 {0},unity/Assets/BorderLord/Game/GameUi.cs:1908
+練一次 {0},unity/Assets/BorderLord/Game/GameUi.cs:1908
+藥水一瓶 {0},unity/Assets/BorderLord/Game/GameUi.cs:1908
++1 裝備 {0}、+3 裝備 {1},unity/Assets/BorderLord/Game/GameUi.cs:1908
+價格 ×{0},unity/Assets/BorderLord/Game/GameUi.cs:1913
+{0}・來客 ×{1},unity/Assets/BorderLord/Game/GameUi.cs:1914
+降價,unity/Assets/BorderLord/Game/GameUi.cs:1917
+恢復原價,unity/Assets/BorderLord/Game/GameUi.cs:1918
+漲價,unity/Assets/BorderLord/Game/GameUi.cs:1919
+已經是完整版,unity/Assets/BorderLord/Game/GameUi.cs:1932
+試玩到這裡結束,unity/Assets/BorderLord/Game/GameUi.cs:1932
+感謝購買！第二章「金秤商會」接著開始。,unity/Assets/BorderLord/Game/GameUi.cs:1933
+謝謝你玩到這裡！免費版到第一章結束。購買完整版就能繼續第二章到第四章的主線、外來商人、魔物突襲與結局，之後也能一直經營下去,unity/Assets/BorderLord/Game/GameUi.cs:1933
+，而且不再有廣告，每日獎勵直接領取,unity/Assets/BorderLord/Game/GameUi.cs:1933
 "。
-只要購買一次，不會有其他收費；存檔會直接接著玩。",unity/Assets/BorderLord/Game/GameUi.cs:1930
-購買完整版（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:1935
-購買功能即將開放（上架時接上 Google Play）。,unity/Assets/BorderLord/Game/GameUi.cs:1937 unity/Assets/BorderLord/Game/GameUi.cs:2253
-繼續,unity/Assets/BorderLord/Game/GameUi.cs:1940 unity/Assets/BorderLord/Game/GameUi.cs:2475
-先繼續經營,unity/Assets/BorderLord/Game/GameUi.cs:1940
-測試工具（正式版不會出現）,unity/Assets/BorderLord/Game/GameUi.cs:1948
-艾格爾 +4 萬,unity/Assets/BorderLord/Game/GameUi.cs:1950
-素材各 +10,unity/Assets/BorderLord/Game/GameUi.cs:1951
-全員升級,unity/Assets/BorderLord/Game/GameUi.cs:1952
-清除所有成就,unity/Assets/BorderLord/Game/GameUi.cs:1953
-信任 +20,unity/Assets/BorderLord/Game/GameUi.cs:1955
-聲望 +50,unity/Assets/BorderLord/Game/GameUi.cs:1956
-發現下一個地城,unity/Assets/BorderLord/Game/GameUi.cs:1959
-攻破下一個地城,unity/Assets/BorderLord/Game/GameUi.cs:1960
-一小時後突襲,unity/Assets/BorderLord/Game/GameUi.cs:1961
-跳到第一章,unity/Assets/BorderLord/Game/GameUi.cs:1963
-第二章,unity/Assets/BorderLord/Game/GameUi.cs:1964
-第三章,unity/Assets/BorderLord/Game/GameUi.cs:1965
-第四章,unity/Assets/BorderLord/Game/GameUi.cs:1966
-跳章節會改掉目前這個存檔的進度，建議先換到別的存檔欄位再用。,unity/Assets/BorderLord/Game/GameUi.cs:1967
-模擬手機精簡版：{0},unity/Assets/BorderLord/Game/GameUi.cs:1969
-模擬試玩版：{0},unity/Assets/BorderLord/Game/GameUi.cs:1970
-清除購買紀錄,unity/Assets/BorderLord/Game/GameUi.cs:1971
-模擬手機廣告：{0},unity/Assets/BorderLord/Game/GameUi.cs:1972
-守兵隊長哈爾德還沒認可公會：冒險者暫時不能使用。,unity/Assets/BorderLord/Game/GameUi.cs:1978
-冒險者可以付費訓練（每次 {0}，錢交給領主），同時最多 {1} 人,unity/Assets/BorderLord/Game/GameUi.cs:1979
-（城防協議：打 7 折、名額變多）。,unity/Assets/BorderLord/Game/GameUi.cs:1979
-。簽了城防協議會打折、名額變多。,unity/Assets/BorderLord/Game/GameUi.cs:1979
-領主的建設資金 {0},unity/Assets/BorderLord/Game/GameUi.cs:1988
-每天 +{0},unity/Assets/BorderLord/Game/GameUi.cs:1988
-下一項：{0}（{1}）—{2},unity/Assets/BorderLord/Game/GameUi.cs:1989
-目前沒有要蓋的建設。,unity/Assets/BorderLord/Game/GameUi.cs:1989
+只要購買一次，不會有其他收費；存檔會直接接著玩。",unity/Assets/BorderLord/Game/GameUi.cs:1933
+購買完整版（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:1938
+購買功能即將開放（上架時接上 Google Play）。,unity/Assets/BorderLord/Game/GameUi.cs:1940 unity/Assets/BorderLord/Game/GameUi.cs:2256
+繼續,unity/Assets/BorderLord/Game/GameUi.cs:1943 unity/Assets/BorderLord/Game/GameUi.cs:2478
+先繼續經營,unity/Assets/BorderLord/Game/GameUi.cs:1943
+測試工具（正式版不會出現）,unity/Assets/BorderLord/Game/GameUi.cs:1951
+艾格爾 +4 萬,unity/Assets/BorderLord/Game/GameUi.cs:1953
+素材各 +10,unity/Assets/BorderLord/Game/GameUi.cs:1954
+全員升級,unity/Assets/BorderLord/Game/GameUi.cs:1955
+清除所有成就,unity/Assets/BorderLord/Game/GameUi.cs:1956
+信任 +20,unity/Assets/BorderLord/Game/GameUi.cs:1958
+聲望 +50,unity/Assets/BorderLord/Game/GameUi.cs:1959
+發現下一個地城,unity/Assets/BorderLord/Game/GameUi.cs:1962
+攻破下一個地城,unity/Assets/BorderLord/Game/GameUi.cs:1963
+一小時後突襲,unity/Assets/BorderLord/Game/GameUi.cs:1964
+跳到第一章,unity/Assets/BorderLord/Game/GameUi.cs:1966
+第二章,unity/Assets/BorderLord/Game/GameUi.cs:1967
+第三章,unity/Assets/BorderLord/Game/GameUi.cs:1968
+第四章,unity/Assets/BorderLord/Game/GameUi.cs:1969
+跳章節會改掉目前這個存檔的進度，建議先換到別的存檔欄位再用。,unity/Assets/BorderLord/Game/GameUi.cs:1970
+模擬手機精簡版：{0},unity/Assets/BorderLord/Game/GameUi.cs:1972
+模擬試玩版：{0},unity/Assets/BorderLord/Game/GameUi.cs:1973
+清除購買紀錄,unity/Assets/BorderLord/Game/GameUi.cs:1974
+模擬手機廣告：{0},unity/Assets/BorderLord/Game/GameUi.cs:1975
+守兵隊長哈爾德還沒認可公會：冒險者暫時不能使用。,unity/Assets/BorderLord/Game/GameUi.cs:1981
+冒險者可以付費訓練（每次 {0}，錢交給領主），同時最多 {1} 人,unity/Assets/BorderLord/Game/GameUi.cs:1982
+（城防協議：打 7 折、名額變多）。,unity/Assets/BorderLord/Game/GameUi.cs:1982
+。簽了城防協議會打折、名額變多。,unity/Assets/BorderLord/Game/GameUi.cs:1982
+領主的建設資金 {0},unity/Assets/BorderLord/Game/GameUi.cs:1991
+每天 +{0},unity/Assets/BorderLord/Game/GameUi.cs:1991
+下一項：{0}（{1}）—{2},unity/Assets/BorderLord/Game/GameUi.cs:1992
+目前沒有要蓋的建設。,unity/Assets/BorderLord/Game/GameUi.cs:1992
 "
-資金來自領主的撥款、民宅的稅與公會繳的稅。捐款可以加快建設，也會讓領主更信任你（每 4,000 艾格爾信任 +1，一天最多 +5）。",unity/Assets/BorderLord/Game/GameUi.cs:1990
-捐 {0},unity/Assets/BorderLord/Game/GameUi.cs:1991
-向領主提案：先蓋哪一項,unity/Assets/BorderLord/Game/GameUi.cs:1997
-已提案：{0},unity/Assets/BorderLord/Game/GameUi.cs:1997
-<color={0}>信任度 40 以上，領主才會採納你的提案</color>,unity/Assets/BorderLord/Game/GameUi.cs:1998
-領主會優先把建設資金用在你提的項目上。,unity/Assets/BorderLord/Game/GameUi.cs:1998
-信任度 {0},unity/Assets/BorderLord/Game/GameUi.cs:2007
+資金來自領主的撥款、民宅的稅與公會繳的稅。捐款可以加快建設，也會讓領主更信任你（每 4,000 艾格爾信任 +1，一天最多 +5）。",unity/Assets/BorderLord/Game/GameUi.cs:1993
+捐 {0},unity/Assets/BorderLord/Game/GameUi.cs:1994
+向領主提案：先蓋哪一項,unity/Assets/BorderLord/Game/GameUi.cs:2000
+已提案：{0},unity/Assets/BorderLord/Game/GameUi.cs:2000
+<color={0}>信任度 40 以上，領主才會採納你的提案</color>,unity/Assets/BorderLord/Game/GameUi.cs:2001
+領主會優先把建設資金用在你提的項目上。,unity/Assets/BorderLord/Game/GameUi.cs:2001
+信任度 {0},unity/Assets/BorderLord/Game/GameUi.cs:2010
 "昨天繳稅 {0}（每天規費 {1}，加上當天收入的 {2}% 營業稅；領主越信任，稅率越低）。
-準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",unity/Assets/BorderLord/Game/GameUi.cs:2009
-支線,unity/Assets/BorderLord/Game/GameUi.cs:2029
-{0}的請求,unity/Assets/BorderLord/Game/GameUi.cs:2034
+準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",unity/Assets/BorderLord/Game/GameUi.cs:2012
+支線,unity/Assets/BorderLord/Game/GameUi.cs:2032
+{0}的請求,unity/Assets/BorderLord/Game/GameUi.cs:2037
 "{0}有事想拜託你。
-獎勵：{1}",unity/Assets/BorderLord/Game/GameUi.cs:2038
-聽聽看（接受）,unity/Assets/BorderLord/Game/GameUi.cs:2040
+獎勵：{1}",unity/Assets/BorderLord/Game/GameUi.cs:2041
+聽聽看（接受）,unity/Assets/BorderLord/Game/GameUi.cs:2043
 "
-獎勵：{0}",unity/Assets/BorderLord/Game/GameUi.cs:2043
-已完成,unity/Assets/BorderLord/Game/GameUi.cs:2046
-沒辦法再進行了,unity/Assets/BorderLord/Game/GameUi.cs:2046
-（剩 {0} 次）,unity/Assets/BorderLord/Game/GameUi.cs:2057
-每日獎勵,unity/Assets/BorderLord/Game/GameUi.cs:2068
-每日獎勵（看廣告領取）,unity/Assets/BorderLord/Game/GameUi.cs:2068
-目前沒有目標。,unity/Assets/BorderLord/Game/GameUi.cs:2074
-公會與城鎮,unity/Assets/BorderLord/Game/GameUi.cs:2077
-公會等級 {0},unity/Assets/BorderLord/Game/GameUi.cs:2082
-再 {0} 點升級,unity/Assets/BorderLord/Game/GameUi.cs:2083
-最高等級,unity/Assets/BorderLord/Game/GameUi.cs:2083
+獎勵：{0}",unity/Assets/BorderLord/Game/GameUi.cs:2046
+已完成,unity/Assets/BorderLord/Game/GameUi.cs:2049
+沒辦法再進行了,unity/Assets/BorderLord/Game/GameUi.cs:2049
+（剩 {0} 次）,unity/Assets/BorderLord/Game/GameUi.cs:2060
+每日獎勵,unity/Assets/BorderLord/Game/GameUi.cs:2071
+每日獎勵（看廣告領取）,unity/Assets/BorderLord/Game/GameUi.cs:2071
+目前沒有目標。,unity/Assets/BorderLord/Game/GameUi.cs:2077
+公會與城鎮,unity/Assets/BorderLord/Game/GameUi.cs:2080
+公會等級 {0},unity/Assets/BorderLord/Game/GameUi.cs:2085
+再 {0} 點升級,unity/Assets/BorderLord/Game/GameUi.cs:2086
+最高等級,unity/Assets/BorderLord/Game/GameUi.cs:2086
 "點數 {0}（完成委託 {1} 件 ×4、聲望、守住突襲 ×10、攻破地城 ×10）
-同時能受理 {2} 個委託・新委託的報酬 ×{3}",unity/Assets/BorderLord/Game/GameUi.cs:2084
-霜溪{0},unity/Assets/BorderLord/Game/GameUi.cs:2090
-繁榮度 {0},unity/Assets/BorderLord/Game/GameUi.cs:2091
+同時能受理 {2} 個委託・新委託的報酬 ×{3}",unity/Assets/BorderLord/Game/GameUi.cs:2087
+霜溪{0},unity/Assets/BorderLord/Game/GameUi.cs:2093
+繁榮度 {0},unity/Assets/BorderLord/Game/GameUi.cs:2094
 "民宅、店家、聲望與守住的突襲會讓城鎮繁榮（60 變成鎮、150 變成城）。
-領主最多蓋 {0} 間民宅・冒險者來訪 +{1}",unity/Assets/BorderLord/Game/GameUi.cs:2092
-・會有新的商人進駐,unity/Assets/BorderLord/Game/GameUi.cs:2092
-領主 {0},unity/Assets/BorderLord/Game/GameUi.cs:2095
-城防協議,unity/Assets/BorderLord/Game/GameUi.cs:2104
-已簽訂,unity/Assets/BorderLord/Game/GameUi.cs:2105
-未簽訂,unity/Assets/BorderLord/Game/GameUi.cs:2105
-突襲時守兵聽公會長指揮，守兵的戰力 ×1.6。已經守住 {0} 次突襲。,unity/Assets/BorderLord/Game/GameUi.cs:2106
+領主最多蓋 {0} 間民宅・冒險者來訪 +{1}",unity/Assets/BorderLord/Game/GameUi.cs:2095
+・會有新的商人進駐,unity/Assets/BorderLord/Game/GameUi.cs:2095
+領主 {0},unity/Assets/BorderLord/Game/GameUi.cs:2098
+城防協議,unity/Assets/BorderLord/Game/GameUi.cs:2107
+已簽訂,unity/Assets/BorderLord/Game/GameUi.cs:2108
+未簽訂,unity/Assets/BorderLord/Game/GameUi.cs:2108
+突襲時守兵聽公會長指揮，守兵的戰力 ×1.6。已經守住 {0} 次突襲。,unity/Assets/BorderLord/Game/GameUi.cs:2109
 "
-<color={0}>下一次突襲：第 {1} 天晚上 {2} 點</color>",unity/Assets/BorderLord/Game/GameUi.cs:2106
-<color={0}>欠款 {1}</color>,unity/Assets/BorderLord/Game/GameUi.cs:2124
-第 {0}／{1} 天,unity/Assets/BorderLord/Game/GameUi.cs:2124
-付不出來的租金、稅金、維護費記成欠款，每天結算時優先還。連續欠 {0} 天，或超過 {1}，公會就會破產,unity/Assets/BorderLord/Game/GameUi.cs:2125
-（嚴格模式：這一局結束）。,unity/Assets/BorderLord/Game/GameUi.cs:2125
-（一般模式：店被查封、員工離開，從頭再來）。,unity/Assets/BorderLord/Game/GameUi.cs:2125
-今天到目前,unity/Assets/BorderLord/Game/GameUi.cs:2127
-收入 {0}　支出 {1},unity/Assets/BorderLord/Game/GameUi.cs:2130
-商店、狩獵、櫃台的收入與薪水、稅金在每天結束時結算，這裡先列已經發生的。,unity/Assets/BorderLord/Game/GameUi.cs:2131
-第一天結束後，這裡會出現每天的帳單與趨勢。,unity/Assets/BorderLord/Game/GameUi.cs:2136
-昨天（第 {0} 天）的帳單,unity/Assets/BorderLord/Game/GameUi.cs:2140
-收入 {0},unity/Assets/BorderLord/Game/GameUi.cs:2141
-支出 {0},unity/Assets/BorderLord/Game/GameUi.cs:2145
+<color={0}>下一次突襲：第 {1} 天晚上 {2} 點</color>",unity/Assets/BorderLord/Game/GameUi.cs:2109
+<color={0}>欠款 {1}</color>,unity/Assets/BorderLord/Game/GameUi.cs:2127
+第 {0}／{1} 天,unity/Assets/BorderLord/Game/GameUi.cs:2127
+付不出來的租金、稅金、維護費記成欠款，每天結算時優先還。連續欠 {0} 天，或超過 {1}，公會就會破產,unity/Assets/BorderLord/Game/GameUi.cs:2128
+（嚴格模式：這一局結束）。,unity/Assets/BorderLord/Game/GameUi.cs:2128
+（一般模式：店被查封、員工離開，從頭再來）。,unity/Assets/BorderLord/Game/GameUi.cs:2128
+今天到目前,unity/Assets/BorderLord/Game/GameUi.cs:2130
+收入 {0}　支出 {1},unity/Assets/BorderLord/Game/GameUi.cs:2133
+商店、狩獵、櫃台的收入與薪水、稅金在每天結束時結算，這裡先列已經發生的。,unity/Assets/BorderLord/Game/GameUi.cs:2134
+第一天結束後，這裡會出現每天的帳單與趨勢。,unity/Assets/BorderLord/Game/GameUi.cs:2139
+昨天（第 {0} 天）的帳單,unity/Assets/BorderLord/Game/GameUi.cs:2143
+收入 {0},unity/Assets/BorderLord/Game/GameUi.cs:2144
+支出 {0},unity/Assets/BorderLord/Game/GameUi.cs:2148
 "
-<color={0}>稅金＝公會規費 {1}＋營業稅（目前稅率 {2}%，領主越信任越低）</color>",unity/Assets/BorderLord/Game/GameUi.cs:2146
-最近 {0} 天,unity/Assets/BorderLord/Game/GameUi.cs:2151
-每天的淨額（收入－支出）,unity/Assets/BorderLord/Game/GameUi.cs:2154
-合計 {0},unity/Assets/BorderLord/Game/GameUi.cs:2154
-第 {0} 天　{1}　金庫 {2},unity/Assets/BorderLord/Game/GameUi.cs:2155
-各店的生意,unity/Assets/BorderLord/Game/GameUi.cs:2162
-　比前一週好 ▲,unity/Assets/BorderLord/Game/GameUi.cs:2170
-　比前一週差 ▼,unity/Assets/BorderLord/Game/GameUi.cs:2170
-　和前一週差不多,unity/Assets/BorderLord/Game/GameUi.cs:2170
+<color={0}>稅金＝公會規費 {1}＋營業稅（目前稅率 {2}%，領主越信任越低）</color>",unity/Assets/BorderLord/Game/GameUi.cs:2149
+最近 {0} 天,unity/Assets/BorderLord/Game/GameUi.cs:2154
+每天的淨額（收入－支出）,unity/Assets/BorderLord/Game/GameUi.cs:2157
+合計 {0},unity/Assets/BorderLord/Game/GameUi.cs:2157
+第 {0} 天　{1}　金庫 {2},unity/Assets/BorderLord/Game/GameUi.cs:2158
+各店的生意,unity/Assets/BorderLord/Game/GameUi.cs:2165
+　比前一週好 ▲,unity/Assets/BorderLord/Game/GameUi.cs:2173
+　比前一週差 ▼,unity/Assets/BorderLord/Game/GameUi.cs:2173
+　和前一週差不多,unity/Assets/BorderLord/Game/GameUi.cs:2173
 "
-<color={0}>昨天沒有客人：冒險者太少、價格太高，或沒有貨</color>",unity/Assets/BorderLord/Game/GameUi.cs:2171
+<color={0}>昨天沒有客人：冒險者太少、價格太高，或沒有貨</color>",unity/Assets/BorderLord/Game/GameUi.cs:2174
 "
-<color={0}>客人有來但花得少：可能缺貨或價格太高</color>",unity/Assets/BorderLord/Game/GameUi.cs:2171
-昨天客人 {0} 位・近 7 天銷售 {1}{2}{3},unity/Assets/BorderLord/Game/GameUi.cs:2175
-成就 {0}／{1},unity/Assets/BorderLord/Game/GameUi.cs:2183
-成就跟著你，不分存檔欄位；換存檔、開新局都會保留。,unity/Assets/BorderLord/Game/GameUi.cs:2184
-隱藏成就,unity/Assets/BorderLord/Game/GameUi.cs:2194
-已達成,unity/Assets/BorderLord/Game/GameUi.cs:2195
-公會長要做什麼？,unity/Assets/BorderLord/Game/GameUi.cs:2208
-效果持續到你改變為止。「練劍」時你也會出城打怪。,unity/Assets/BorderLord/Game/GameUi.cs:2209
-公會長現在無法行動。,unity/Assets/BorderLord/Game/GameUi.cs:2209
-公會長的裝備,unity/Assets/BorderLord/Game/GameUi.cs:2215
-由金庫出錢、從商店庫存拿；商店等級越高能打造越好的。,unity/Assets/BorderLord/Game/GameUi.cs:2216
-武器,unity/Assets/BorderLord/Game/GameUi.cs:2223
-防具,unity/Assets/BorderLord/Game/GameUi.cs:2223
-打造 +{0} {1}（{2}）,unity/Assets/BorderLord/Game/GameUi.cs:2223
-最近發生的事,unity/Assets/BorderLord/Game/GameUi.cs:2226
-怎麼玩？,unity/Assets/BorderLord/Game/GameUi.cs:2232
+<color={0}>客人有來但花得少：可能缺貨或價格太高</color>",unity/Assets/BorderLord/Game/GameUi.cs:2174
+昨天客人 {0} 位・近 7 天銷售 {1}{2}{3},unity/Assets/BorderLord/Game/GameUi.cs:2178
+成就 {0}／{1},unity/Assets/BorderLord/Game/GameUi.cs:2186
+成就跟著你，不分存檔欄位；換存檔、開新局都會保留。,unity/Assets/BorderLord/Game/GameUi.cs:2187
+隱藏成就,unity/Assets/BorderLord/Game/GameUi.cs:2197
+已達成,unity/Assets/BorderLord/Game/GameUi.cs:2198
+公會長要做什麼？,unity/Assets/BorderLord/Game/GameUi.cs:2211
+效果持續到你改變為止。「練劍」時你也會出城打怪。,unity/Assets/BorderLord/Game/GameUi.cs:2212
+公會長現在無法行動。,unity/Assets/BorderLord/Game/GameUi.cs:2212
+公會長的裝備,unity/Assets/BorderLord/Game/GameUi.cs:2218
+由金庫出錢、從商店庫存拿；商店等級越高能打造越好的。,unity/Assets/BorderLord/Game/GameUi.cs:2219
+武器,unity/Assets/BorderLord/Game/GameUi.cs:2226
+防具,unity/Assets/BorderLord/Game/GameUi.cs:2226
+打造 +{0} {1}（{2}）,unity/Assets/BorderLord/Game/GameUi.cs:2226
+最近發生的事,unity/Assets/BorderLord/Game/GameUi.cs:2229
+怎麼玩？,unity/Assets/BorderLord/Game/GameUi.cs:2235
 "・你是霜溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。
-",unity/Assets/BorderLord/Game/GameUi.cs:2233
-"・主線：跟著畫面上方的目標走，追查邊境魔物增加的原因。主線完成後可以一直經營下去。
-",unity/Assets/BorderLord/Game/GameUi.cs:2234
-"・突襲：第三章起魔物會在晚上攻進城鎮；偵察兵可能提前發現。參戰的團隊依貢獻分到領主的獎金。
-",unity/Assets/BorderLord/Game/GameUi.cs:2235
-"・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2236
-"・建設：建築有不同的大小與形狀，可以擺在城鎮裡任何空地。冒險者在石板路上走得比較快。
+"・主線：跟著畫面上方的目標走，追查邊境魔物增加的原因。主線完成後可以一直經營下去。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2237
-"・冒險者組成團隊登記在公會，沒有薪水：靠委託與賣素材賺錢，再花在鎮上的店。他們會自己逛店、出城打怪，在城外倒下不會死。
+"・突襲：第三章起魔物會在晚上攻進城鎮；偵察兵可能提前發現。參戰的團隊依貢獻分到領主的獎金。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2238
-"・委託：受理後由櫃台招標，團隊開價投標；也可以指名。委託金扣掉團隊的標價就是公會的收入。
+"・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2239
-"・櫃台：營業時間內處理收購、招標、登記。雇用工人分配到崗位，處理得比較快。
+"・建設：建築有不同的大小與形狀，可以擺在城鎮裡任何空地。冒險者在石板路上走得比較快。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2240
-"・出征：也可以自己編隊派去地城。地城裡的陣亡是永久的；公會長不會死，但會昏迷休養。
+"・冒險者組成團隊登記在公會，沒有薪水：靠委託與賣素材賺錢，再花在鎮上的店。他們會自己逛店、出城打怪，在城外倒下不會死。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2241
-"・素材與生產：商店用收購來的素材生產商品，冒險者只能買有庫存的東西。
+"・委託：受理後由櫃台招標，團隊開價投標；也可以指名。委託金扣掉團隊的標價就是公會的收入。
 ",unity/Assets/BorderLord/Game/GameUi.cs:2242
-・進度會自動存檔。,unity/Assets/BorderLord/Game/GameUi.cs:2243
-今天是{0}（第 {1} 天）。一天的長度（1× 速度時）：{2} 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2245
-6 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2246
-7 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2246
-8 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2246
-完整版,unity/Assets/BorderLord/Game/GameUi.cs:2251
-免費版可以玩到第一章結束,unity/Assets/BorderLord/Game/GameUi.cs:2252
-，並且有廣告,unity/Assets/BorderLord/Game/GameUi.cs:2252
-。一次購買完整版：解鎖第二章之後的全部內容,unity/Assets/BorderLord/Game/GameUi.cs:2252
-，不再出現插頁廣告，每日獎勵直接領取、不用看廣告,unity/Assets/BorderLord/Game/GameUi.cs:2252
-購買（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2253
-購買完成，謝謝支持！,unity/Assets/BorderLord/Game/GameUi.cs:2253
-音樂,unity/Assets/BorderLord/Game/GameUi.cs:2258
-小聲,unity/Assets/BorderLord/Game/GameUi.cs:2259 unity/Assets/BorderLord/Game/GameUi.cs:2264
-大聲,unity/Assets/BorderLord/Game/GameUi.cs:2259 unity/Assets/BorderLord/Game/GameUi.cs:2264
-靜音,unity/Assets/BorderLord/Game/GameUi.cs:2259 unity/Assets/BorderLord/Game/GameUi.cs:2264
-音效,unity/Assets/BorderLord/Game/GameUi.cs:2263
-劇情文字速度,unity/Assets/BorderLord/Game/GameUi.cs:2268
-慢,unity/Assets/BorderLord/Game/GameUi.cs:2268 unity/Assets/BorderLord/Game/GameUi.cs:2269
-快,unity/Assets/BorderLord/Game/GameUi.cs:2268 unity/Assets/BorderLord/Game/GameUi.cs:2269
-語言 Language,unity/Assets/BorderLord/Game/GameUi.cs:2275
-部分文字要重新開啟遊戲才會換成新的語言。,unity/Assets/BorderLord/Game/GameUi.cs:2276
-文字大小,unity/Assets/BorderLord/Game/GameUi.cs:2281
-放大清單與劇情對話的文字,unity/Assets/BorderLord/Game/GameUi.cs:2281
-特大,unity/Assets/BorderLord/Game/GameUi.cs:2281 unity/Assets/BorderLord/Game/GameUi.cs:2286
-大,unity/Assets/BorderLord/Game/GameUi.cs:2281 unity/Assets/BorderLord/Game/GameUi.cs:2285
-標準,unity/Assets/BorderLord/Game/GameUi.cs:2281 unity/Assets/BorderLord/Game/GameUi.cs:2284
-拍照模式,unity/Assets/BorderLord/Game/GameUi.cs:2291
-隱藏所有介面，可以移動、縮放地圖再拍照。截圖存在：,unity/Assets/BorderLord/Game/GameUi.cs:2292
-（電腦版：H 切換拍照模式，F12 隨時截圖）,unity/Assets/BorderLord/Game/GameUi.cs:2292
-進入拍照模式,unity/Assets/BorderLord/Game/GameUi.cs:2293
-存檔,unity/Assets/BorderLord/Game/GameUi.cs:2295
-進度會自動存檔（每 5 秒、每天結束、切到背景時）。有三個存檔欄位，換欄位前會先存好目前的進度。,unity/Assets/BorderLord/Game/GameUi.cs:2296
-匯出／匯入存檔,unity/Assets/BorderLord/Game/GameUi.cs:2299
-匯出：把目前的存檔變成一串代碼，複製到剪貼簿，也存成檔案（,unity/Assets/BorderLord/Game/GameUi.cs:2300
+"・櫃台：營業時間內處理收購、招標、登記。雇用工人分配到崗位，處理得比較快。
+",unity/Assets/BorderLord/Game/GameUi.cs:2243
+"・出征：也可以自己編隊派去地城。地城裡的陣亡是永久的；公會長不會死，但會昏迷休養。
+",unity/Assets/BorderLord/Game/GameUi.cs:2244
+"・素材與生產：商店用收購來的素材生產商品，冒險者只能買有庫存的東西。
+",unity/Assets/BorderLord/Game/GameUi.cs:2245
+・進度會自動存檔。,unity/Assets/BorderLord/Game/GameUi.cs:2246
+今天是{0}（第 {1} 天）。一天的長度（1× 速度時）：{2} 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2248
+6 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2249
+7 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2249
+8 分鐘,unity/Assets/BorderLord/Game/GameUi.cs:2249
+完整版,unity/Assets/BorderLord/Game/GameUi.cs:2254
+免費版可以玩到第一章結束,unity/Assets/BorderLord/Game/GameUi.cs:2255
+，並且有廣告,unity/Assets/BorderLord/Game/GameUi.cs:2255
+。一次購買完整版：解鎖第二章之後的全部內容,unity/Assets/BorderLord/Game/GameUi.cs:2255
+，不再出現插頁廣告，每日獎勵直接領取、不用看廣告,unity/Assets/BorderLord/Game/GameUi.cs:2255
+購買（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2256
+購買完成，謝謝支持！,unity/Assets/BorderLord/Game/GameUi.cs:2256
+音樂,unity/Assets/BorderLord/Game/GameUi.cs:2261
+小聲,unity/Assets/BorderLord/Game/GameUi.cs:2262 unity/Assets/BorderLord/Game/GameUi.cs:2267
+大聲,unity/Assets/BorderLord/Game/GameUi.cs:2262 unity/Assets/BorderLord/Game/GameUi.cs:2267
+靜音,unity/Assets/BorderLord/Game/GameUi.cs:2262 unity/Assets/BorderLord/Game/GameUi.cs:2267
+音效,unity/Assets/BorderLord/Game/GameUi.cs:2266
+劇情文字速度,unity/Assets/BorderLord/Game/GameUi.cs:2271
+慢,unity/Assets/BorderLord/Game/GameUi.cs:2271 unity/Assets/BorderLord/Game/GameUi.cs:2272
+快,unity/Assets/BorderLord/Game/GameUi.cs:2271 unity/Assets/BorderLord/Game/GameUi.cs:2272
+語言 Language,unity/Assets/BorderLord/Game/GameUi.cs:2278
+部分文字要重新開啟遊戲才會換成新的語言。,unity/Assets/BorderLord/Game/GameUi.cs:2279
+文字大小,unity/Assets/BorderLord/Game/GameUi.cs:2284
+放大清單與劇情對話的文字,unity/Assets/BorderLord/Game/GameUi.cs:2284
+特大,unity/Assets/BorderLord/Game/GameUi.cs:2284 unity/Assets/BorderLord/Game/GameUi.cs:2289
+大,unity/Assets/BorderLord/Game/GameUi.cs:2284 unity/Assets/BorderLord/Game/GameUi.cs:2288
+標準,unity/Assets/BorderLord/Game/GameUi.cs:2284 unity/Assets/BorderLord/Game/GameUi.cs:2287
+拍照模式,unity/Assets/BorderLord/Game/GameUi.cs:2294
+隱藏所有介面，可以移動、縮放地圖再拍照。截圖存在：,unity/Assets/BorderLord/Game/GameUi.cs:2295
+（電腦版：H 切換拍照模式，F12 隨時截圖）,unity/Assets/BorderLord/Game/GameUi.cs:2295
+進入拍照模式,unity/Assets/BorderLord/Game/GameUi.cs:2296
+存檔,unity/Assets/BorderLord/Game/GameUi.cs:2298
+進度會自動存檔（每 5 秒、每天結束、切到背景時）。有三個存檔欄位，換欄位前會先存好目前的進度。,unity/Assets/BorderLord/Game/GameUi.cs:2299
+匯出／匯入存檔,unity/Assets/BorderLord/Game/GameUi.cs:2302
+匯出：把目前的存檔變成一串代碼，複製到剪貼簿，也存成檔案（,unity/Assets/BorderLord/Game/GameUi.cs:2303
 "）。換手機、備份或回報問題時可以用。
-匯入：讀剪貼簿裡的代碼，蓋掉目前這個存檔欄位（原本的進度會另外備份一份）。",unity/Assets/BorderLord/Game/GameUi.cs:2300
-匯出存檔,unity/Assets/BorderLord/Game/GameUi.cs:2303
-從剪貼簿匯入,unity/Assets/BorderLord/Game/GameUi.cs:2304
-確定蓋掉目前存檔？,unity/Assets/BorderLord/Game/GameUi.cs:2304
-存檔 {0},unity/Assets/BorderLord/Game/GameUi.cs:2315
-（目前）,unity/Assets/BorderLord/Game/GameUi.cs:2315
-空的（換過去會開新的一局）,unity/Assets/BorderLord/Game/GameUi.cs:2316
-讀取這個存檔,unity/Assets/BorderLord/Game/GameUi.cs:2318
-在這裡開新局,unity/Assets/BorderLord/Game/GameUi.cs:2318
+匯入：讀剪貼簿裡的代碼，蓋掉目前這個存檔欄位（原本的進度會另外備份一份）。",unity/Assets/BorderLord/Game/GameUi.cs:2303
+匯出存檔,unity/Assets/BorderLord/Game/GameUi.cs:2306
+從剪貼簿匯入,unity/Assets/BorderLord/Game/GameUi.cs:2307
+確定蓋掉目前存檔？,unity/Assets/BorderLord/Game/GameUi.cs:2307
+存檔 {0},unity/Assets/BorderLord/Game/GameUi.cs:2318
+（目前）,unity/Assets/BorderLord/Game/GameUi.cs:2318
+空的（換過去會開新的一局）,unity/Assets/BorderLord/Game/GameUi.cs:2319
+讀取這個存檔,unity/Assets/BorderLord/Game/GameUi.cs:2321
+在這裡開新局,unity/Assets/BorderLord/Game/GameUi.cs:2321
 "錯誤記錄：{0}
-回報問題時可以附上這個檔案。",unity/Assets/BorderLord/Game/GameUi.cs:2323
-難度：一般＝破產後重整，從頭再來；嚴格＝破產就結束這一局。目前這一局是「,unity/Assets/BorderLord/Game/GameUi.cs:2324
-嚴格,unity/Assets/BorderLord/Game/GameUi.cs:2324
-一般,unity/Assets/BorderLord/Game/GameUi.cs:2324
-重新開始（一般）,unity/Assets/BorderLord/Game/GameUi.cs:2325
-確定放棄這一局？,unity/Assets/BorderLord/Game/GameUi.cs:2325 unity/Assets/BorderLord/Game/GameUi.cs:2325
-重新開始（嚴格）,unity/Assets/BorderLord/Game/GameUi.cs:2325
-離開遊戲？,unity/Assets/BorderLord/Game/GameUi.cs:2339
-進度會自動存檔，下次打開會從這裡繼續。,unity/Assets/BorderLord/Game/GameUi.cs:2340
-離開,unity/Assets/BorderLord/Game/GameUi.cs:2341
-關閉,unity/Assets/BorderLord/Game/GameUi.cs:2347
-這棟建築已經不在了。,unity/Assets/BorderLord/Game/GameUi.cs:2352
-領主{0}住在這裡。鎮上的土地都屬於領地，建設申請在這裡審核。,unity/Assets/BorderLord/Game/GameUi.cs:2359
-申請中,unity/Assets/BorderLord/Game/GameUi.cs:2365
-{0}的{1}（{2} 級）,unity/Assets/BorderLord/Game/GameUi.cs:2378
-{0}{1}的店，價格 ×{2}。冒險者在這裡花的錢進商人的口袋,unity/Assets/BorderLord/Game/GameUi.cs:2379
-，公會每天分到 {0}。,unity/Assets/BorderLord/Game/GameUi.cs:2379
-收購（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2380
-施工中，還要 {0} 天。,unity/Assets/BorderLord/Game/GameUi.cs:2387 unity/Assets/BorderLord/Game/GameUi.cs:2395
+回報問題時可以附上這個檔案。",unity/Assets/BorderLord/Game/GameUi.cs:2326
+難度：一般＝破產後重整，從頭再來；嚴格＝破產就結束這一局。目前這一局是「,unity/Assets/BorderLord/Game/GameUi.cs:2327
+嚴格,unity/Assets/BorderLord/Game/GameUi.cs:2327
+一般,unity/Assets/BorderLord/Game/GameUi.cs:2327
+重新開始（一般）,unity/Assets/BorderLord/Game/GameUi.cs:2328
+確定放棄這一局？,unity/Assets/BorderLord/Game/GameUi.cs:2328 unity/Assets/BorderLord/Game/GameUi.cs:2328
+重新開始（嚴格）,unity/Assets/BorderLord/Game/GameUi.cs:2328
+離開遊戲？,unity/Assets/BorderLord/Game/GameUi.cs:2342
+進度會自動存檔，下次打開會從這裡繼續。,unity/Assets/BorderLord/Game/GameUi.cs:2343
+離開,unity/Assets/BorderLord/Game/GameUi.cs:2344
+關閉,unity/Assets/BorderLord/Game/GameUi.cs:2350
+這棟建築已經不在了。,unity/Assets/BorderLord/Game/GameUi.cs:2355
+領主{0}住在這裡。鎮上的土地都屬於領地，建設申請在這裡審核。,unity/Assets/BorderLord/Game/GameUi.cs:2362
+申請中,unity/Assets/BorderLord/Game/GameUi.cs:2368
+{0}的{1}（{2} 級）,unity/Assets/BorderLord/Game/GameUi.cs:2381
+{0}{1}的店，價格 ×{2}。冒險者在這裡花的錢進商人的口袋,unity/Assets/BorderLord/Game/GameUi.cs:2382
+，公會每天分到 {0}。,unity/Assets/BorderLord/Game/GameUi.cs:2382
+收購（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2383
+施工中，還要 {0} 天。,unity/Assets/BorderLord/Game/GameUi.cs:2390 unity/Assets/BorderLord/Game/GameUi.cs:2398
 "
-這是鎮上居民的建築。",unity/Assets/BorderLord/Game/GameUi.cs:2387
+這是鎮上居民的建築。",unity/Assets/BorderLord/Game/GameUi.cs:2390
 "
-這是領主{0}的建築。",unity/Assets/BorderLord/Game/GameUi.cs:2387
+這是領主{0}的建築。",unity/Assets/BorderLord/Game/GameUi.cs:2390
 "
-維護費 {0}／天",unity/Assets/BorderLord/Game/GameUi.cs:2395
-{0} 庫存 {1},unity/Assets/BorderLord/Game/GameUi.cs:2398
-貨架上有 {0} 件裝備,unity/Assets/BorderLord/Game/GameUi.cs:2398
+維護費 {0}／天",unity/Assets/BorderLord/Game/GameUi.cs:2398
+{0} 庫存 {1},unity/Assets/BorderLord/Game/GameUi.cs:2401
+貨架上有 {0} 件裝備,unity/Assets/BorderLord/Game/GameUi.cs:2401
 "
-生產與貨架詳見「倉庫」。",unity/Assets/BorderLord/Game/GameUi.cs:2398
-土地：公會所有,unity/Assets/BorderLord/Game/GameUi.cs:2406
-土地：向領主租用,unity/Assets/BorderLord/Game/GameUi.cs:2406
-地產稅 {0}／天,unity/Assets/BorderLord/Game/GameUi.cs:2407
-租金 {0}／天,unity/Assets/BorderLord/Game/GameUi.cs:2407
-地價 {0}（城鎮越繁榮、越靠近鎮中心越貴）。,unity/Assets/BorderLord/Game/GameUi.cs:2408
-買下來之後不用再付租金，改成每季付地價 1% 的地產稅。,unity/Assets/BorderLord/Game/GameUi.cs:2408
-買下土地（{0}，不足）,unity/Assets/BorderLord/Game/GameUi.cs:2409
-買下土地（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2409
+生產與貨架詳見「倉庫」。",unity/Assets/BorderLord/Game/GameUi.cs:2401
+土地：公會所有,unity/Assets/BorderLord/Game/GameUi.cs:2409
+土地：向領主租用,unity/Assets/BorderLord/Game/GameUi.cs:2409
+地產稅 {0}／天,unity/Assets/BorderLord/Game/GameUi.cs:2410
+租金 {0}／天,unity/Assets/BorderLord/Game/GameUi.cs:2410
+地價 {0}（城鎮越繁榮、越靠近鎮中心越貴）。,unity/Assets/BorderLord/Game/GameUi.cs:2411
+買下來之後不用再付租金，改成每季付地價 1% 的地產稅。,unity/Assets/BorderLord/Game/GameUi.cs:2411
+買下土地（{0}，不足）,unity/Assets/BorderLord/Game/GameUi.cs:2412
+買下土地（{0}）,unity/Assets/BorderLord/Game/GameUi.cs:2412
 "升到 {0} 級：{1}
-{2}",unity/Assets/BorderLord/Game/GameUi.cs:2418
-・{0} 天・需要信任 {1}（目前 {2}）,unity/Assets/BorderLord/Game/GameUi.cs:2418
-已經是最高等級。,unity/Assets/BorderLord/Game/GameUi.cs:2420
-申請升級,unity/Assets/BorderLord/Game/GameUi.cs:2424
-拆除,unity/Assets/BorderLord/Game/GameUi.cs:2428
-確定拆除？（不退費）,unity/Assets/BorderLord/Game/GameUi.cs:2428
-這個人已經不在了。,unity/Assets/BorderLord/Game/GameUi.cs:2451
-編入遠征隊,unity/Assets/BorderLord/Game/GameUi.cs:2456
-倉庫是空的,unity/Assets/BorderLord/Game/GameUi.cs:2492
-公會破產了,unity/Assets/BorderLord/Game/GameUi.cs:2528
-邊境迎來和平,unity/Assets/BorderLord/Game/GameUi.cs:2528
-一年過去了,unity/Assets/BorderLord/Game/GameUi.cs:2528
-第 {0} 天，公會的欠款再也還不出來。嚴格模式下，這一局到此結束。,unity/Assets/BorderLord/Game/GameUi.cs:2529
-你在第 {0} 天打倒了深淵之主。,unity/Assets/BorderLord/Game/GameUi.cs:2529
-你攻破了 {0}／{1} 個地城。深淵之門依舊敞開……,unity/Assets/BorderLord/Game/GameUi.cs:2529
+{2}",unity/Assets/BorderLord/Game/GameUi.cs:2421
+・{0} 天・需要信任 {1}（目前 {2}）,unity/Assets/BorderLord/Game/GameUi.cs:2421
+已經是最高等級。,unity/Assets/BorderLord/Game/GameUi.cs:2423
+申請升級,unity/Assets/BorderLord/Game/GameUi.cs:2427
+拆除,unity/Assets/BorderLord/Game/GameUi.cs:2431
+確定拆除？（不退費）,unity/Assets/BorderLord/Game/GameUi.cs:2431
+這個人已經不在了。,unity/Assets/BorderLord/Game/GameUi.cs:2454
+編入遠征隊,unity/Assets/BorderLord/Game/GameUi.cs:2459
+倉庫是空的,unity/Assets/BorderLord/Game/GameUi.cs:2495
+公會破產了,unity/Assets/BorderLord/Game/GameUi.cs:2531
+邊境迎來和平,unity/Assets/BorderLord/Game/GameUi.cs:2531
+一年過去了,unity/Assets/BorderLord/Game/GameUi.cs:2531
+第 {0} 天，公會的欠款再也還不出來。嚴格模式下，這一局到此結束。,unity/Assets/BorderLord/Game/GameUi.cs:2532
+你在第 {0} 天打倒了深淵之主。,unity/Assets/BorderLord/Game/GameUi.cs:2532
+你攻破了 {0}／{1} 個地城。深淵之門依舊敞開……,unity/Assets/BorderLord/Game/GameUi.cs:2532
 "公會長 {0} 級・聲望 {1}・{2}
 出征 {3} 次・擊倒魔物 {4}・累計收入 {5}
-公會成員 {6} 人・陣亡 {7} 人",unity/Assets/BorderLord/Game/GameUi.cs:2533
-留下來看看,unity/Assets/BorderLord/Game/GameUi.cs:2536
-新的一局（一般）,unity/Assets/BorderLord/Game/GameUi.cs:2536
-新的一局（嚴格）,unity/Assets/BorderLord/Game/GameUi.cs:2536
+公會成員 {6} 人・陣亡 {7} 人",unity/Assets/BorderLord/Game/GameUi.cs:2536
+留下來看看,unity/Assets/BorderLord/Game/GameUi.cs:2539
+新的一局（一般）,unity/Assets/BorderLord/Game/GameUi.cs:2539
+新的一局（嚴格）,unity/Assets/BorderLord/Game/GameUi.cs:2539
 繁體中文,unity/Assets/BorderLord/Game/LangKit.cs:15
 找不到語言 {0} 的翻譯表，改用中文,unity/Assets/BorderLord/Game/LangKit.cs:41
 萬,unity/Assets/BorderLord/Game/Txt.cs:16
