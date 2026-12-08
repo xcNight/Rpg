@@ -226,7 +226,7 @@
 伊芙,unity/Assets/BorderLord/Core/Data.cs:244
 加文,unity/Assets/BorderLord/Core/Data.cs:245
 海莉,unity/Assets/BorderLord/Core/Data.cs:245
-洛克,unity/Assets/BorderLord/Core/Data.cs:245 unity/Assets/BorderLord/Core/SideQuests.cs:43 unity/Assets/BorderLord/Core/SideQuests.cs:82 unity/Assets/BorderLord/Core/SideQuests.cs:96
+洛克,unity/Assets/BorderLord/Core/Data.cs:245 unity/Assets/BorderLord/Core/SideQuests.cs:46 unity/Assets/BorderLord/Core/SideQuests.cs:95 unity/Assets/BorderLord/Core/SideQuests.cs:109
 米拉,unity/Assets/BorderLord/Core/Data.cs:245
 諾亞,unity/Assets/BorderLord/Core/Data.cs:245 unity/Assets/BorderLord/Core/State.cs:460
 歐菲,unity/Assets/BorderLord/Core/Data.cs:245
@@ -574,7 +574,7 @@
 公會,unity/Assets/BorderLord/Core/Merchants.cs:60 unity/Assets/BorderLord/Game/GameUi.cs:75
 領主,unity/Assets/BorderLord/Core/Merchants.cs:60
 商人,unity/Assets/BorderLord/Core/Merchants.cs:60
-葛妲,unity/Assets/BorderLord/Core/Merchants.cs:73 unity/Assets/BorderLord/Core/SideQuests.cs:44 unity/Assets/BorderLord/Core/SideQuests.cs:123
+葛妲,unity/Assets/BorderLord/Core/Merchants.cs:73 unity/Assets/BorderLord/Core/SideQuests.cs:47 unity/Assets/BorderLord/Core/SideQuests.cs:136
 流浪鐵匠,unity/Assets/BorderLord/Core/Merchants.cs:73
 馬爾科,unity/Assets/BorderLord/Core/Merchants.cs:74 unity/Assets/BorderLord/Core/Story.cs:116
 金秤商會,unity/Assets/BorderLord/Core/Merchants.cs:74
@@ -662,43 +662,90 @@
 擊倒 {0} 隻，{1} 隻衝到公會門口。領主的獎金 {2} 金幣：,unity/Assets/BorderLord/Core/Raids.cs:158
 依貢獻分給 {0}，,unity/Assets/BorderLord/Core/Raids.cs:158
 公會留下 {0}。,unity/Assets/BorderLord/Core/Raids.cs:158
-凱,unity/Assets/BorderLord/Core/SideQuests.cs:42 unity/Assets/BorderLord/Core/SideQuests.cs:51 unity/Assets/BorderLord/Core/State.cs:465
-菜鳥的第一步,unity/Assets/BorderLord/Core/SideQuests.cs:51
-公會長……可以聊一下嗎？,unity/Assets/BorderLord/Core/SideQuests.cs:56
-上次打哥布林，我的劍都捲刃了，盔甲也破了一個洞。我想變得更強，強到能保護大家。,unity/Assets/BorderLord/Core/SideQuests.cs:57
-你可以幫我準備一套像樣的裝備嗎？我也會努力練功的！,unity/Assets/BorderLord/Core/SideQuests.cs:58
-讓凱的武器與防具都到 +2、升到 5 級。可以調低武器店與防具店的價格，或開放貸款，讓他買得起。,unity/Assets/BorderLord/Core/SideQuests.cs:59
-凱的武器 +2、防具 +2（現在 +{0}、+{1}）,unity/Assets/BorderLord/Core/SideQuests.cs:63
-凱升到 5 級（現在 {0} 級）,unity/Assets/BorderLord/Core/SideQuests.cs:64
-看！新的劍、新的盔甲！我現在可是正牌的冒險者了！,unity/Assets/BorderLord/Core/SideQuests.cs:68
-謝謝你，公會長。「破曉之刃」會成為邊境最強的團隊，你等著看！,unity/Assets/BorderLord/Core/SideQuests.cs:69
-破曉之刃的信譽 +20、聲望 +5、金幣 100,unity/Assets/BorderLord/Core/SideQuests.cs:71
-破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:74 unity/Assets/BorderLord/Core/State.cs:468 unity/Assets/BorderLord/Core/Story.cs:157
-老兵的最後一戰,unity/Assets/BorderLord/Core/SideQuests.cs:82
-你就是這裡的公會長？我叫洛克，年輕時在這一帶闖蕩過。,unity/Assets/BorderLord/Core/SideQuests.cs:87
-二十年前，我和三個同伴進了亡者墓穴，只有我活著出來。他們的遺物還留在裡面。,unity/Assets/BorderLord/Core/SideQuests.cs:88
-我老了，沒有團隊願意帶我。……讓我當你的公會兵吧，不用付我太多錢。我只想再進去一次。,unity/Assets/BorderLord/Core/SideQuests.cs:89
-接受後，洛克會成為公會兵（不用雇用費）。帶著他的公會長遠征隊攻破亡者墓穴。,unity/Assets/BorderLord/Core/SideQuests.cs:90
-🛡️ 老冒險者洛克成為公會兵。,unity/Assets/BorderLord/Core/SideQuests.cs:102
-公會長帶著洛克攻破亡者墓穴,unity/Assets/BorderLord/Core/SideQuests.cs:106
-……找到了。這是我同伴的護符。,unity/Assets/BorderLord/Core/SideQuests.cs:110
-謝了，公會長。我這把老骨頭，就留在公會幫忙吧。,unity/Assets/BorderLord/Core/SideQuests.cs:111
-聲望 +8、金幣 200；所有公會兵的防具 +1,unity/Assets/BorderLord/Core/SideQuests.cs:113
-鐵匠的傳家錘,unity/Assets/BorderLord/Core/SideQuests.cs:123
-公會長，我有件事想拜託你……,unity/Assets/BorderLord/Core/SideQuests.cs:128
-我家傳的鐵錘，在來石溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。,unity/Assets/BorderLord/Core/SideQuests.cs:129
-你們公會的人常去森林打怪吧？幫我把那群傢伙清一清，錘子應該就在他們身上。,unity/Assets/BorderLord/Core/SideQuests.cs:130
-在北方森林打倒 15 隻魔物（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:131
-在北方森林打倒魔物（{0}／15）,unity/Assets/BorderLord/Core/SideQuests.cs:135
-就是它！……謝謝你，真的謝謝。,unity/Assets/BorderLord/Core/SideQuests.cs:139
-以後公會的冒險者來我的店，我都打折。這是我的一點心意。,unity/Assets/BorderLord/Core/SideQuests.cs:140
-和葛妲的關係 +30、她的店價格 ×0.9、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:142
-❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:176
-支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:185
-✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:191
-沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:200
-同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:201
-接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:211
+凱,unity/Assets/BorderLord/Core/SideQuests.cs:45 unity/Assets/BorderLord/Core/SideQuests.cs:64 unity/Assets/BorderLord/Core/State.cs:465
+菜鳥的第一步,unity/Assets/BorderLord/Core/SideQuests.cs:64
+公會長……可以聊一下嗎？,unity/Assets/BorderLord/Core/SideQuests.cs:69
+上次打哥布林，我的劍都捲刃了，盔甲也破了一個洞。我想變得更強，強到能保護大家。,unity/Assets/BorderLord/Core/SideQuests.cs:70
+你可以幫我準備一套像樣的裝備嗎？我也會努力練功的！,unity/Assets/BorderLord/Core/SideQuests.cs:71
+讓凱的武器與防具都到 +2、升到 5 級。可以調低武器店與防具店的價格，或開放貸款，讓他買得起。,unity/Assets/BorderLord/Core/SideQuests.cs:72
+凱的武器 +2、防具 +2（現在 +{0}、+{1}）,unity/Assets/BorderLord/Core/SideQuests.cs:76
+凱升到 5 級（現在 {0} 級）,unity/Assets/BorderLord/Core/SideQuests.cs:77
+看！新的劍、新的盔甲！我現在可是正牌的冒險者了！,unity/Assets/BorderLord/Core/SideQuests.cs:81
+謝謝你，公會長。「破曉之刃」會成為邊境最強的團隊，你等著看！,unity/Assets/BorderLord/Core/SideQuests.cs:82
+破曉之刃的信譽 +20、聲望 +5、金幣 100,unity/Assets/BorderLord/Core/SideQuests.cs:84
+破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:87 unity/Assets/BorderLord/Core/State.cs:468 unity/Assets/BorderLord/Core/Story.cs:157
+老兵的最後一戰,unity/Assets/BorderLord/Core/SideQuests.cs:95
+你就是這裡的公會長？我叫洛克，年輕時在這一帶闖蕩過。,unity/Assets/BorderLord/Core/SideQuests.cs:100
+二十年前，我和三個同伴進了亡者墓穴，只有我活著出來。他們的遺物還留在裡面。,unity/Assets/BorderLord/Core/SideQuests.cs:101
+我老了，沒有團隊願意帶我。……讓我當你的公會兵吧，不用付我太多錢。我只想再進去一次。,unity/Assets/BorderLord/Core/SideQuests.cs:102
+接受後，洛克會成為公會兵（不用雇用費）。帶著他的公會長遠征隊攻破亡者墓穴。,unity/Assets/BorderLord/Core/SideQuests.cs:103
+🛡️ 老冒險者洛克成為公會兵。,unity/Assets/BorderLord/Core/SideQuests.cs:115
+公會長帶著洛克攻破亡者墓穴,unity/Assets/BorderLord/Core/SideQuests.cs:119
+……找到了。這是我同伴的護符。,unity/Assets/BorderLord/Core/SideQuests.cs:123
+謝了，公會長。我這把老骨頭，就留在公會幫忙吧。,unity/Assets/BorderLord/Core/SideQuests.cs:124
+聲望 +8、金幣 200；所有公會兵的防具 +1,unity/Assets/BorderLord/Core/SideQuests.cs:126
+鐵匠的傳家錘,unity/Assets/BorderLord/Core/SideQuests.cs:136
+公會長，我有件事想拜託你……,unity/Assets/BorderLord/Core/SideQuests.cs:141
+我家傳的鐵錘，在來石溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。,unity/Assets/BorderLord/Core/SideQuests.cs:142
+你們公會的人常去森林打怪吧？幫我把那群傢伙清一清，錘子應該就在他們身上。,unity/Assets/BorderLord/Core/SideQuests.cs:143
+在北方森林打倒 15 隻魔物（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:144
+在北方森林打倒魔物（{0}／15）,unity/Assets/BorderLord/Core/SideQuests.cs:148
+就是它！……謝謝你，真的謝謝。,unity/Assets/BorderLord/Core/SideQuests.cs:152
+以後公會的冒險者來我的店，我都打折。這是我的一點心意。,unity/Assets/BorderLord/Core/SideQuests.cs:153
+和葛妲的關係 +30、她的店價格 ×0.9、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:155
+領主的日記,unity/Assets/BorderLord/Core/SideQuests.cs:169
+公會長，有件私事……想拜託你。,unity/Assets/BorderLord/Core/SideQuests.cs:173
+我父親生前有寫日記的習慣。他過世後，我只找到一本被撕掉好幾頁的本子。,unity/Assets/BorderLord/Core/SideQuests.cs:174
+他最後那一年常常一個人出城，去森林、去舊礦坑，最後是墓穴。缺的那幾頁，也許就掉在那些地方。,unity/Assets/BorderLord/Core/SideQuests.cs:175
+冒險者進地城時，我讓他們留意。,unity/Assets/BorderLord/Core/SideQuests.cs:176
+……謝謝。這件事，別讓其他人知道。,unity/Assets/BorderLord/Core/SideQuests.cs:177
+接下之後，攻破迷霧森林、廢棄礦坑、亡者墓穴各一次（冒險團隊或公會長都算），就能找回散落的日記。,unity/Assets/BorderLord/Core/SideQuests.cs:178
+在{0}找回日記（攻破一次）,unity/Assets/BorderLord/Core/SideQuests.cs:182
+這是父親的字……沒錯。,unity/Assets/BorderLord/Core/SideQuests.cs:187
+「礦坑的晶石和北方用的是同一種。不能再讓人挖了。」「墓穴裡的東西是被引來的，不是本來就在那裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:188
+最後一頁只寫了一句：「封印在變弱，必須有人去。」,unity/Assets/BorderLord/Core/SideQuests.cs:189
+他一直想告訴大家，卻沒有人聽。……我也沒有。,unity/Assets/BorderLord/Core/SideQuests.cs:190
+現在有人聽了。,unity/Assets/BorderLord/Core/SideQuests.cs:191
+……嗯。公會長，以後有什麼需要，直接來找我。,unity/Assets/BorderLord/Core/SideQuests.cs:192
+信任度 +15、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:194
+守兵與傭兵,unity/Assets/BorderLord/Core/SideQuests.cs:203
+拜倫,unity/Assets/BorderLord/Core/SideQuests.cs:203
+公會長，昨晚酒館的事你聽說了吧？我的守兵和你的公會兵打起來了。,unity/Assets/BorderLord/Core/SideQuests.cs:207
+守兵說公會兵是拿錢辦事的，公會兵說守兵只會躲在城牆後面。……兩邊都沒說錯。,unity/Assets/BorderLord/Core/SideQuests.cs:208
+這樣下去，下次突襲誰也不會掩護誰。我想讓他們一起演習，一起守一次城。,unity/Assets/BorderLord/Core/SideQuests.cs:209
+好。公會兵我來安排，你負責管好你的人。,unity/Assets/BorderLord/Core/SideQuests.cs:210
+哼，這句話該我說。,unity/Assets/BorderLord/Core/SideQuests.cs:211
+讓公會兵增加到 3 位，並在接下這個支線之後再守住一次突襲。,unity/Assets/BorderLord/Core/SideQuests.cs:212
+公會兵增加到 {0} 位（現在 {1} 位）,unity/Assets/BorderLord/Core/SideQuests.cs:217
+和守兵一起再守住一次突襲,unity/Assets/BorderLord/Core/SideQuests.cs:218
+……昨晚，我的人被魔物圍住，是你的公會兵衝進來把他們拉出去的。,unity/Assets/BorderLord/Core/SideQuests.cs:222
+今天早上，兩邊坐在同一張桌子喝酒。我當了三十年兵，第一次看到這種事。,unity/Assets/BorderLord/Core/SideQuests.cs:223
+公會長，我收回當初那句話。冒險者不全是會逃跑的傭兵。,unity/Assets/BorderLord/Core/SideQuests.cs:224
+守兵也不全是只會躲在城牆後面的人。,unity/Assets/BorderLord/Core/SideQuests.cs:225
+哈！……下次突襲，守兵會打得更狠。,unity/Assets/BorderLord/Core/SideQuests.cs:226
+城防協議變強（守兵戰力 ×1.6 → ×2）、信任度 +5、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:228
+灰袍旅人的請求,unity/Assets/BorderLord/Core/SideQuests.cs:238
+灰袍旅人,unity/Assets/BorderLord/Core/SideQuests.cs:238 unity/Assets/BorderLord/Core/Story.cs:102
+偵察兵從西側荒地回來，帶著一塊刻滿紋路的石頭碎片。,unity/Assets/BorderLord/Core/SideQuests.cs:242
+「是一個穿灰袍的旅人要我交給公會長的。」偵察兵說，「他說，剩下的還在荒地裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:243
+……你收到了。很好。,unity/Assets/BorderLord/Core/SideQuests.cs:244
+那是一塊石碑。很久以前，守護北方的人把路刻在上面，後來石碑碎了，散在荒地。,unity/Assets/BorderLord/Core/SideQuests.cs:245
+把它拼回來吧。總有一天，你會需要知道路怎麼走。,unity/Assets/BorderLord/Core/SideQuests.cs:246
+在西側荒地打倒魔物，每打倒 6 隻找到一塊碎片，一共要 3 塊（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:247
+在西側荒地找回石碑碎片（{0}／{1}）,unity/Assets/BorderLord/Core/SideQuests.cs:251
+碎片拼起來，是一幅地圖：西側荒地的盡頭、飛龍盤據的斷崖，再往北，畫著一道門。,unity/Assets/BorderLord/Core/SideQuests.cs:255
+……拼好了。上面畫的，是通往封印的路。,unity/Assets/BorderLord/Core/SideQuests.cs:256
+這顆晶石也給你。三年前，有人沒能把它送到。,unity/Assets/BorderLord/Core/SideQuests.cs:257
+這條路……跟北方的封印有關？,unity/Assets/BorderLord/Core/SideQuests.cs:258
+你很快就會知道。,unity/Assets/BorderLord/Core/SideQuests.cs:259
+灰袍旅人把一顆魔晶放在桌上，轉身走進風沙裡。,unity/Assets/BorderLord/Core/SideQuests.cs:260
+魔晶 +1、聲望 +6,unity/Assets/BorderLord/Core/SideQuests.cs:262
+❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:291
+支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:300
+✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:306
+沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:315
+同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:316
+接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:326
 🛒 {0}買了 +{1} 的{2}。,unity/Assets/BorderLord/Core/Sim.cs:582
 🛒 {0}在{1}的店買了 +{2} 的{3}。,unity/Assets/BorderLord/Core/Sim.cs:644
 喝藥水,unity/Assets/BorderLord/Core/Sim.cs:883
@@ -777,7 +824,6 @@
 守兵隊長 拜倫,unity/Assets/BorderLord/Core/Story.cs:99
 流浪鐵匠 葛妲,unity/Assets/BorderLord/Core/Story.cs:100
 金秤商會 馬爾科,unity/Assets/BorderLord/Core/Story.cs:101
-灰袍旅人,unity/Assets/BorderLord/Core/Story.cs:102
 老冒險者 洛克,unity/Assets/BorderLord/Core/Story.cs:103
 北方邊境，通往石溪鎮的小路上。,unity/Assets/BorderLord/Core/Story.cs:140
 ……總算甩掉那群哥布林了。貨車的輪子也快散了。,unity/Assets/BorderLord/Core/Story.cs:141

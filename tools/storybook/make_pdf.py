@@ -209,7 +209,7 @@ story += [
 # 目錄
 story += [P("目錄", "h1")]
 for t in ["一、世界觀", "二、角色一覽", "三、主線總覽", "四、序章　路過的行商", "五、第一章　站穩腳步", "六、第二章　金秤商會",
-          "七、第三章　邊境的威脅", "八、第四章　深淵之門", "九、結局之後", "十、選擇與分歧", "十一、支線（目前有三條）",
+          "七、第三章　邊境的威脅", "八、第四章　深淵之門", "九、結局之後", "十、選擇與分歧", "十一、支線",
           "十二、設計與遊戲目前的差異", "十三、待補的內容"]:
     story.append(P(t, "body"))
 story.append(PageBreak())
@@ -388,22 +388,30 @@ story += [P("十、選擇與分歧", "h1"),
           P("凱、洛克等有名字的冒險者可能在地城陣亡。陣亡後相關的支線會失敗，主線照常進行。", "body"),
           PageBreak()]
 
-# 十一、支線
-side = scenes_of(SIDE)
-story += [P("十一、支線（目前有三條）", "h1"),
+# 十一、支線（依 SideQuests.cs 的順序；出現時機與內容的說明寫在 SIDE_INFO，新增支線時補一筆）
+SIDE_INFO = {
+    "kai_first": ("第一章", "讓凱的武器、防具都到 +2，升到 5 級"),
+    "rock_last": ("第三章、發現 4 個地城後", "洛克成為公會兵；公會長帶他攻破亡者墓穴"),
+    "gerda_hammer": ("葛妲進駐、聲望到 40", "在北方森林打倒 15 隻魔物，找回家傳鐵錘"),
+    "lord_diary": ("第二章三方談判之後", "攻破迷霧森林、廢棄礦坑、亡者墓穴各一次，找回前任領主散落的日記"),
+    "byron_drill": ("簽訂城防協議之後", "公會兵增加到 3 位，並和守兵一起再守住一次突襲"),
+    "keeper_tablet": ("第三章、聲望到 120（能去西側荒地）", "在西側荒地打倒 18 隻魔物，拼回 3 塊石碑碎片"),
+}
+side_text = open(SIDE, encoding="utf-8").read()
+side_defs = []
+for m in re.finditer(r'Id = "([a-z0-9_]+)", Title = "([^"]+)", Giver = ([^,]+),', side_text):
+    sid, title, giver = m.group(1), m.group(2), m.group(3).strip()
+    giver = "莉瑟爾" if giver == "Town.LordName" else giver.strip('"')
+    j = side_text.find("new SideDef", m.end())
+    block = side_text[m.start(): j if j > 0 else len(side_text)]
+    reward = re.search(r'RewardText = \$?"([^"]*)"', block).group(1)
+    side_defs.append((sid, title, giver, reward, block))
+story += [P(f"十一、支線（目前有 {len(side_defs)} 條）", "h1"),
           P("支線由人物提出，提出的人頭上會出現「！」，在「公會長 → 目標」接受。同時最多進行 3 條，關鍵人物陣亡就失敗。", "body"), Spacer(1, 4),
-          table([
-              ["支線", "委託人", "出現時機", "內容", "獎勵"],
-              ["菜鳥的第一步", "凱", "第一章", "讓凱的武器、防具都到 +2，升到 5 級", "破曉之刃信譽 +20、聲望 +5、金幣 100"],
-              ["老兵的最後一戰", "洛克", "第三章、發現 4 個地城後", "洛克成為公會兵；公會長帶他攻破亡者墓穴", "聲望 +8、金幣 200、公會兵防具 +1"],
-              ["鐵匠的傳家錘", "葛妲", "葛妲進駐、聲望到 40", "在北方森林打倒 15 隻魔物，找回家傳鐵錘", "和葛妲的關係 +30、她的店 9 折、聲望 +5"],
-          ], [28 * mm, 16 * mm, 32 * mm, 46 * mm, 40 * mm]), Spacer(1, 6)]
-SC.update({k: v for k, v in side.items()})
-for sid, title in [("kai_first", "菜鳥的第一步"), ("rock_last", "老兵的最後一戰"), ("gerda_hammer", "鐵匠的傳家錘")]:
-    text = open(SIDE, encoding="utf-8").read()
-    i = text.index(f'Id = "{sid}"')
-    j = text.find("new SideDef", i)
-    block = text[i: j if j > 0 else len(text)]
+          table([["支線", "委託人", "出現時機", "內容", "獎勵"]] +
+                [[t, gv, SIDE_INFO.get(sid, ("", ""))[0], SIDE_INFO.get(sid, ("", ""))[1], rw] for sid, t, gv, rw, _ in side_defs],
+                [28 * mm, 16 * mm, 32 * mm, 46 * mm, 40 * mm]), Spacer(1, 6)]
+for sid, title, _, _, block in side_defs:
     offer = block[block.index("Offer ="): block.index("Steps =")]
     finish = block[block.index("Finish ="):]
     SC["_o"] = {"lines": LINE_RE.findall(offer), "choices": []}
@@ -434,7 +442,7 @@ story += [P("十二、設計與遊戲目前的差異", "h1"),
 story += [P("十三、待補的內容", "h1"), table([
     ["項目", "說明"],
     ["另一條劇情線", "你說會補的部分。可以接在結局之後（往南方追查家人），或和主線平行（例如馬爾科、拜倫、莉瑟爾的個人故事）。"],
-    ["更多支線", "設計裡還列了：領主的日記（莉瑟爾）、守兵與傭兵（拜倫）、灰袍旅人的請求、失散的商隊（結局後）、村民的日常。"],
+    ["更多支線", "設計裡還列了：失散的商隊（結局後）、村民的日常、馬爾科在收購之後搗亂。"],
     ["完整的世界觀", "王國的名字與歷史、深淵是什麼、守門人一族、金秤商會的背景等。"],
     ["劇情立繪", "八位有對話的角色（見第二節），建議 128×128 以上。"],
     ["人名、地名定稿", "目前都是暫定；定稿後我可以一次全部替換。"],

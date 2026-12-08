@@ -38,11 +38,24 @@ namespace BorderLord.Core
         static StoryLine K(string t) => new StoryLine(Story.Kai, t);
         static StoryLine R(string t) => new StoryLine(Story.Rock, t);
         static StoryLine Gd(string t) => new StoryLine(Story.Gerda, t);
+        static StoryLine L(string t) => new StoryLine(Story.Lord, t);
+        static StoryLine B(string t) => new StoryLine(Story.Byron, t);
+        static StoryLine Kp(string t) => new StoryLine(Story.Keeper, t);
 
         static Adventurer Kai(Game g) => g.Members.FirstOrDefault(m => m.Name == "凱" && !m.Soldier);
         static Adventurer Rock(Game g) => g.Members.FirstOrDefault(m => m.Name == "洛克" && m.Soldier);
         static Merchant Gerda(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "葛妲");
         static int Count(Game g, string key) => g.SideCount.TryGetValue(key, out var n) ? n : 0;
+        static bool Seen(Game g, string scene) => g.Story.Seen.Contains(scene);
+
+        /// <summary>領主的日記：前任領主的日記散落在這三個地城（迷霧森林、廢棄礦坑、亡者墓穴）</summary>
+        public static readonly int[] DiaryDungeons = { 1, 2, 3 };
+        /// <summary>灰袍旅人的請求：在西側荒地每打倒幾隻魔物找到一塊石碑碎片、一共要幾塊</summary>
+        public const int TabletKillsEach = 6, TabletPieces = 3;
+        static int Tablets(Game g) => Math.Min(TabletPieces, Count(g, "tablet_kills") / TabletKillsEach);
+        static int SoldierCount(Game g) => g.Members.Count(m => m.Soldier);
+        /// <summary>守兵與傭兵：接下之後要再守住幾次突襲、公會兵要有幾位</summary>
+        public const int DrillSoldiers = 3;
 
         public static readonly SideDef[] Defs =
         {
@@ -151,6 +164,108 @@ namespace BorderLord.Core
                     g.Fame += 5;
                 },
             },
+            new SideDef
+            {
+                Id = "lord_diary", Title = "領主的日記", Giver = Town.LordName,
+                When = g => Seen(g, "talk_done"),
+                Offer = new[]
+                {
+                    L("公會長，有件私事……想拜託你。"),
+                    L("我父親生前有寫日記的習慣。他過世後，我只找到一本被撕掉好幾頁的本子。"),
+                    L("他最後那一年常常一個人出城，去森林、去舊礦坑，最後是墓穴。缺的那幾頁，也許就掉在那些地方。"),
+                    Y("冒險者進地城時，我讓他們留意。"),
+                    L("……謝謝。這件事，別讓其他人知道。"),
+                    N("接下之後，攻破迷霧森林、廢棄礦坑、亡者墓穴各一次（冒險團隊或公會長都算），就能找回散落的日記。"),
+                },
+                Steps = DiaryDungeons.Select(d => new SideStep
+                {
+                    Text = g => $"在{Data.Dungeons[d].Name}找回日記（攻破一次）",
+                    Done = g => Count(g, "diary_" + d) > 0,
+                }).ToArray(),
+                Finish = new[]
+                {
+                    L("這是父親的字……沒錯。"),
+                    L("「礦坑的晶石和北方用的是同一種。不能再讓人挖了。」「墓穴裡的東西是被引來的，不是本來就在那裡。」"),
+                    L("最後一頁只寫了一句：「封印在變弱，必須有人去。」"),
+                    L("他一直想告訴大家，卻沒有人聽。……我也沒有。"),
+                    Y("現在有人聽了。"),
+                    L("……嗯。公會長，以後有什麼需要，直接來找我。"),
+                },
+                RewardText = "信任度 +15、聲望 +5",
+                Reward = g =>
+                {
+                    Town.AddTrust(g, 15);
+                    g.Fame += 5;
+                },
+            },
+            new SideDef
+            {
+                Id = "byron_drill", Title = "守兵與傭兵", Giver = "拜倫",
+                When = g => g.Story.Flags.Contains("pact"),
+                Offer = new[]
+                {
+                    B("公會長，昨晚酒館的事你聽說了吧？我的守兵和你的公會兵打起來了。"),
+                    B("守兵說公會兵是拿錢辦事的，公會兵說守兵只會躲在城牆後面。……兩邊都沒說錯。"),
+                    B("這樣下去，下次突襲誰也不會掩護誰。我想讓他們一起演習，一起守一次城。"),
+                    Y("好。公會兵我來安排，你負責管好你的人。"),
+                    B("哼，這句話該我說。"),
+                    N("讓公會兵增加到 3 位，並在接下這個支線之後再守住一次突襲。"),
+                },
+                OnAccept = g => g.SideCount["drill_base"] = g.RaidsDefended,
+                Steps = new[]
+                {
+                    new SideStep { Text = g => $"公會兵增加到 {DrillSoldiers} 位（現在 {SoldierCount(g)} 位）", Done = g => SoldierCount(g) >= DrillSoldiers },
+                    new SideStep { Text = g => "和守兵一起再守住一次突襲", Done = g => g.RaidsDefended > Count(g, "drill_base") },
+                },
+                Finish = new[]
+                {
+                    B("……昨晚，我的人被魔物圍住，是你的公會兵衝進來把他們拉出去的。"),
+                    B("今天早上，兩邊坐在同一張桌子喝酒。我當了三十年兵，第一次看到這種事。"),
+                    B("公會長，我收回當初那句話。冒險者不全是會逃跑的傭兵。"),
+                    Y("守兵也不全是只會躲在城牆後面的人。"),
+                    B("哈！……下次突襲，守兵會打得更狠。"),
+                },
+                RewardText = "城防協議變強（守兵戰力 ×1.6 → ×2）、信任度 +5、聲望 +5",
+                Reward = g =>
+                {
+                    g.Story.Flags.Add("drill");
+                    Town.AddTrust(g, 5);
+                    g.Fame += 5;
+                },
+            },
+            new SideDef
+            {
+                Id = "keeper_tablet", Title = "灰袍旅人的請求", Giver = "灰袍旅人",
+                When = g => g.Story.Chapter >= 3 && g.Fame >= Data.Fields[Data.Wastes].Fame,
+                Offer = new[]
+                {
+                    N("偵察兵從西側荒地回來，帶著一塊刻滿紋路的石頭碎片。"),
+                    N("「是一個穿灰袍的旅人要我交給公會長的。」偵察兵說，「他說，剩下的還在荒地裡。」"),
+                    Kp("……你收到了。很好。"),
+                    Kp("那是一塊石碑。很久以前，守護北方的人把路刻在上面，後來石碑碎了，散在荒地。"),
+                    Kp("把它拼回來吧。總有一天，你會需要知道路怎麼走。"),
+                    N("在西側荒地打倒魔物，每打倒 6 隻找到一塊碎片，一共要 3 塊（公會的任何人都算）。"),
+                },
+                Steps = new[]
+                {
+                    new SideStep { Text = g => $"在西側荒地找回石碑碎片（{Tablets(g)}／{TabletPieces}）", Done = g => Tablets(g) >= TabletPieces },
+                },
+                Finish = new[]
+                {
+                    N("碎片拼起來，是一幅地圖：西側荒地的盡頭、飛龍盤據的斷崖，再往北，畫著一道門。"),
+                    Kp("……拼好了。上面畫的，是通往封印的路。"),
+                    Kp("這顆晶石也給你。三年前，有人沒能把它送到。"),
+                    Y("這條路……跟北方的封印有關？"),
+                    Kp("你很快就會知道。"),
+                    N("灰袍旅人把一顆魔晶放在桌上，轉身走進風沙裡。"),
+                },
+                RewardText = "魔晶 +1、聲望 +6",
+                Reward = g =>
+                {
+                    G.Give(g.Items, Data.Crystal, 1);
+                    g.Fame += 6;
+                },
+            },
         };
 
         public static SideDef Def(string id) => Defs.FirstOrDefault(d => d.Id == id);
@@ -219,10 +334,12 @@ namespace BorderLord.Core
         public static void OnFieldKill(Game g, string field)
         {
             if (field == Data.Forest && Status(g, "gerda_hammer") == Active) Bump(g, "forest_kills");
+            if (field == Data.Wastes && Status(g, "keeper_tablet") == Active) Bump(g, "tablet_kills");
         }
 
         public static void OnDungeonClear(Game g, int d, IList<int> party)
         {
+            if (Status(g, "lord_diary") == Active && DiaryDungeons.Contains(d)) Bump(g, "diary_" + d);
             if (d == 3 && Status(g, "rock_last") == Active && party.Contains(G.MasterId) && Rock(g) != null && party.Contains(Rock(g).Id)) Bump(g, "rock_tomb");
         }
 
