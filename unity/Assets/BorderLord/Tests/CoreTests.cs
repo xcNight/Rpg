@@ -503,6 +503,60 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 傳奇稱號要達成條件才擲得出來()
+        {
+            var g = G.NewGame(1);
+            HashSet<string> Titles(string maker = null)
+            {
+                var set = new HashSet<string>();
+                for (int i = 0; i < 400; i++) set.Add(Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 3, maker: maker).Title);
+                return set;
+            }
+            var t0 = Titles();
+            Assert.That(t0, Does.Not.Contain("red_wrath").And.Not.Contain("frostfang").And.Not.Contain("grey_vigil"));
+            Assert.That(t0, Does.Contain("wildheart"));
+            g.Cleared = 5; // 攻破飛龍斷崖（索引 4）
+            Assert.That(Titles(), Does.Contain("red_wrath"));
+            g.Side["gerda_hammer"] = SideQuests.Done;
+            Assert.That(Titles(), Does.Not.Contain("frostfang"), "霜溪之牙只有瑪格的店打得出來");
+            Assert.That(Titles("瑪格"), Does.Contain("frostfang"));
+        }
+
+        [Test]
+        public void 物件資料的新欄位_價格職業書籍地城掉落()
+        {
+            // 價格欄位：有填就用它當一般品質的基本售價
+            var it = Catalog.Item("iron_sword");
+            int old = it.Price;
+            try
+            {
+                it.Price = 3000;
+                Assert.That(Catalog.SuggestedPrice("iron_sword", 0, "plain"), Is.EqualTo(3000));
+                Assert.That(Catalog.SuggestedPrice("iron_sword", 1, "plain"), Is.GreaterThan(3000));
+            }
+            finally { it.Price = old; }
+            // 職業限制
+            var staff = new ItemDef { Id = "x", Kind = "weapon", Classes = new List<string> { Data.Mage } };
+            Assert.That(Catalog.CanUse(staff, Data.Mage), Is.True);
+            Assert.That(Catalog.CanUse(staff, Data.Warrior), Is.False);
+            Assert.That(Catalog.CanUse(it, Data.Warrior), Is.True);
+            // 檢查：書籍要教存在的技能、boss 素材要指定地城、條件格式
+            var d = ItemData.Parse(System.IO.File.ReadAllText(讀入物件目錄.DataPath));
+            d.Items.Add(new ItemDef { Id = "book_x", Name = "書", Kind = "book", Shop = Data.Weapon, Teaches = "nope", BookXp = 0 });
+            d.Materials.Add(new MaterialDef { Id = "mat_x", Name = "x", Price = 10, Boss = true });
+            d.Titles.Add(new TitleDef { Id = "t_x", Name = "x", Quality = 1, Requires = new List<string> { "dungeon:99", "what" } });
+            var err = string.Join("\n", d.Validate());
+            Assert.That(err, Does.Contain("book_x").And.Contain("mat_x").And.Contain("dungeon:99").And.Contain("what"));
+            // 地城掉落表：基本素材一定在
+            Assert.That(Economy.DungeonDrops(0, false), Is.SupersetOf(Data.Dungeons[0].Drops));
+            // 裝備的經驗、掉落加成
+            var a = G.Master(G.NewGame(1));
+            a.Equip(new Gear { Item = "iron_sword", Title = "plain", Xp = 0.1, Drop = 0.2 });
+            Assert.That(a.SkillSum("xp"), Is.EqualTo(0.1).Within(1e-9));
+            Assert.That(a.SkillSum("drop"), Is.EqualTo(0.2).Within(1e-9));
+        }
+
+        [Test]
         public void 工匠讓生產變快品質變好_店長讓客人多付()
         {
             var g = G.NewGame(2);
@@ -542,6 +596,10 @@ namespace BorderLord.Tests
             Assert.That(Sim.XpMul(g, a), Is.EqualTo(1).Within(1e-9));
             a.TrainedUntil = g.Day + 1;
             Assert.That(Sim.XpMul(g, a), Is.EqualTo(1.3).Within(1e-9));
+            g.Story.Flags.Add("drill"); // 支線「守兵與傭兵」完成：訓練效果提高
+            Assert.That(Sim.XpMul(g, a), Is.EqualTo(1.45).Within(1e-9));
+            Assert.That(Builders.TrainingMul(g), Is.EqualTo(1.5));
+            g.Story.Flags.Remove("drill");
             var x = Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 1);
             x.Skills.Clear();
             x.Skills.Add("xp_up");

@@ -173,6 +173,9 @@ namespace BorderLord.Core
         // ── 訓練場（守兵隊長的認可：第一章結尾可以付費使用；簽了城防協議打折、名額變多） ──
         public static bool TrainingOpen(Game g) => g.Story.Seen.Contains("ch1_end") && Built(g, Data.Training) > 0;
         public static double TrainingDiscount(Game g) => g.Story.Flags.Contains("pact") ? 0.7 : 1;
+        /// <summary>訓練效果：完成支線「守兵與傭兵」（旗標 drill）後，守兵一起操練，當場經驗 ×1.5、之後兩天的經驗加成 30% → 45%</summary>
+        public static double TrainingMul(Game g) => g.Story.Flags.Contains("drill") ? 1.5 : 1;
+        public static double TrainedBonus(Game g) => g.Story.Flags.Contains("drill") ? 0.45 : 0.3;
         /// <summary>同時能在訓練場的冒險者人數（守兵用剩的名額）</summary>
         public static int TrainingSlots(Game g) => g.Story.Flags.Contains("pact") ? 4 : 2;
     }

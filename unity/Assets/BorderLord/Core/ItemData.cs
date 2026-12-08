@@ -19,6 +19,10 @@ namespace BorderLord.Core
         public List<string> Regions = new List<string>();
         /// <summary>來源：狩獵、農畜、採集、特產、收購</summary>
         public List<string> Sources = new List<string>();
+        /// <summary>哪個地城的魔物會掉（Data.Dungeons 的索引，0 起算）；-1 代表不在地城掉</summary>
+        public int Dungeon = -1;
+        /// <summary>只有首領會掉</summary>
+        public bool Boss;
         public string Desc;
     }
 
@@ -48,12 +52,17 @@ namespace BorderLord.Core
         public double Weight = 1;
         /// <summary>傳奇稱號的由來（可以空白）</summary>
         public string Lore;
+        /// <summary>
+        /// 出現條件（全部達成才擲得出來）：side:支線代號（支線完成）、dungeon:索引（攻破那個地城）、
+        /// scene:場景代號（看過）、flag:旗標、maker:商人名字（只有那位商人的店打得出來）
+        /// </summary>
+        public List<string> Requires = new List<string>();
     }
 
     public sealed class ItemDef
     {
         public string Id, Name, Icon;
-        /// <summary>weapon、armor、accessory、consumable</summary>
+        /// <summary>weapon、armor、accessory、consumable、book</summary>
         public string Kind;
         /// <summary>在哪種店生產與販賣（建築代號：weapon、armor、apothecary……）</summary>
         public string Shop;
@@ -63,6 +72,14 @@ namespace BorderLord.Core
         public Dictionary<string, double> Stats = new Dictionary<string, double>();
         /// <summary>製作難度 1～10：越高越難做出好品質</summary>
         public int Difficulty = 1;
+        /// <summary>基本售價（一般品質、平凡稱號）；0 代表用配方成本推算</summary>
+        public int Price;
+        /// <summary>能用的職業（Data.Classes 的代號）；空的代表所有職業</summary>
+        public List<string> Classes = new List<string>();
+        /// <summary>書籍：讀了學會的技能代號</summary>
+        public string Teaches;
+        /// <summary>書籍：讀一次給多少技能經驗</summary>
+        public int BookXp;
         public string Desc;
     }
 
@@ -101,7 +118,10 @@ namespace BorderLord.Core
         public List<RecipeDef> Recipes = new List<RecipeDef>();
         public List<SkillDef> Skills = new List<SkillDef>();
 
-        public static readonly string[] Kinds = { "weapon", "armor", "accessory", "consumable" };
+        public static readonly string[] Kinds = { "weapon", "armor", "accessory", "consumable", "book" };
+        /// <summary>裝備類（會穿在身上）</summary>
+        public static readonly string[] GearKinds = { "weapon", "armor", "accessory" };
+        public static readonly string[] ReqKinds = { "side", "dungeon", "scene", "flag", "maker" };
         public static readonly string[] StatKeys = { "atk", "def", "spd", "hp", "heal", "xp", "drop" };
 
         public static ItemData Parse(string json) => JsonConvert.DeserializeObject<ItemData>(json, new JsonSerializerSettings
@@ -130,6 +150,8 @@ namespace BorderLord.Core
             {
                 if (m.Grade < 1 || m.Grade > 3) err.Add($"素材 {m.Id} 的等級要在 1～3");
                 if (m.Price <= 0) err.Add($"素材 {m.Id} 的價格要大於 0");
+                if (m.Dungeon < -1 || m.Dungeon >= Data.Dungeons.Length) err.Add($"素材 {m.Id} 的地城索引要在 0～{Data.Dungeons.Length - 1}（-1 代表不在地城掉）");
+                if (m.Boss && m.Dungeon < 0) err.Add($"素材 {m.Id} 標了 boss 卻沒有指定地城");
             }
             for (int q = 0; q < 4; q++) if (!Qualities.Any(x => x.Id == q)) err.Add($"缺少品質 {q}");
             foreach (var q in Qualities)
@@ -144,8 +166,14 @@ namespace BorderLord.Core
                 foreach (var k in t.Bias.Keys) if (!StatKeys.Contains(k)) err.Add($"稱號 {t.Id} 的素質 {k} 不認得");
                 foreach (var s in t.Skills) if (!skills.Contains(s)) err.Add($"稱號 {t.Id} 用到不存在的技能 {s}");
                 if (t.Weight <= 0) err.Add($"稱號 {t.Id} 的權重要大於 0");
+                foreach (var r in t.Requires)
+                {
+                    var parts = (r ?? "").Split(':');
+                    if (parts.Length != 2 || !ReqKinds.Contains(parts[0]) || parts[1] == "") err.Add($"稱號 {t.Id} 的條件「{r}」看不懂（例如 side:gerda_hammer、dungeon:4）");
+                    else if (parts[0] == "dungeon" && !(int.TryParse(parts[1], out var di) && di >= 0 && di < Data.Dungeons.Length)) err.Add($"稱號 {t.Id} 的條件 {r}：地城索引要在 0～{Data.Dungeons.Length - 1}");
+                }
             }
-            foreach (var kind in Kinds.Where(k => k != "consumable"))
+            foreach (var kind in GearKinds)
                 for (int q = 0; q < 4; q++)
                     if (!Titles.Any(t => t.Quality == q && (t.Kinds.Count == 0 || t.Kinds.Contains(kind)))) err.Add($"{kind} 在品質 {q} 沒有任何稱號");
             foreach (var i in Items)
@@ -154,7 +182,15 @@ namespace BorderLord.Core
                 if (!Data.Buildings.ContainsKey(i.Shop ?? "")) err.Add($"產品 {i.Id} 的商店 {i.Shop} 不存在");
                 foreach (var k in i.Stats.Keys) if (!StatKeys.Contains(k)) err.Add($"產品 {i.Id} 的素質 {k} 不認得");
                 if (i.Difficulty < 1 || i.Difficulty > 10) err.Add($"產品 {i.Id} 的難度要在 1～10");
-                if (!Recipes.Any(r => r.Item == i.Id)) err.Add($"產品 {i.Id} 沒有配方");
+                if (i.Kind != "book" && !Recipes.Any(r => r.Item == i.Id)) err.Add($"產品 {i.Id} 沒有配方");
+                if (i.Price < 0) err.Add($"產品 {i.Id} 的價格不能是負的");
+                foreach (var c in i.Classes) if (!Data.Classes.ContainsKey(c)) err.Add($"產品 {i.Id} 的職業 {c} 不認得");
+                if (i.Kind == "book")
+                {
+                    if (i.Teaches == null || !skills.Contains(i.Teaches)) err.Add($"書籍 {i.Id} 要教一個存在的技能（teaches）");
+                    if (i.BookXp <= 0) err.Add($"書籍 {i.Id} 的 bookXp 要大於 0");
+                }
+                else if (i.Teaches != null || i.BookXp != 0) err.Add($"產品 {i.Id} 不是書籍，不能有 teaches／bookXp");
             }
             foreach (var r in Recipes)
             {

@@ -59,8 +59,9 @@ namespace BorderLord.Core
             double bestGain = 0.5;
             foreach (var x in g.Goods.Where(x => x.Shop == shop))
             {
-                var kind = Catalog.Item(x.Item)?.Kind;
-                if (!kinds.Contains(kind)) continue;
+                var def = Catalog.Item(x.Item);
+                var kind = def?.Kind;
+                if (!kinds.Contains(kind) || !Catalog.CanUse(def, a.Cls)) continue;
                 double gain = Catalog.Power(x) - SlotPower(a, kind);
                 int price = GearSellPrice(g, x);
                 if (budget >= 0 && price > budget) continue;
@@ -76,6 +77,7 @@ namespace BorderLord.Core
             double bestGain = 0.5;
             foreach (var it in Catalog.GearOf(shop, shopLv))
             {
+                if (!Catalog.CanUse(it, a.Cls)) continue;
                 double p = (it.Stats.TryGetValue("atk", out var at) ? at : 0) + (it.Stats.TryGetValue("def", out var df) ? df : 0) + (it.Stats.TryGetValue("spd", out var sp) ? sp : 0) * 4 + (it.Stats.TryGetValue("hp", out var hp) ? hp : 0) / 5;
                 double gain = p - SlotPower(a, it.Kind);
                 if (gain > bestGain) { best = it; bestGain = gain; }
@@ -86,7 +88,18 @@ namespace BorderLord.Core
         /// <summary>每間店最多囤幾件裝備</summary>
         public static int GoodsCap(int shopLv) => 2 + 2 * shopLv;
 
-        public static bool IsGearItem(string item) { var it = Catalog.Loaded ? Catalog.Item(item) : null; return it != null && it.Kind != "consumable"; }
+        public static bool IsGearItem(string item) { var it = Catalog.Loaded ? Catalog.Item(item) : null; return it != null && ItemData.GearKinds.Contains(it.Kind); }
+
+        /// <summary>
+        /// 地城的掉落表：原本的基本素材，加上物件目錄裡標了這個地城的魔物素材（boss 標記的只有首領掉）
+        /// </summary>
+        public static string[] DungeonDrops(int dungeon, bool boss)
+        {
+            var baseTable = Data.Dungeons[dungeon].Drops;
+            if (!Catalog.Loaded) return baseTable;
+            var extra = Catalog.Data.Materials.Where(m => m.Dungeon == dungeon && (boss || !m.Boss)).Select(m => m.Id).ToArray();
+            return baseTable.Concat(extra).ToArray();
+        }
 
         public static string ItemName(string item) => IsGearItem(item) ? Catalog.Item(item).Name : Data.Recipes.TryGetValue(item, out var r) ? r.Name : item;
         public static string ItemIcon(string item) => IsGearItem(item) ? Catalog.Item(item).Icon : Data.Recipes.TryGetValue(item, out var r) ? r.Icon : "";

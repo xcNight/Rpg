@@ -1091,7 +1091,7 @@ namespace BorderLord.App
             var gearSkills = a.Gears().SelectMany(x => x.Skills).Select(id => Catalog.Skill(id)?.Name).Where(n => n != null).ToList();
             string gearText = (a.Gears().Any() ? "\n裝備：" + string.Join("、", a.Gears().Select(x => (x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "") + Catalog.NameOf(x))) : "")
                 + (gearSkills.Count > 0 ? "\n技能：" + string.Join("、", gearSkills) : "")
-                + (a.TrainedUntil >= g.Day ? $"\n受訓中：經驗 +30%（到第 {a.TrainedUntil} 天）" : "");
+                + (a.TrainedUntil >= g.Day ? $"\n受訓中：經驗 +{Core.M.Round(Builders.TrainedBonus(g) * 100)}%（到第 {a.TrainedUntil} 天）" : "");
             string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
             var team = Core.G.TeamOf(g, a.Team);
             if (team != null) sub += $"\n團隊：{team.Name}";
@@ -1848,7 +1848,7 @@ namespace BorderLord.App
                 if (Economy.KindsOf(sh).Length > 0 && Catalog.Loaded)
                 {
                     // 裝備：能做哪些（材料），貨架上有什麼（品質、稱號、售價）
-                    lines.AddRange(Catalog.Data.Items.Where(it => it.Shop == sh && it.Kind != "consumable").Select(it =>
+                    lines.AddRange(Catalog.Data.Items.Where(it => it.Shop == sh && ItemData.GearKinds.Contains(it.Kind)).Select(it =>
                         $"{it.Name}：" + (it.ShopLv > lv ? $"需要 {it.ShopLv} 級商店" : $"材料 {Txt.Bag(Catalog.Recipe(it.Id).Mats)}・{Catalog.Recipe(it.Id).Hours:0} 小時")));
                     var shelf = g.Goods.Where(x => x.Shop == sh).OrderByDescending(x => x.Q).ThenByDescending(x => Catalog.Power(x)).ToList();
                     lines.Add($"貨架 {shelf.Count}／{Economy.GoodsCap(lv)}：" + (shelf.Count == 0 ? "空的" : string.Join("、", shelf.Take(6).Select(x => $"{(x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "")}{Catalog.NameOf(x)} {G.Money(Economy.GearSellPrice(g, x))}")) + (shelf.Count > 6 ? "……" : "")));

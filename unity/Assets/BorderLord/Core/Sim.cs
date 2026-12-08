@@ -612,7 +612,7 @@ namespace BorderLord.Core
                     if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
                     m.Gold -= fee;
                     // 受訓：拿一點經驗，之後 2 天打怪的經驗 +30%
-                    GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
+                    GiveXp(g, live, Town, m, 4 * lv * Builders.TrainingMul(g), at.X, at.Y);
                     m.TrainedUntil = g.Day + 2;
                     break;
                 }
@@ -662,7 +662,9 @@ namespace BorderLord.Core
                     if (it != null && m.Gold >= p)
                     {
                         Pay(p);
-                        var gear = Catalog.Forge(g, it.Id, b.Id, lv, quality: 0);
+                        // 瑪格的傳家錘找回來之後，她的店也打得出好東西（工匠能力 4），傳奇稱號「霜溪之牙」只在這裡出現
+                        bool master = mer.Name == "瑪格" && SideQuests.Status(g, "gerda_hammer") == SideQuests.Done;
+                        var gear = master ? Catalog.Forge(g, it.Id, b.Id, lv, craftsman: 4, maker: mer.Name) : Catalog.Forge(g, it.Id, b.Id, lv, quality: 0, maker: mer.Name);
                         m.Equip(gear);
                         G.AddLog(g, $"🛒 {m.Name}在{mer.Name}的店買了「{Catalog.NameOf(gear)}」。");
                     }
@@ -674,7 +676,7 @@ namespace BorderLord.Core
         }
 
         /// <summary>經驗倍率：裝備的經驗技能，加上訓練場受訓期間 +30%</summary>
-        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1.3 : 1);
+        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1 + Builders.TrainedBonus(g) : 1);
 
         static void GiveXp(Game g, Live live, string scene, Adventurer m, double amount, double x, double y)
         {
@@ -985,7 +987,7 @@ namespace BorderLord.Core
                 if (mon.Boss) e.Lines.Add($"{Label(km)}給了{mon.Name}最後一擊！");
                 AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{M.Round(mon.Gold)}💰", "#f0c674");
                 // 素材：一般魔物有機率掉，首領多掉兩份
-                var table = Data.Dungeons[e.Dungeon].Drops;
+                var table = Economy.DungeonDrops(e.Dungeon, mon.Boss);
                 var got = new Dictionary<string, int>();
                 var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop * (1 + (km?.SkillSum("drop") ?? 0)));
                 if (drop != null) G.Give(got, drop, 1);
@@ -1373,7 +1375,7 @@ namespace BorderLord.Core
             bool rogue = e.Party.Any(id => G.Member(g, id)?.Cls == Data.Rogue);
             for (int i = 0; i < (rogue ? 2 : 1); i++)
             {
-                var drop = Economy.RollDrop(g, d.Drops, 1);
+                var drop = Economy.RollDrop(g, Economy.DungeonDrops(e.Dungeon, false), 1);
                 if (drop != null) G.Give(e.Items, drop, 1);
             }
             bool priestUp = units.Any(u => u.Cls == Data.Priest && !u.Downed);
