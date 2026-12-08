@@ -812,6 +812,31 @@ namespace BorderLord.Tests
         }
     }
 
+    public class 物件資料
+    {
+        [Test]
+        public void 物件資料檔格式正確_沒有錯誤()
+        {
+            var path = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../unity/Assets/BorderLord/Resources/Data/items.json");
+            var data = ItemData.Parse(System.IO.File.ReadAllText(path));
+            var err = data.Validate();
+            Assert.That(err, Is.Empty, string.Join("\n", err));
+            Assert.That(data.Titles.GroupBy(t => t.Quality).All(x => x.Count() >= 4), Is.True, "每個品質至少 4 種稱號");
+        }
+
+        [Test]
+        public void 物件資料的檢查會抓到錯誤()
+        {
+            var data = ItemData.Parse("{\"materials\":[{\"id\":\"a\",\"price\":1},{\"id\":\"a\",\"price\":0}],\"items\":[{\"id\":\"x\",\"kind\":\"weapon\",\"shop\":\"weapon\"}],\"recipes\":[{\"item\":\"x\",\"mats\":{\"nope\":1}}]}");
+            var err = data.Validate();
+            Assert.That(err, Has.Some.Contains("重複"));
+            Assert.That(err, Has.Some.Contains("價格"));
+            Assert.That(err, Has.Some.Contains("不存在的素材"));
+            Assert.That(err, Has.Some.Contains("缺少品質"));
+            Assert.Throws<Newtonsoft.Json.JsonSerializationException>(() => ItemData.Parse("{\"materials\":[{\"id\":\"a\",\"prise\":1}]}"), "打錯欄位名稱要報錯");
+        }
+    }
+
     public class 多語言
     {
         [TearDown]
