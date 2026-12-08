@@ -313,16 +313,41 @@ namespace BorderLord.App
             ("💀", "death"), ("🛒", "coin"), ("🔨", "build"), ("✅", "build"), ("📝", "hire"), ("👷", "hire"), ("🛡️ 守住", "victory"), ("🎉", "victory"),
         };
 
+        string musicKind, musicSub;
+        string[] musicNames = { "town_day" };
+
         void UpdateAudio(float dt)
         {
             var g = G0;
             if (g == null) return;
-            string track = g.Story.Showing != null ? "story"
-                : g.Raid != null && g.Raid.Active ? "raid"
-                : Sim.IsDungeon(Scene) ? "dungeon"
-                : Sim.IsField(Scene) ? "field"
-                : WorldView.Darkness(g.Time) > 0.2f ? "town_night" : "town_day";
-            AudioKit.Music(track);
+            // 細分版本（城鎮階段、哪個練怪區、哪個地城）優先，沒有就播通用版。名單只在情況改變時重建
+            string kind;
+            string sub = null;
+            if (g.Story.Showing != null) kind = "story";
+            else if (g.Raid != null && g.Raid.Active) kind = "raid";
+            else if (Sim.IsDungeon(Scene))
+            {
+                kind = "dungeon";
+                var e = g.Expeditions.FirstOrDefault(x => Sim.DungeonScene(x) == Scene);
+                if (e != null) sub = e.Dungeon.ToString();
+            }
+            else if (Sim.IsField(Scene))
+            {
+                kind = "field";
+                sub = "_" + Sim.FieldOf(Scene);
+            }
+            else
+            {
+                kind = WorldView.Darkness(g.Time) > 0.2f ? "town_night" : "town_day";
+                sub = "_" + (g.Stage + 1);
+            }
+            if (kind != musicKind || sub != musicSub)
+            {
+                musicKind = kind;
+                musicSub = sub;
+                musicNames = sub != null ? new[] { kind + sub, kind } : new[] { kind };
+            }
+            AudioKit.Music(musicNames);
             AudioKit.Update(dt);
             if (g.Log.Count == 0) return;
             string last = g.Log[g.Log.Count - 1];

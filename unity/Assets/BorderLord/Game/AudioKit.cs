@@ -47,11 +47,23 @@ namespace BorderLord.App
             PlayerPrefs.SetFloat("sfx", SfxVolume);
         }
 
-        /// <summary>切換背景音樂（同一首就不動；沒有這首就沿用目前的）。新舊交叉淡入淡出</summary>
-        public static void Music(string name)
+        /// <summary>
+        /// 切換背景音樂：依序找第一首有檔案的（例如細分版 town_day_2，沒有就用通用版 town_day）。
+        /// 同一首就不動；全部都沒有就沿用目前的。新舊交叉淡入淡出
+        /// </summary>
+        public static void Music(params string[] names)
         {
-            if (music == null || name == current) return;
-            var clip = Clip("music/" + name);
+            if (music == null) return;
+            string name = null;
+            AudioClip clip = null;
+            foreach (var n in names)
+            {
+                if (n == current) return;
+                clip = Clip("music/" + n);
+                if (clip == null) continue;
+                name = n;
+                break;
+            }
             if (clip == null) return;
             current = name;
             // 把正在播的移到 music2 淡出，新的從 music 淡入
