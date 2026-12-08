@@ -433,25 +433,32 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 有素材才會做_做好放進庫存()
+        public void 有素材才會做_做好放上貨架()
         {
             var g = G.NewGame(1);
             T.Shop(g, Data.Weapon);
+            g.Items.Clear();
             Assert.That(Economy.NextCraft(g, Data.Weapon), Is.Null);
             g.Items[Data.Ore] = 4;
-            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.EqualTo("weapon1"));
-            RunCraft(g, Economy.CraftTime("weapon1", 1) + 0.2);
-            Assert.That(Economy.StockOf(g, "weapon1"), Is.EqualTo(1));
+            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.EqualTo("iron_sword"));
+            RunCraft(g, Economy.CraftTime("iron_sword", 1) + 0.2);
+            Assert.That(Economy.StockOf(g, "iron_sword"), Is.EqualTo(1));
+            Assert.That(g.Goods.Single().Shop, Is.EqualTo(Data.Weapon));
+            Assert.That(G.Get(g.Items, Data.Ore), Is.EqualTo(1));
         }
 
         [Test]
-        public void 冒險者需要哪一階就先做哪一階()
+        public void 貨架上最少的先做_一樣少就先做高階的()
         {
             var g = G.NewGame(1);
             T.Shop(g, Data.Weapon, 3);
-            g.Items = new Dictionary<string, int> { [Data.Ore] = 20, [Data.Crystal] = 5 };
-            foreach (var m in g.Members) m.Weapon = 4;
-            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.EqualTo("weapon3"));
+            g.Items = new Dictionary<string, int> { [Data.Ore] = 20, [Data.Crystal] = 5, [Data.Bone] = 5 };
+            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.EqualTo("crystal_blade"));
+            g.Goods.Add(Catalog.Forge(g, "crystal_blade", Data.Weapon, 3, quality: 0));
+            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.EqualTo("steel_sword"));
+            // 貨架滿了就不做
+            while (g.Goods.Count < Economy.GoodsCap(3)) g.Goods.Add(Catalog.Forge(g, "iron_sword", Data.Weapon, 3, quality: 0));
+            Assert.That(Economy.NextCraft(g, Data.Weapon), Is.Null);
         }
 
         [Test]
@@ -481,17 +488,80 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 領主打造裝備要商店與庫存()
+        public void 公會長從自家貨架拿裝備()
         {
             var g = G.NewGame(1);
             Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Is.EqualTo("需要武器店"));
             T.Shop(g, Data.Weapon);
-            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Does.Contain("缺貨"));
-            g.Stock["weapon1"] = 2;
+            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Does.Contain("沒有"));
+            g.Goods.Add(Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 1));
+            int atk = G.Atk(G.Master(g));
             Actions.MasterGear(g, Data.Weapon);
-            Actions.MasterGear(g, Data.Weapon);
-            Assert.That(G.Master(g).Weapon, Is.EqualTo(2));
-            Assert.That(Actions.WhyNotMasterGear(g, Data.Weapon), Is.EqualTo("升級商店才能打造更好的"));
+            Assert.That(G.Master(g).WeaponGear, Is.Not.Null);
+            Assert.That(G.Atk(G.Master(g)), Is.GreaterThan(atk));
+            Assert.That(g.Goods, Is.Empty);
+        }
+
+        [Test]
+        public void 工匠讓生產變快品質變好_店長讓客人多付()
+        {
+            var g = G.NewGame(2);
+            T.Shop(g, Data.Weapon, 2);
+            g.Gold = 100000;
+            double t0 = Economy.CraftTime(g, Data.Weapon, "steel_sword", 2);
+            g.HandCands.Clear();
+            g.HandCands.Add(new ShopHand { Id = 9001, Name = "測試工匠", Role = Hands.Craft, Skill = 3, SkillLv = 3, Wage = 1000, Fee = 100 });
+            g.HandCands.Add(new ShopHand { Id = 9002, Name = "測試店長", Role = Hands.Manage, Skill = 3, SkillLv = 0, Wage = 1000, Fee = 100 });
+            Assert.That(Hands.WhyNotHire(g, 9001, Data.Apothecary), Does.Contain("還沒蓋"));
+            Hands.Hire(g, 9001, Data.Weapon);
+            Hands.Hire(g, 9002, Data.Weapon);
+            Assert.That(Hands.Of(g, Data.Weapon, Hands.Craft).Name, Is.EqualTo("測試工匠"));
+            Assert.That(Economy.CraftTime(g, Data.Weapon, "steel_sword", 2), Is.LessThan(t0));
+            var (skill, lv) = Hands.Crafter(g, Data.Weapon, "smithing");
+            int good0 = 0, good3 = 0;
+            for (int i = 0; i < 3000; i++)
+            {
+                if (Catalog.Forge(g, "steel_sword", Data.Weapon, 2).Q > 0) good0++;
+                if (Catalog.Forge(g, "steel_sword", Data.Weapon, 2, skill, lv).Q > 0) good3++;
+            }
+            Assert.That(good3, Is.GreaterThan(good0 * 1.5));
+            var x = Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 0);
+            Assert.That(Economy.GearSellPrice(g, x), Is.GreaterThan(x.Price));
+            // 每天發薪水
+            int gold = g.Gold;
+            Day.EndDay(g);
+            Assert.That(g.Books.Last().Out[Books.Wages], Is.GreaterThanOrEqualTo(2000));
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
+        public void 冒險者買下貨架上的裝備立刻換上_商人賣一般品質()
+        {
+            var g = G.NewGame(1);
+            T.Shop(g, Data.Weapon);
+            var a = G.MakeAdventurer(g, Data.Warrior, 3);
+            a.Weapon = 0;
+            a.Gold = 100000;
+            var sword = Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 1);
+            g.Goods.Add(sword);
+            var (best, price) = Economy.BestGoods(g, a, Data.Weapon, a.Gold);
+            Assert.That(best, Is.SameAs(sword));
+            Assert.That(price, Is.EqualTo(Economy.GearSellPrice(g, sword)));
+            int atk = G.Atk(a);
+            a.Equip(sword);
+            Assert.That(G.Atk(a), Is.GreaterThan(atk));
+            Assert.That(a.Weapon, Is.GreaterThanOrEqualTo(2), "相容等級跟著更新");
+            // 已經有更好的就不買
+            g.Goods.Add(Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 0));
+            Assert.That(Economy.BestGoods(g, a, Data.Weapon, a.Gold).gear, Is.Null);
+            // 商人：只有一般品質，挑比身上好的
+            var b = G.MakeAdventurer(g, Data.Warrior, 3);
+            b.Weapon = 0;
+            var (it, p) = Economy.MerchantOffer(b, Data.Weapon, 2, 1.0);
+            Assert.That(it.Id, Is.EqualTo("steel_sword"));
+            Assert.That(p, Is.EqualTo(Catalog.SuggestedPrice("steel_sword", 0, "plain")));
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
         }
 
         [Test]
@@ -809,6 +879,78 @@ namespace BorderLord.Tests
             Assert.That(Bad(g => g.MasterAction = "sleep"), Is.Null);
             Assert.That(Bad(g => g.Items["gold"] = 3), Is.Null);
             Assert.That(Bad(g => { }), Is.Not.Null);
+        }
+    }
+
+    /// <summary>所有測試開始前讀入物件目錄</summary>
+    [SetUpFixture]
+    public class 讀入物件目錄
+    {
+        /// <summary>在 tools/CoreTests 執行時從輸出資料夾往上找；在 Unity 的 Test Runner 裡，目前資料夾就是專案根目錄</summary>
+        public static string DataPath
+        {
+            get
+            {
+                var a = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../unity/Assets/BorderLord/Resources/Data/items.json");
+                return System.IO.File.Exists(a) ? a : System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Assets/BorderLord/Resources/Data/items.json");
+            }
+        }
+
+        [OneTimeSetUp]
+        public void 讀檔() => Catalog.Load(System.IO.File.ReadAllText(DataPath));
+    }
+
+    public class 物件資料
+    {
+        [Test]
+        public void 製作裝備_品質越好越少見_素質與價格越高()
+        {
+            var g = G.NewGame(1);
+            var counts = new int[4];
+            var atk = new double[4];
+            var price = new double[4];
+            for (int i = 0; i < 4000; i++)
+            {
+                var x = Catalog.Forge(g, "steel_sword", Data.Weapon, 3, 3, 3);
+                counts[x.Q]++;
+                atk[x.Q] += x.Atk;
+                price[x.Q] += x.Price;
+                Assert.That(Catalog.Title(x.Title).Quality, Is.EqualTo(x.Q));
+                Assert.That(x.Skills.Count, Is.InRange(Catalog.Quality(x.Q).SkillsMin, System.Math.Max(Catalog.Quality(x.Q).SkillsMax, Catalog.Title(x.Title).Skills.Count)));
+            }
+            Assert.That(counts[0], Is.GreaterThan(counts[1]));
+            Assert.That(counts[1], Is.GreaterThan(counts[2]));
+            Assert.That(counts[1], Is.GreaterThan(0));
+            Assert.That(counts[2], Is.GreaterThan(0));
+            Assert.That(atk[1] / counts[1], Is.GreaterThan(atk[0] / counts[0]));
+            Assert.That(price[2] / counts[2], Is.GreaterThan(price[1] / counts[1]));
+            // 差的條件（等級 1、沒有工匠）幾乎做不出好東西
+            int good = 0;
+            for (int i = 0; i < 2000; i++) if (Catalog.Forge(g, "crystal_blade", Data.Weapon, 1).Q > 0) good++;
+            Assert.That(good, Is.LessThan(200));
+            var name = Catalog.NameOf(Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 0));
+            Assert.That(name, Does.EndWith("鐵劍"));
+        }
+
+        [Test]
+        public void 物件資料檔格式正確_沒有錯誤()
+        {
+            var data = ItemData.Parse(System.IO.File.ReadAllText(讀入物件目錄.DataPath));
+            var err = data.Validate();
+            Assert.That(err, Is.Empty, string.Join("\n", err));
+            Assert.That(data.Titles.GroupBy(t => t.Quality).All(x => x.Count() >= 4), Is.True, "每個品質至少 4 種稱號");
+        }
+
+        [Test]
+        public void 物件資料的檢查會抓到錯誤()
+        {
+            var data = ItemData.Parse("{\"materials\":[{\"id\":\"a\",\"price\":1},{\"id\":\"a\",\"price\":0}],\"items\":[{\"id\":\"x\",\"kind\":\"weapon\",\"shop\":\"weapon\"}],\"recipes\":[{\"item\":\"x\",\"mats\":{\"nope\":1}}]}");
+            var err = data.Validate();
+            Assert.That(err, Has.Some.Contains("重複"));
+            Assert.That(err, Has.Some.Contains("價格"));
+            Assert.That(err, Has.Some.Contains("不存在的素材"));
+            Assert.That(err, Has.Some.Contains("缺少品質"));
+            Assert.Throws<Newtonsoft.Json.JsonSerializationException>(() => ItemData.Parse("{\"materials\":[{\"id\":\"a\",\"prise\":1}]}"), "打錯欄位名稱要報錯");
         }
     }
 
