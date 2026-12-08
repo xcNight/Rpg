@@ -1,0 +1,964 @@
+{
+ "materials": [
+  {
+   "id": "ore",
+   "name": "鐵礦",
+   "icon": "🪨",
+   "category": "礦石",
+   "grade": 1,
+   "price": 150,
+   "regions": [
+    "刺寒山原"
+   ],
+   "sources": [
+    "狩獵",
+    "採集"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "frost_ore",
+   "name": "寒鐵礦",
+   "icon": "🪨",
+   "category": "礦石",
+   "grade": 2,
+   "price": 600,
+   "regions": [
+    "刺寒山原"
+   ],
+   "sources": [
+    "採集",
+    "狩獵"
+   ],
+   "desc": "只在寒冷的礦脈出現，打造的鎧甲特別堅固"
+  },
+  {
+   "id": "hide",
+   "name": "獸皮",
+   "icon": "🐾",
+   "category": "皮革",
+   "grade": 1,
+   "price": 120,
+   "regions": [],
+   "sources": [
+    "狩獵",
+    "農畜"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "frost_hide",
+   "name": "寒地獸皮",
+   "icon": "🐾",
+   "category": "皮革",
+   "grade": 2,
+   "price": 320,
+   "regions": [
+    "刺寒山原"
+   ],
+   "sources": [
+    "狩獵"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "wool",
+   "name": "羊毛",
+   "icon": "🧶",
+   "category": "布料",
+   "grade": 1,
+   "price": 160,
+   "regions": [
+    "雙河平原"
+   ],
+   "sources": [
+    "農畜"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "linen",
+   "name": "亞麻",
+   "icon": "🧵",
+   "category": "布料",
+   "grade": 1,
+   "price": 140,
+   "regions": [
+    "雙河平原"
+   ],
+   "sources": [
+    "農畜",
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "herb",
+   "name": "藥草",
+   "icon": "🌿",
+   "category": "藥材",
+   "grade": 1,
+   "price": 100,
+   "regions": [],
+   "sources": [
+    "採集",
+    "狩獵"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "mushroom",
+   "name": "菌菇",
+   "icon": "🍄",
+   "category": "藥材",
+   "grade": 2,
+   "price": 220,
+   "regions": [
+    "巨木森林"
+   ],
+   "sources": [
+    "採集",
+    "特產"
+   ],
+   "desc": "巨木森林的特產，鍊金常用"
+  },
+  {
+   "id": "bone",
+   "name": "骨頭",
+   "icon": "🦴",
+   "category": "魔物素材",
+   "grade": 1,
+   "price": 180,
+   "regions": [],
+   "sources": [
+    "狩獵"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "crystal",
+   "name": "魔晶",
+   "icon": "💎",
+   "category": "魔物素材",
+   "grade": 3,
+   "price": 1800,
+   "regions": [
+    "刺寒山原"
+   ],
+   "sources": [
+    "狩獵"
+   ],
+   "desc": "魔物體內的結晶，也是維持封印的材料"
+  },
+  {
+   "id": "wood",
+   "name": "木材",
+   "icon": "🪵",
+   "category": "木材",
+   "grade": 1,
+   "price": 90,
+   "regions": [
+    "巨木森林"
+   ],
+   "sources": [
+    "採集",
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "resin",
+   "name": "樹脂",
+   "icon": "🟠",
+   "category": "木材",
+   "grade": 2,
+   "price": 200,
+   "regions": [
+    "巨木森林"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "wheat",
+   "name": "小麥",
+   "icon": "🌾",
+   "category": "食材",
+   "grade": 1,
+   "price": 40,
+   "regions": [
+    "雙河平原"
+   ],
+   "sources": [
+    "農畜",
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "meat",
+   "name": "肉",
+   "icon": "🍖",
+   "category": "食材",
+   "grade": 1,
+   "price": 120,
+   "regions": [],
+   "sources": [
+    "農畜",
+    "狩獵"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "salt",
+   "name": "鹽",
+   "icon": "🧂",
+   "category": "食材",
+   "grade": 1,
+   "price": 60,
+   "regions": [
+    "潮痕海岸"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "pearl",
+   "name": "珍珠",
+   "icon": "⚪",
+   "category": "寶石",
+   "grade": 3,
+   "price": 2500,
+   "regions": [
+    "潮痕海岸"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "spice",
+   "name": "香料",
+   "icon": "🌶️",
+   "category": "食材",
+   "grade": 2,
+   "price": 400,
+   "regions": [
+    "赤砂沙漠"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "glass_sand",
+   "name": "玻璃砂",
+   "icon": "⏳",
+   "category": "礦石",
+   "grade": 1,
+   "price": 120,
+   "regions": [
+    "赤砂沙漠"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "dye",
+   "name": "染料",
+   "icon": "🎨",
+   "category": "工藝",
+   "grade": 2,
+   "price": 300,
+   "regions": [
+    "王都 索拉"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  },
+  {
+   "id": "parts",
+   "name": "精工零件",
+   "icon": "⚙️",
+   "category": "工藝",
+   "grade": 2,
+   "price": 600,
+   "regions": [
+    "王都 索拉"
+   ],
+   "sources": [
+    "特產"
+   ],
+   "desc": ""
+  }
+ ],
+ "qualities": [
+  {
+   "id": 0,
+   "name": "一般",
+   "statMul": 1.0,
+   "priceMul": 1.0,
+   "skillsMin": 0,
+   "skillsMax": 0
+  },
+  {
+   "id": 1,
+   "name": "優良",
+   "statMul": 1.3,
+   "priceMul": 3.0,
+   "skillsMin": 0,
+   "skillsMax": 1
+  },
+  {
+   "id": 2,
+   "name": "上級",
+   "statMul": 1.7,
+   "priceMul": 10.0,
+   "skillsMin": 1,
+   "skillsMax": 1
+  },
+  {
+   "id": 3,
+   "name": "傳奇",
+   "statMul": 2.5,
+   "priceMul": 60.0,
+   "skillsMin": 1,
+   "skillsMax": 2
+  }
+ ],
+ "titles": [
+  {
+   "id": "plain",
+   "name": "平凡的",
+   "quality": 0,
+   "kinds": [],
+   "bias": {},
+   "skills": [],
+   "weight": 5
+  },
+  {
+   "id": "crude",
+   "name": "粗製的",
+   "quality": 0,
+   "kinds": [],
+   "bias": {
+    "atk": 0.9,
+    "def": 0.9
+   },
+   "skills": [],
+   "weight": 3
+  },
+  {
+   "id": "sturdy",
+   "name": "堅固的",
+   "quality": 0,
+   "kinds": [],
+   "bias": {
+    "def": 1.15,
+    "spd": 0.95
+   },
+   "skills": [],
+   "weight": 2
+  },
+  {
+   "id": "light",
+   "name": "輕巧的",
+   "quality": 0,
+   "kinds": [],
+   "bias": {
+    "spd": 1.15,
+    "atk": 0.95
+   },
+   "skills": [],
+   "weight": 2
+  },
+  {
+   "id": "fine",
+   "name": "精工的",
+   "quality": 1,
+   "kinds": [],
+   "bias": {
+    "atk": 1.1,
+    "def": 1.1
+   },
+   "skills": [],
+   "weight": 4
+  },
+  {
+   "id": "sharp",
+   "name": "銳利的",
+   "quality": 1,
+   "kinds": [
+    "weapon"
+   ],
+   "bias": {
+    "atk": 1.25
+   },
+   "skills": [],
+   "weight": 3
+  },
+  {
+   "id": "thick",
+   "name": "厚實的",
+   "quality": 1,
+   "kinds": [
+    "armor",
+    "accessory"
+   ],
+   "bias": {
+    "def": 1.25
+   },
+   "skills": [],
+   "weight": 3
+  },
+  {
+   "id": "apprentice",
+   "name": "學徒的",
+   "quality": 1,
+   "kinds": [],
+   "bias": {},
+   "skills": [
+    "xp_up"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "masterwork",
+   "name": "名匠的",
+   "quality": 2,
+   "kinds": [],
+   "bias": {
+    "atk": 1.2,
+    "def": 1.2
+   },
+   "skills": [],
+   "weight": 4
+  },
+  {
+   "id": "gale",
+   "name": "疾風的",
+   "quality": 2,
+   "kinds": [
+    "weapon",
+    "accessory"
+   ],
+   "bias": {
+    "spd": 1.3
+   },
+   "skills": [
+    "swift"
+   ],
+   "weight": 3
+  },
+  {
+   "id": "guardian",
+   "name": "守護者的",
+   "quality": 2,
+   "kinds": [
+    "armor",
+    "accessory"
+   ],
+   "bias": {
+    "def": 1.3
+   },
+   "skills": [
+    "guard"
+   ],
+   "weight": 3
+  },
+  {
+   "id": "scavenger",
+   "name": "拾荒者的",
+   "quality": 2,
+   "kinds": [],
+   "bias": {},
+   "skills": [
+    "drop_up"
+   ],
+   "weight": 2
+  },
+  {
+   "id": "frostfang",
+   "name": "霜溪之牙",
+   "quality": 3,
+   "kinds": [
+    "weapon"
+   ],
+   "bias": {
+    "atk": 1.5
+   },
+   "skills": [
+    "frost_strike"
+   ],
+   "weight": 1,
+   "lore": "傳說是霜溪鎮第一位鐵匠，用北境戰爭留下的寒鐵打造的劍。"
+  },
+  {
+   "id": "dawnshield",
+   "name": "晨曦之盾",
+   "quality": 3,
+   "kinds": [
+    "armor"
+   ],
+   "bias": {
+    "def": 1.5
+   },
+   "skills": [
+    "guard"
+   ],
+   "weight": 1,
+   "lore": "據說穿上它的人，從來沒有在天亮前倒下。"
+  },
+  {
+   "id": "starseal",
+   "name": "星印",
+   "quality": 3,
+   "kinds": [
+    "accessory"
+   ],
+   "bias": {
+    "atk": 1.3,
+    "def": 1.3
+   },
+   "skills": [
+    "xp_up",
+    "drop_up"
+   ],
+   "weight": 1,
+   "lore": "刻著守門人一族的星紋，和北方的封印有關。"
+  },
+  {
+   "id": "wildheart",
+   "name": "荒野之心",
+   "quality": 3,
+   "kinds": [],
+   "bias": {
+    "spd": 1.4
+   },
+   "skills": [
+    "swift"
+   ],
+   "weight": 1,
+   "lore": "帶著森林與風的氣息，只有和自然共處的工匠做得出來。"
+  }
+ ],
+ "items": [
+  {
+   "id": "iron_sword",
+   "name": "鐵劍",
+   "icon": "🗡️",
+   "kind": "weapon",
+   "shop": "weapon",
+   "shopLv": 1,
+   "stats": {
+    "atk": 6
+   },
+   "difficulty": 1
+  },
+  {
+   "id": "hunting_bow",
+   "name": "獵弓",
+   "icon": "🏹",
+   "kind": "weapon",
+   "shop": "weapon",
+   "shopLv": 1,
+   "stats": {
+    "atk": 5,
+    "spd": 0.5
+   },
+   "difficulty": 2
+  },
+  {
+   "id": "steel_sword",
+   "name": "精鋼劍",
+   "icon": "⚔️",
+   "kind": "weapon",
+   "shop": "weapon",
+   "shopLv": 2,
+   "stats": {
+    "atk": 10
+   },
+   "difficulty": 3
+  },
+  {
+   "id": "crystal_blade",
+   "name": "魔晶劍",
+   "icon": "🔱",
+   "kind": "weapon",
+   "shop": "weapon",
+   "shopLv": 3,
+   "stats": {
+    "atk": 15
+   },
+   "difficulty": 6
+  },
+  {
+   "id": "leather_armor",
+   "name": "皮甲",
+   "icon": "🦺",
+   "kind": "armor",
+   "shop": "armor",
+   "shopLv": 1,
+   "stats": {
+    "def": 4
+   },
+   "difficulty": 1
+  },
+  {
+   "id": "chainmail",
+   "name": "鎖子甲",
+   "icon": "🛡️",
+   "kind": "armor",
+   "shop": "armor",
+   "shopLv": 2,
+   "stats": {
+    "def": 7
+   },
+   "difficulty": 3
+  },
+  {
+   "id": "frost_plate",
+   "name": "寒鐵鎧",
+   "icon": "🛡️",
+   "kind": "armor",
+   "shop": "armor",
+   "shopLv": 3,
+   "stats": {
+    "def": 11,
+    "spd": -0.3
+   },
+   "difficulty": 6
+  },
+  {
+   "id": "bone_charm",
+   "name": "骨護符",
+   "icon": "📿",
+   "kind": "accessory",
+   "shop": "armor",
+   "shopLv": 1,
+   "stats": {
+    "def": 1,
+    "hp": 10
+   },
+   "difficulty": 2
+  },
+  {
+   "id": "crystal_pendant",
+   "name": "魔晶墜飾",
+   "icon": "💠",
+   "kind": "accessory",
+   "shop": "armor",
+   "shopLv": 3,
+   "stats": {
+    "atk": 3,
+    "def": 3
+   },
+   "difficulty": 7
+  },
+  {
+   "id": "potion",
+   "name": "藥水",
+   "icon": "🧪",
+   "kind": "consumable",
+   "shop": "apothecary",
+   "shopLv": 1,
+   "stats": {
+    "heal": 30
+   },
+   "difficulty": 1
+  },
+  {
+   "id": "hi_potion",
+   "name": "上級藥水",
+   "icon": "⚗️",
+   "kind": "consumable",
+   "shop": "apothecary",
+   "shopLv": 2,
+   "stats": {
+    "heal": 70
+   },
+   "difficulty": 4
+  },
+  {
+   "id": "ration",
+   "name": "乾糧",
+   "icon": "🍞",
+   "kind": "consumable",
+   "shop": "tavern",
+   "shopLv": 1,
+   "stats": {
+    "heal": 10
+   },
+   "difficulty": 1
+  }
+ ],
+ "recipes": [
+  {
+   "item": "iron_sword",
+   "mats": {
+    "ore": 3
+   },
+   "hours": 8,
+   "skill": "smithing",
+   "yield": 1
+  },
+  {
+   "item": "hunting_bow",
+   "mats": {
+    "wood": 2,
+    "hide": 1
+   },
+   "hours": 8,
+   "skill": null,
+   "yield": 1
+  },
+  {
+   "item": "steel_sword",
+   "mats": {
+    "ore": 4,
+    "bone": 1
+   },
+   "hours": 14,
+   "skill": "smithing",
+   "yield": 1
+  },
+  {
+   "item": "crystal_blade",
+   "mats": {
+    "ore": 4,
+    "crystal": 1
+   },
+   "hours": 20,
+   "skill": "smithing",
+   "yield": 1
+  },
+  {
+   "item": "leather_armor",
+   "mats": {
+    "hide": 3
+   },
+   "hours": 8,
+   "skill": "tailoring",
+   "yield": 1
+  },
+  {
+   "item": "chainmail",
+   "mats": {
+    "ore": 4,
+    "hide": 1
+   },
+   "hours": 14,
+   "skill": "smithing",
+   "yield": 1
+  },
+  {
+   "item": "frost_plate",
+   "mats": {
+    "frost_ore": 3,
+    "frost_hide": 1
+   },
+   "hours": 20,
+   "skill": "smithing",
+   "yield": 1
+  },
+  {
+   "item": "bone_charm",
+   "mats": {
+    "bone": 2
+   },
+   "hours": 6,
+   "skill": null,
+   "yield": 1
+  },
+  {
+   "item": "crystal_pendant",
+   "mats": {
+    "crystal": 1,
+    "bone": 1
+   },
+   "hours": 16,
+   "skill": null,
+   "yield": 1
+  },
+  {
+   "item": "potion",
+   "mats": {
+    "herb": 1
+   },
+   "hours": 5,
+   "skill": "alchemy",
+   "yield": 2
+  },
+  {
+   "item": "hi_potion",
+   "mats": {
+    "herb": 2,
+    "mushroom": 1
+   },
+   "hours": 8,
+   "skill": "alchemy",
+   "yield": 2
+  },
+  {
+   "item": "ration",
+   "mats": {
+    "wheat": 2,
+    "meat": 1
+   },
+   "hours": 4,
+   "skill": null,
+   "yield": 4
+  }
+ ],
+ "skills": [
+  {
+   "id": "xp_up",
+   "name": "學徒的心得",
+   "kind": "combat",
+   "effect": {
+    "xp": 0.1
+   },
+   "maxLv": 5,
+   "from": [
+    "裝備",
+    "書籍"
+   ],
+   "desc": "得到的經驗 +10%／級"
+  },
+  {
+   "id": "drop_up",
+   "name": "拾荒的眼光",
+   "kind": "combat",
+   "effect": {
+    "drop": 0.1
+   },
+   "maxLv": 5,
+   "from": [
+    "裝備",
+    "書籍"
+   ],
+   "desc": "素材掉落 +10%／級"
+  },
+  {
+   "id": "frost_strike",
+   "name": "霜擊",
+   "kind": "combat",
+   "effect": {
+    "atk": 4
+   },
+   "maxLv": 5,
+   "from": [
+    "裝備"
+   ],
+   "desc": "攻擊 +4／級"
+  },
+  {
+   "id": "guard",
+   "name": "堅守",
+   "kind": "combat",
+   "effect": {
+    "def": 3
+   },
+   "maxLv": 5,
+   "from": [
+    "裝備",
+    "導師"
+   ],
+   "desc": "防禦 +3／級"
+  },
+  {
+   "id": "swift",
+   "name": "迅捷",
+   "kind": "combat",
+   "effect": {
+    "spd": 0.5
+   },
+   "maxLv": 5,
+   "from": [
+    "裝備",
+    "導師"
+   ],
+   "desc": "速度 +0.5／級"
+  },
+  {
+   "id": "smithing",
+   "name": "鍛造",
+   "kind": "craft",
+   "effect": {
+    "craft": 0.1
+   },
+   "maxLv": 10,
+   "from": [
+    "導師",
+    "書籍"
+   ],
+   "desc": "武器、金屬防具的品質機率 +10%／級"
+  },
+  {
+   "id": "tailoring",
+   "name": "縫製",
+   "kind": "craft",
+   "effect": {
+    "craft": 0.1
+   },
+   "maxLv": 10,
+   "from": [
+    "導師",
+    "書籍"
+   ],
+   "desc": "皮革、布料防具的品質機率 +10%／級"
+  },
+  {
+   "id": "alchemy",
+   "name": "鍊金",
+   "kind": "craft",
+   "effect": {
+    "craft": 0.1
+   },
+   "maxLv": 10,
+   "from": [
+    "導師",
+    "書籍"
+   ],
+   "desc": "藥水的品質機率 +10%／級"
+  },
+  {
+   "id": "haggling",
+   "name": "議價",
+   "kind": "trade",
+   "effect": {
+    "sell": 0.05
+   },
+   "maxLv": 10,
+   "from": [
+    "書籍",
+    "天生"
+   ],
+   "desc": "客人願意付的價格 +5%／級"
+  },
+  {
+   "id": "management",
+   "name": "管理",
+   "kind": "trade",
+   "effect": {
+    "speed": 0.05
+   },
+   "maxLv": 10,
+   "from": [
+    "書籍",
+    "導師"
+   ],
+   "desc": "店員與工匠的效率 +5%／級"
+  }
+ ]
+}
