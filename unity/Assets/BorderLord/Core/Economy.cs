@@ -90,15 +90,22 @@ namespace BorderLord.Core
 
         public static bool IsGearItem(string item) { var it = Catalog.Loaded ? Catalog.Item(item) : null; return it != null && ItemData.GearKinds.Contains(it.Kind); }
 
-        /// <summary>
-        /// 地城的掉落表：原本的基本素材，加上物件目錄裡標了這個地城的魔物素材（boss 標記的只有首領掉）
-        /// </summary>
-        public static string[] DungeonDrops(int dungeon, bool boss)
+        /// <summary>一般魔物掉魔物素材的機率（另外擲，和基本素材分開）</summary>
+        public const double MonsterMatDrop = 0.3;
+
+        /// <summary>這個地城的魔物素材（物件目錄裡標了 dungeon 的）；首領優先掉 boss 標記的</summary>
+        public static string[] MonsterMats(int dungeon, bool boss)
         {
-            var baseTable = Data.Dungeons[dungeon].Drops;
-            if (!Catalog.Loaded) return baseTable;
-            var extra = Catalog.Data.Materials.Where(m => m.Dungeon == dungeon && (boss || !m.Boss)).Select(m => m.Id).ToArray();
-            return baseTable.Concat(extra).ToArray();
+            if (!Catalog.Loaded) return new string[0];
+            var all = Catalog.Data.Materials.Where(m => m.Dungeon == dungeon).ToList();
+            var pick = boss && all.Any(m => m.Boss) ? all.Where(m => m.Boss) : all.Where(m => !m.Boss);
+            return pick.Select(m => m.Id).ToArray();
+        }
+
+        public static string RollMonsterMat(Game g, int dungeon, bool boss, double chance)
+        {
+            var t = MonsterMats(dungeon, boss);
+            return t.Length == 0 ? null : RollDrop(g, t, chance);
         }
 
         public static string ItemName(string item) => IsGearItem(item) ? Catalog.Item(item).Name : Data.Recipes.TryGetValue(item, out var r) ? r.Name : item;

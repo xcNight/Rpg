@@ -324,10 +324,11 @@ namespace BorderLord.Core
             {
                 Title = "🦹 小偷",
                 Text = (g, e) => "昨晚有人撬開了倉庫的鎖，幸好巡夜的人發現得早，只被偷走一點。",
-                Weight = g => g.Items.Values.Sum() >= 10 ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
+                // 雇過人守夜就不會再來（旗標 night_watch）
+                Weight = g => g.Items.Values.Sum() >= 10 && !g.Story.Flags.Contains("night_watch") ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "雇人守夜（2,000 艾格爾）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; return "之後再也沒人敢打倉庫的主意。"; } },
+                    new Choice { Label = "雇人守夜（2,000 艾格爾）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; g.Story.Flags.Add("night_watch"); return "之後再也沒人敢打倉庫的主意。"; } },
                     new Choice
                     {
                         Label = "算了，換個鎖（被偷走一些素材）",

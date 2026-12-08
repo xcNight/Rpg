@@ -210,7 +210,7 @@
 迷霧森林,unity/Assets/BorderLord/Core/Data.cs:191
 野狼,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
 毒蘑菇人,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
-森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304 unity/Assets/BorderLord/Core/Sim.cs:1549
+森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304 unity/Assets/BorderLord/Core/Sim.cs:1552
 霧中巨熊,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
 廢棄礦坑,unity/Assets/BorderLord/Core/Data.cs:192
 礦坑蜘蛛,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:305
@@ -297,7 +297,7 @@
 ⬆️ {0}升到 {1} 級。,unity/Assets/BorderLord/Core/Day.cs:125 unity/Assets/BorderLord/Core/Sim.cs:687
 （測試）直接攻破了{0}。,unity/Assets/BorderLord/Core/DevTools.cs:50
 （測試）跳到第 {0} 章開頭。,unity/Assets/BorderLord/Core/DevTools.cs:98
-✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:192
+✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:199
 某人,unity/Assets/BorderLord/Core/Events.cs:35
 買 {0}（{1}）,unity/Assets/BorderLord/Core/Events.cs:65
 買到了 {0}。,unity/Assets/BorderLord/Core/Events.cs:71
@@ -306,7 +306,7 @@
 "賣 🦴骨頭 ×3（得 2,400 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:88
 骨頭不夠,unity/Assets/BorderLord/Core/Events.cs:89
 商人收下了骨頭。,unity/Assets/BorderLord/Core/Events.cs:94
-不需要,unity/Assets/BorderLord/Core/Events.cs:97 unity/Assets/BorderLord/Core/Events.cs:597
+不需要,unity/Assets/BorderLord/Core/Events.cs:97 unity/Assets/BorderLord/Core/Events.cs:598
 商隊繼續上路了。,unity/Assets/BorderLord/Core/Events.cs:97
 🎻 吟遊詩人,unity/Assets/BorderLord/Core/Events.cs:102
 一位吟遊詩人想為領地寫一首歌，傳唱到各地。只要一點贊助。,unity/Assets/BorderLord/Core/Events.cs:103
@@ -406,143 +406,143 @@
 好幾個人病倒了好幾天。,unity/Assets/BorderLord/Core/Events.cs:318
 🦹 小偷,unity/Assets/BorderLord/Core/Events.cs:325
 昨晚有人撬開了倉庫的鎖，幸好巡夜的人發現得早，只被偷走一點。,unity/Assets/BorderLord/Core/Events.cs:326
-"雇人守夜（2,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:330
-之後再也沒人敢打倉庫的主意。,unity/Assets/BorderLord/Core/Events.cs:330
-算了，換個鎖（被偷走一些素材）,unity/Assets/BorderLord/Core/Events.cs:333
-還好倉庫是空的。,unity/Assets/BorderLord/Core/Events.cs:338
-{0}{1}少了 {2} 個。,unity/Assets/BorderLord/Core/Events.cs:342
-🕵️ 可疑的人,unity/Assets/BorderLord/Core/Events.cs:349
-守兵抓到一個在城牆附近畫地圖的人，他說自己只是旅人。,unity/Assets/BorderLord/Core/Events.cs:350
-"花錢買他的情報（2,000 艾格爾，下次突襲晚 2 天）",unity/Assets/BorderLord/Core/Events.cs:356
-他招出魔物的動向，守兵趕緊做了準備。,unity/Assets/BorderLord/Core/Events.cs:362
-交給哈爾德隊長（信任度 +3）,unity/Assets/BorderLord/Core/Events.cs:365
-哈爾德把他關進了地牢。,unity/Assets/BorderLord/Core/Events.cs:365
-🙋 自薦的冒險者,unity/Assets/BorderLord/Core/Events.cs:372
-一位經驗豐富的冒險者聽說了公會的名聲，想免費加入。,unity/Assets/BorderLord/Core/Events.cs:373
-歡迎加入,unity/Assets/BorderLord/Core/Events.cs:379
-公會的冒險者滿了,unity/Assets/BorderLord/Core/Events.cs:380
-{0}（{1} {2} 級）加入了公會，可以在「公會 → 團隊」安排。,unity/Assets/BorderLord/Core/Events.cs:388
-名額不夠，婉拒,unity/Assets/BorderLord/Core/Events.cs:391
-他說下次再來。,unity/Assets/BorderLord/Core/Events.cs:391
-🤧 生病,unity/Assets/BorderLord/Core/Events.cs:396
-{0}發燒躺在床上，看起來很不舒服。,unity/Assets/BorderLord/Core/Events.cs:397
-"請醫生（1,600 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:402
-吃了藥，隔天就生龍活虎。,unity/Assets/BorderLord/Core/Events.cs:402
-讓他多休息（血量減半）,unity/Assets/BorderLord/Core/Events.cs:403
-病好得很慢。,unity/Assets/BorderLord/Core/Events.cs:403
-💕 婚禮,unity/Assets/BorderLord/Core/Events.cs:408
-{0}和{1}決定結婚了！,unity/Assets/BorderLord/Core/Events.cs:409
-"在公會辦婚禮（2,400 艾格爾，兩人經驗 +60、聲望 +3）",unity/Assets/BorderLord/Core/Events.cs:416
-整個公會都喝醉了。,unity/Assets/BorderLord/Core/Events.cs:423
-送上祝福,unity/Assets/BorderLord/Core/Events.cs:426
-兩人很開心。,unity/Assets/BorderLord/Core/Events.cs:426
-💸 賭債,unity/Assets/BorderLord/Core/Events.cs:431
-{0}在酒館欠了一大筆賭債，債主找上門來了。,unity/Assets/BorderLord/Core/Events.cs:432
-"幫他還（2,800 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:437
-他發誓再也不賭了。,unity/Assets/BorderLord/Core/Events.cs:437
-讓他自己想辦法,unity/Assets/BorderLord/Core/Events.cs:440
-{0}連夜逃出了霜溪鎮。,unity/Assets/BorderLord/Core/Events.cs:447
-他把身上的錢都賠光了。,unity/Assets/BorderLord/Core/Events.cs:451
-🍺 酒館鬧事,unity/Assets/BorderLord/Core/Events.cs:458
-{0}喝醉了，在酒館砸壞了好幾張桌子。,unity/Assets/BorderLord/Core/Events.cs:459
-"公會賠償（1,600 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:464
-老闆收下錢，不再追究。,unity/Assets/BorderLord/Core/Events.cs:464
-要他自己賠（聲望 −2）,unity/Assets/BorderLord/Core/Events.cs:465
-鎮民說公會的人都是酒鬼。,unity/Assets/BorderLord/Core/Events.cs:465
-🗡️ 退役劍士,unity/Assets/BorderLord/Core/Events.cs:470
-一位退役的老劍士路過，看了{0}練劍，說可以教他幾招。,unity/Assets/BorderLord/Core/Events.cs:471
-"請他指導（4,000 艾格爾，經驗 +150）",unity/Assets/BorderLord/Core/Events.cs:478
-練了一整天，進步很多。,unity/Assets/BorderLord/Core/Events.cs:480
-"請他幫忙打磨武器（2,400 艾格爾，武器 +1）",unity/Assets/BorderLord/Core/Events.cs:484
-這個人已經不在了,unity/Assets/BorderLord/Core/Events.cs:485 unity/Assets/BorderLord/Core/Hands.cs:68
-武器已經是最好的了,unity/Assets/BorderLord/Core/Events.cs:485
-劍刃閃閃發亮。,unity/Assets/BorderLord/Core/Events.cs:486
-謝謝，不用了,unity/Assets/BorderLord/Core/Events.cs:488
-老劍士笑了笑，繼續上路。,unity/Assets/BorderLord/Core/Events.cs:488
-💍 撿到的戒指,unity/Assets/BorderLord/Core/Events.cs:493
-{0}在野外撿到一枚刻著家徽的金戒指。,unity/Assets/BorderLord/Core/Events.cs:494
-找回失主（聲望 +3、信任度 +2）,unity/Assets/BorderLord/Core/Events.cs:499
-原來是鎮上地主的傳家戒指，他千恩萬謝。,unity/Assets/BorderLord/Core/Events.cs:499
-"賣掉（+2,800 艾格爾，聲望 −2）",unity/Assets/BorderLord/Core/Events.cs:500
-沒多久，鎮上就傳出公會私吞失物的閒話。,unity/Assets/BorderLord/Core/Events.cs:500
-🏆 比武大會,unity/Assets/BorderLord/Core/Events.cs:505
-鎮民提議舉辦比武大會，讓冒險者一較高下。,unity/Assets/BorderLord/Core/Events.cs:506
-"舉辦（3,200 艾格爾，聲望 +5，冠軍經驗 +100）",unity/Assets/BorderLord/Core/Events.cs:512
-參賽的人太少，只辦了一場表演賽。,unity/Assets/BorderLord/Core/Events.cs:519
-{0}拿下了冠軍！,unity/Assets/BorderLord/Core/Events.cs:521
-太危險了,unity/Assets/BorderLord/Core/Events.cs:524
-大家有點掃興。,unity/Assets/BorderLord/Core/Events.cs:524
-🐈 公會的貓,unity/Assets/BorderLord/Core/Events.cs:529
-一隻流浪貓跑進公會，賴在櫃台上不走了。,unity/Assets/BorderLord/Core/Events.cs:530
-收養牠（鎮上的人回復 20% 血量）,unity/Assets/BorderLord/Core/Events.cs:536
-大家搶著摸牠，心情都變好了。,unity/Assets/BorderLord/Core/Events.cs:543
-把牠抱出去,unity/Assets/BorderLord/Core/Events.cs:546
-牠回頭看了你一眼。,unity/Assets/BorderLord/Core/Events.cs:546
-🐺 狼群,unity/Assets/BorderLord/Core/Events.cs:553
-狼群接連咬死了牧場的羊，牧場主人來公會求救。,unity/Assets/BorderLord/Core/Events.cs:554
-派鎮上的人去趕（經驗 +30、毛皮 +4，受一點傷）,unity/Assets/BorderLord/Core/Events.cs:560
-狼群被趕回了森林深處。,unity/Assets/BorderLord/Core/Events.cs:571
-"出錢請獵人（2,000 艾格爾，信任度 +2）",unity/Assets/BorderLord/Core/Events.cs:574
-獵人們設下陷阱，抓到了狼王。,unity/Assets/BorderLord/Core/Events.cs:574
-沒空理（信任度 −3）,unity/Assets/BorderLord/Core/Events.cs:575
-牧場主人氣沖沖地去找領主了。,unity/Assets/BorderLord/Core/Events.cs:575
-🌼 藥草盛開,unity/Assets/BorderLord/Core/Events.cs:580
-城外的山坡上，藥草一夜之間開滿了。,unity/Assets/BorderLord/Core/Events.cs:581
-派人去採（藥草 +6）,unity/Assets/BorderLord/Core/Events.cs:585
-倉庫裡飄著藥草香。,unity/Assets/BorderLord/Core/Events.cs:585
-"把採集權賣給藥商（+2,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:586
-藥商帶著工人來採。,unity/Assets/BorderLord/Core/Events.cs:586
-🏹 老獵人,unity/Assets/BorderLord/Core/Events.cs:591
-一位要回鄉的老獵人，想把存下來的毛皮和骨頭便宜賣掉。,unity/Assets/BorderLord/Core/Events.cs:592
-老獵人背著行囊走了。,unity/Assets/BorderLord/Core/Events.cs:597
-☄️ 流星,unity/Assets/BorderLord/Core/Events.cs:602
-昨夜一顆流星落在城外，落地的地方還在發光。,unity/Assets/BorderLord/Core/Events.cs:603
-派人去撿（魔晶 +2）,unity/Assets/BorderLord/Core/Events.cs:607
-隕石裡藏著兩顆魔晶。,unity/Assets/BorderLord/Core/Events.cs:607
-許個願（聲望 +1）,unity/Assets/BorderLord/Core/Events.cs:608
-大家都說今年會是好年。,unity/Assets/BorderLord/Core/Events.cs:608
-🗿 古代遺物,unity/Assets/BorderLord/Core/Events.cs:613
-冒險者從地城帶回一尊刻著奇怪文字的石像。,unity/Assets/BorderLord/Core/Events.cs:614
-"賣給收藏家（+6,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:618
-收藏家開心地把石像運走了。,unity/Assets/BorderLord/Core/Events.cs:618
-獻給領主（信任度 +6）,unity/Assets/BorderLord/Core/Events.cs:619
-艾莉諾說這跟她父親的研究有關。,unity/Assets/BorderLord/Core/Events.cs:619
-擺在公會大廳（聲望 +4）,unity/Assets/BorderLord/Core/Events.cs:620
-來訪的冒險者都會停下來看。,unity/Assets/BorderLord/Core/Events.cs:620
-🔮 占卜師,unity/Assets/BorderLord/Core/Events.cs:625
-一位占卜師說能看見公會的財運，只收一點占卜費。,unity/Assets/BorderLord/Core/Events.cs:626
-"占卜看看（1,200 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:632
-"照她說的方向去找，真的在舊倉庫裡找到一袋錢（+3,600 艾格爾）！",unity/Assets/BorderLord/Core/Events.cs:640
-她說了一堆聽不懂的話就走了。,unity/Assets/BorderLord/Core/Events.cs:642
-不信這個,unity/Assets/BorderLord/Core/Events.cs:645
-占卜師搖搖頭。,unity/Assets/BorderLord/Core/Events.cs:645
-📦 走私商人,unity/Assets/BorderLord/Core/Events.cs:650
-一個鬼鬼祟祟的商人說手上有便宜的魔晶，但來路不明。,unity/Assets/BorderLord/Core/Events.cs:651
-"偷偷買下（4,000 艾格爾，魔晶 +2，可能被領主發現）",unity/Assets/BorderLord/Core/Events.cs:657
-買到了魔晶，可是消息傳到了領主耳裡（信任度 −8）。,unity/Assets/BorderLord/Core/Events.cs:666
-買到了兩顆魔晶，沒人發現。,unity/Assets/BorderLord/Core/Events.cs:668
-向守兵檢舉（信任度 +4）,unity/Assets/BorderLord/Core/Events.cs:671
-走私商人被趕出了霜溪鎮。,unity/Assets/BorderLord/Core/Events.cs:671
-當作沒看到,unity/Assets/BorderLord/Core/Events.cs:672
-他摸摸鼻子走了。,unity/Assets/BorderLord/Core/Events.cs:672
-🗣️ 流言,unity/Assets/BorderLord/Core/Events.cs:679
-競爭的商人,unity/Assets/BorderLord/Core/Events.cs:680
-{0}到處說公會的裝備是便宜貨。,unity/Assets/BorderLord/Core/Events.cs:680
-"請吟遊詩人幫忙說好話（2,400 艾格爾，聲望 +3）",unity/Assets/BorderLord/Core/Events.cs:684
-新的歌謠很快蓋過了流言。,unity/Assets/BorderLord/Core/Events.cs:684
-當面找他理論,unity/Assets/BorderLord/Core/Events.cs:687
-兩邊吵得更凶了（和對方的關係 −10）。,unity/Assets/BorderLord/Core/Events.cs:693
-不理他（聲望 −3）,unity/Assets/BorderLord/Core/Events.cs:696
-有些冒險者真的信了。,unity/Assets/BorderLord/Core/Events.cs:696
-🤝 合夥人的心意,unity/Assets/BorderLord/Core/Events.cs:701
-合夥的商人,unity/Assets/BorderLord/Core/Events.cs:702
-{0}的商隊回來了，分了一批貨給公會。,unity/Assets/BorderLord/Core/Events.cs:702
-收下（礦石 +4、藥草 +4）,unity/Assets/BorderLord/Core/Events.cs:706
-倉庫又滿了一點。,unity/Assets/BorderLord/Core/Events.cs:706
-請對方留著賣（和對方的關係 +10）,unity/Assets/BorderLord/Core/Events.cs:709
-合作更順利了。,unity/Assets/BorderLord/Core/Events.cs:715
-沒有事件,unity/Assets/BorderLord/Core/Events.cs:761
-沒有這個選項,unity/Assets/BorderLord/Core/Events.cs:763
+"雇人守夜（2,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:331
+之後再也沒人敢打倉庫的主意。,unity/Assets/BorderLord/Core/Events.cs:331
+算了，換個鎖（被偷走一些素材）,unity/Assets/BorderLord/Core/Events.cs:334
+還好倉庫是空的。,unity/Assets/BorderLord/Core/Events.cs:339
+{0}{1}少了 {2} 個。,unity/Assets/BorderLord/Core/Events.cs:343
+🕵️ 可疑的人,unity/Assets/BorderLord/Core/Events.cs:350
+守兵抓到一個在城牆附近畫地圖的人，他說自己只是旅人。,unity/Assets/BorderLord/Core/Events.cs:351
+"花錢買他的情報（2,000 艾格爾，下次突襲晚 2 天）",unity/Assets/BorderLord/Core/Events.cs:357
+他招出魔物的動向，守兵趕緊做了準備。,unity/Assets/BorderLord/Core/Events.cs:363
+交給哈爾德隊長（信任度 +3）,unity/Assets/BorderLord/Core/Events.cs:366
+哈爾德把他關進了地牢。,unity/Assets/BorderLord/Core/Events.cs:366
+🙋 自薦的冒險者,unity/Assets/BorderLord/Core/Events.cs:373
+一位經驗豐富的冒險者聽說了公會的名聲，想免費加入。,unity/Assets/BorderLord/Core/Events.cs:374
+歡迎加入,unity/Assets/BorderLord/Core/Events.cs:380
+公會的冒險者滿了,unity/Assets/BorderLord/Core/Events.cs:381
+{0}（{1} {2} 級）加入了公會，可以在「公會 → 團隊」安排。,unity/Assets/BorderLord/Core/Events.cs:389
+名額不夠，婉拒,unity/Assets/BorderLord/Core/Events.cs:392
+他說下次再來。,unity/Assets/BorderLord/Core/Events.cs:392
+🤧 生病,unity/Assets/BorderLord/Core/Events.cs:397
+{0}發燒躺在床上，看起來很不舒服。,unity/Assets/BorderLord/Core/Events.cs:398
+"請醫生（1,600 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:403
+吃了藥，隔天就生龍活虎。,unity/Assets/BorderLord/Core/Events.cs:403
+讓他多休息（血量減半）,unity/Assets/BorderLord/Core/Events.cs:404
+病好得很慢。,unity/Assets/BorderLord/Core/Events.cs:404
+💕 婚禮,unity/Assets/BorderLord/Core/Events.cs:409
+{0}和{1}決定結婚了！,unity/Assets/BorderLord/Core/Events.cs:410
+"在公會辦婚禮（2,400 艾格爾，兩人經驗 +60、聲望 +3）",unity/Assets/BorderLord/Core/Events.cs:417
+整個公會都喝醉了。,unity/Assets/BorderLord/Core/Events.cs:424
+送上祝福,unity/Assets/BorderLord/Core/Events.cs:427
+兩人很開心。,unity/Assets/BorderLord/Core/Events.cs:427
+💸 賭債,unity/Assets/BorderLord/Core/Events.cs:432
+{0}在酒館欠了一大筆賭債，債主找上門來了。,unity/Assets/BorderLord/Core/Events.cs:433
+"幫他還（2,800 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:438
+他發誓再也不賭了。,unity/Assets/BorderLord/Core/Events.cs:438
+讓他自己想辦法,unity/Assets/BorderLord/Core/Events.cs:441
+{0}連夜逃出了霜溪鎮。,unity/Assets/BorderLord/Core/Events.cs:448
+他把身上的錢都賠光了。,unity/Assets/BorderLord/Core/Events.cs:452
+🍺 酒館鬧事,unity/Assets/BorderLord/Core/Events.cs:459
+{0}喝醉了，在酒館砸壞了好幾張桌子。,unity/Assets/BorderLord/Core/Events.cs:460
+"公會賠償（1,600 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:465
+老闆收下錢，不再追究。,unity/Assets/BorderLord/Core/Events.cs:465
+要他自己賠（聲望 −2）,unity/Assets/BorderLord/Core/Events.cs:466
+鎮民說公會的人都是酒鬼。,unity/Assets/BorderLord/Core/Events.cs:466
+🗡️ 退役劍士,unity/Assets/BorderLord/Core/Events.cs:471
+一位退役的老劍士路過，看了{0}練劍，說可以教他幾招。,unity/Assets/BorderLord/Core/Events.cs:472
+"請他指導（4,000 艾格爾，經驗 +150）",unity/Assets/BorderLord/Core/Events.cs:479
+練了一整天，進步很多。,unity/Assets/BorderLord/Core/Events.cs:481
+"請他幫忙打磨武器（2,400 艾格爾，武器 +1）",unity/Assets/BorderLord/Core/Events.cs:485
+這個人已經不在了,unity/Assets/BorderLord/Core/Events.cs:486 unity/Assets/BorderLord/Core/Hands.cs:68
+武器已經是最好的了,unity/Assets/BorderLord/Core/Events.cs:486
+劍刃閃閃發亮。,unity/Assets/BorderLord/Core/Events.cs:487
+謝謝，不用了,unity/Assets/BorderLord/Core/Events.cs:489
+老劍士笑了笑，繼續上路。,unity/Assets/BorderLord/Core/Events.cs:489
+💍 撿到的戒指,unity/Assets/BorderLord/Core/Events.cs:494
+{0}在野外撿到一枚刻著家徽的金戒指。,unity/Assets/BorderLord/Core/Events.cs:495
+找回失主（聲望 +3、信任度 +2）,unity/Assets/BorderLord/Core/Events.cs:500
+原來是鎮上地主的傳家戒指，他千恩萬謝。,unity/Assets/BorderLord/Core/Events.cs:500
+"賣掉（+2,800 艾格爾，聲望 −2）",unity/Assets/BorderLord/Core/Events.cs:501
+沒多久，鎮上就傳出公會私吞失物的閒話。,unity/Assets/BorderLord/Core/Events.cs:501
+🏆 比武大會,unity/Assets/BorderLord/Core/Events.cs:506
+鎮民提議舉辦比武大會，讓冒險者一較高下。,unity/Assets/BorderLord/Core/Events.cs:507
+"舉辦（3,200 艾格爾，聲望 +5，冠軍經驗 +100）",unity/Assets/BorderLord/Core/Events.cs:513
+參賽的人太少，只辦了一場表演賽。,unity/Assets/BorderLord/Core/Events.cs:520
+{0}拿下了冠軍！,unity/Assets/BorderLord/Core/Events.cs:522
+太危險了,unity/Assets/BorderLord/Core/Events.cs:525
+大家有點掃興。,unity/Assets/BorderLord/Core/Events.cs:525
+🐈 公會的貓,unity/Assets/BorderLord/Core/Events.cs:530
+一隻流浪貓跑進公會，賴在櫃台上不走了。,unity/Assets/BorderLord/Core/Events.cs:531
+收養牠（鎮上的人回復 20% 血量）,unity/Assets/BorderLord/Core/Events.cs:537
+大家搶著摸牠，心情都變好了。,unity/Assets/BorderLord/Core/Events.cs:544
+把牠抱出去,unity/Assets/BorderLord/Core/Events.cs:547
+牠回頭看了你一眼。,unity/Assets/BorderLord/Core/Events.cs:547
+🐺 狼群,unity/Assets/BorderLord/Core/Events.cs:554
+狼群接連咬死了牧場的羊，牧場主人來公會求救。,unity/Assets/BorderLord/Core/Events.cs:555
+派鎮上的人去趕（經驗 +30、毛皮 +4，受一點傷）,unity/Assets/BorderLord/Core/Events.cs:561
+狼群被趕回了森林深處。,unity/Assets/BorderLord/Core/Events.cs:572
+"出錢請獵人（2,000 艾格爾，信任度 +2）",unity/Assets/BorderLord/Core/Events.cs:575
+獵人們設下陷阱，抓到了狼王。,unity/Assets/BorderLord/Core/Events.cs:575
+沒空理（信任度 −3）,unity/Assets/BorderLord/Core/Events.cs:576
+牧場主人氣沖沖地去找領主了。,unity/Assets/BorderLord/Core/Events.cs:576
+🌼 藥草盛開,unity/Assets/BorderLord/Core/Events.cs:581
+城外的山坡上，藥草一夜之間開滿了。,unity/Assets/BorderLord/Core/Events.cs:582
+派人去採（藥草 +6）,unity/Assets/BorderLord/Core/Events.cs:586
+倉庫裡飄著藥草香。,unity/Assets/BorderLord/Core/Events.cs:586
+"把採集權賣給藥商（+2,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:587
+藥商帶著工人來採。,unity/Assets/BorderLord/Core/Events.cs:587
+🏹 老獵人,unity/Assets/BorderLord/Core/Events.cs:592
+一位要回鄉的老獵人，想把存下來的毛皮和骨頭便宜賣掉。,unity/Assets/BorderLord/Core/Events.cs:593
+老獵人背著行囊走了。,unity/Assets/BorderLord/Core/Events.cs:598
+☄️ 流星,unity/Assets/BorderLord/Core/Events.cs:603
+昨夜一顆流星落在城外，落地的地方還在發光。,unity/Assets/BorderLord/Core/Events.cs:604
+派人去撿（魔晶 +2）,unity/Assets/BorderLord/Core/Events.cs:608
+隕石裡藏著兩顆魔晶。,unity/Assets/BorderLord/Core/Events.cs:608
+許個願（聲望 +1）,unity/Assets/BorderLord/Core/Events.cs:609
+大家都說今年會是好年。,unity/Assets/BorderLord/Core/Events.cs:609
+🗿 古代遺物,unity/Assets/BorderLord/Core/Events.cs:614
+冒險者從地城帶回一尊刻著奇怪文字的石像。,unity/Assets/BorderLord/Core/Events.cs:615
+"賣給收藏家（+6,000 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:619
+收藏家開心地把石像運走了。,unity/Assets/BorderLord/Core/Events.cs:619
+獻給領主（信任度 +6）,unity/Assets/BorderLord/Core/Events.cs:620
+艾莉諾說這跟她父親的研究有關。,unity/Assets/BorderLord/Core/Events.cs:620
+擺在公會大廳（聲望 +4）,unity/Assets/BorderLord/Core/Events.cs:621
+來訪的冒險者都會停下來看。,unity/Assets/BorderLord/Core/Events.cs:621
+🔮 占卜師,unity/Assets/BorderLord/Core/Events.cs:626
+一位占卜師說能看見公會的財運，只收一點占卜費。,unity/Assets/BorderLord/Core/Events.cs:627
+"占卜看看（1,200 艾格爾）",unity/Assets/BorderLord/Core/Events.cs:633
+"照她說的方向去找，真的在舊倉庫裡找到一袋錢（+3,600 艾格爾）！",unity/Assets/BorderLord/Core/Events.cs:641
+她說了一堆聽不懂的話就走了。,unity/Assets/BorderLord/Core/Events.cs:643
+不信這個,unity/Assets/BorderLord/Core/Events.cs:646
+占卜師搖搖頭。,unity/Assets/BorderLord/Core/Events.cs:646
+📦 走私商人,unity/Assets/BorderLord/Core/Events.cs:651
+一個鬼鬼祟祟的商人說手上有便宜的魔晶，但來路不明。,unity/Assets/BorderLord/Core/Events.cs:652
+"偷偷買下（4,000 艾格爾，魔晶 +2，可能被領主發現）",unity/Assets/BorderLord/Core/Events.cs:658
+買到了魔晶，可是消息傳到了領主耳裡（信任度 −8）。,unity/Assets/BorderLord/Core/Events.cs:667
+買到了兩顆魔晶，沒人發現。,unity/Assets/BorderLord/Core/Events.cs:669
+向守兵檢舉（信任度 +4）,unity/Assets/BorderLord/Core/Events.cs:672
+走私商人被趕出了霜溪鎮。,unity/Assets/BorderLord/Core/Events.cs:672
+當作沒看到,unity/Assets/BorderLord/Core/Events.cs:673
+他摸摸鼻子走了。,unity/Assets/BorderLord/Core/Events.cs:673
+🗣️ 流言,unity/Assets/BorderLord/Core/Events.cs:680
+競爭的商人,unity/Assets/BorderLord/Core/Events.cs:681
+{0}到處說公會的裝備是便宜貨。,unity/Assets/BorderLord/Core/Events.cs:681
+"請吟遊詩人幫忙說好話（2,400 艾格爾，聲望 +3）",unity/Assets/BorderLord/Core/Events.cs:685
+新的歌謠很快蓋過了流言。,unity/Assets/BorderLord/Core/Events.cs:685
+當面找他理論,unity/Assets/BorderLord/Core/Events.cs:688
+兩邊吵得更凶了（和對方的關係 −10）。,unity/Assets/BorderLord/Core/Events.cs:694
+不理他（聲望 −3）,unity/Assets/BorderLord/Core/Events.cs:697
+有些冒險者真的信了。,unity/Assets/BorderLord/Core/Events.cs:697
+🤝 合夥人的心意,unity/Assets/BorderLord/Core/Events.cs:702
+合夥的商人,unity/Assets/BorderLord/Core/Events.cs:703
+{0}的商隊回來了，分了一批貨給公會。,unity/Assets/BorderLord/Core/Events.cs:703
+收下（礦石 +4、藥草 +4）,unity/Assets/BorderLord/Core/Events.cs:707
+倉庫又滿了一點。,unity/Assets/BorderLord/Core/Events.cs:707
+請對方留著賣（和對方的關係 +10）,unity/Assets/BorderLord/Core/Events.cs:710
+合作更順利了。,unity/Assets/BorderLord/Core/Events.cs:716
+沒有事件,unity/Assets/BorderLord/Core/Events.cs:762
+沒有這個選項,unity/Assets/BorderLord/Core/Events.cs:764
 工人與櫃台崗位,unity/Assets/BorderLord/Core/Features.cs:16
 店的定價,unity/Assets/BorderLord/Core/Features.cs:17
 貸款,unity/Assets/BorderLord/Core/Features.cs:18 unity/Assets/BorderLord/Core/Guild.cs:21 unity/Assets/BorderLord/Game/GameUi.cs:1660
@@ -592,33 +592,33 @@
 工人{0}離開了公會。,unity/Assets/BorderLord/Core/Guild.cs:130
 💸 工人{0}領不到薪水，離開了公會。,unity/Assets/BorderLord/Core/Guild.cs:148
 ⚠️ 付不出工人{0}的薪水，{1}很不滿。,unity/Assets/BorderLord/Core/Guild.cs:150
-這位冒險者已經離開,unity/Assets/BorderLord/Core/Guild.cs:208
-公會已滿（升級公會可增加上限）,unity/Assets/BorderLord/Core/Guild.cs:209
-📝 {0}登記加入公會（{1}），付了 {2}登記費。,unity/Assets/BorderLord/Core/Guild.cs:232
-婉拒了{0}的登記。,unity/Assets/BorderLord/Core/Guild.cs:242
-銀狼團,unity/Assets/BorderLord/Core/Guild.cs:245
-鐵砧兄弟,unity/Assets/BorderLord/Core/Guild.cs:245
-星火小隊,unity/Assets/BorderLord/Core/Guild.cs:245
-灰鴉,unity/Assets/BorderLord/Core/Guild.cs:245
-霧行者,unity/Assets/BorderLord/Core/Guild.cs:245
-霜溪守望,unity/Assets/BorderLord/Core/Guild.cs:245
-赤楓,unity/Assets/BorderLord/Core/Guild.cs:245
-風語者,unity/Assets/BorderLord/Core/Guild.cs:245
-白橡,unity/Assets/BorderLord/Core/Guild.cs:245
-黃昏旅團,unity/Assets/BorderLord/Core/Guild.cs:245
-北境獵人,unity/Assets/BorderLord/Core/Guild.cs:245
-藍燕,unity/Assets/BorderLord/Core/Guild.cs:245
-琥珀之心,unity/Assets/BorderLord/Core/Guild.cs:245
-荒原之歌,unity/Assets/BorderLord/Core/Guild.cs:245
-二隊,unity/Assets/BorderLord/Core/Guild.cs:251
-不能移動,unity/Assets/BorderLord/Core/Guild.cs:283
-出征中,unity/Assets/BorderLord/Core/Guild.cs:284
-沒有這個團隊,unity/Assets/BorderLord/Core/Guild.cs:288 unity/Assets/BorderLord/Core/Quests.cs:296
-團隊已滿,unity/Assets/BorderLord/Core/Guild.cs:289
-已經在這個團隊,unity/Assets/BorderLord/Core/Guild.cs:290
-公會已滿,unity/Assets/BorderLord/Core/Guild.cs:359
-🏦 借給{0} {1}（要還 {2}）。,unity/Assets/BorderLord/Core/Guild.cs:401
-🏦 {0}欠的 {1}收不回來了。,unity/Assets/BorderLord/Core/Guild.cs:427
+這位冒險者已經離開,unity/Assets/BorderLord/Core/Guild.cs:212
+公會已滿（升級公會可增加上限）,unity/Assets/BorderLord/Core/Guild.cs:213
+📝 {0}登記加入公會（{1}），付了 {2}登記費。,unity/Assets/BorderLord/Core/Guild.cs:236
+婉拒了{0}的登記。,unity/Assets/BorderLord/Core/Guild.cs:246
+銀狼團,unity/Assets/BorderLord/Core/Guild.cs:249
+鐵砧兄弟,unity/Assets/BorderLord/Core/Guild.cs:249
+星火小隊,unity/Assets/BorderLord/Core/Guild.cs:249
+灰鴉,unity/Assets/BorderLord/Core/Guild.cs:249
+霧行者,unity/Assets/BorderLord/Core/Guild.cs:249
+霜溪守望,unity/Assets/BorderLord/Core/Guild.cs:249
+赤楓,unity/Assets/BorderLord/Core/Guild.cs:249
+風語者,unity/Assets/BorderLord/Core/Guild.cs:249
+白橡,unity/Assets/BorderLord/Core/Guild.cs:249
+黃昏旅團,unity/Assets/BorderLord/Core/Guild.cs:249
+北境獵人,unity/Assets/BorderLord/Core/Guild.cs:249
+藍燕,unity/Assets/BorderLord/Core/Guild.cs:249
+琥珀之心,unity/Assets/BorderLord/Core/Guild.cs:249
+荒原之歌,unity/Assets/BorderLord/Core/Guild.cs:249
+二隊,unity/Assets/BorderLord/Core/Guild.cs:255
+不能移動,unity/Assets/BorderLord/Core/Guild.cs:287
+出征中,unity/Assets/BorderLord/Core/Guild.cs:288
+沒有這個團隊,unity/Assets/BorderLord/Core/Guild.cs:292 unity/Assets/BorderLord/Core/Quests.cs:296
+團隊已滿,unity/Assets/BorderLord/Core/Guild.cs:293
+已經在這個團隊,unity/Assets/BorderLord/Core/Guild.cs:294
+公會已滿,unity/Assets/BorderLord/Core/Guild.cs:363
+🏦 借給{0} {1}（要還 {2}）。,unity/Assets/BorderLord/Core/Guild.cs:405
+🏦 {0}欠的 {1}收不回來了。,unity/Assets/BorderLord/Core/Guild.cs:431
 老鐵匠巴頓,unity/Assets/BorderLord/Core/Hands.cs:30
 布倫,unity/Assets/BorderLord/Core/Hands.cs:30
 縫紉師艾達,unity/Assets/BorderLord/Core/Hands.cs:30
@@ -867,44 +867,44 @@
 🛒 {0}在{1}的店買了「{2}」。,unity/Assets/BorderLord/Core/Sim.cs:669
 喝藥水,unity/Assets/BorderLord/Core/Sim.cs:911
 {0}給了{1}最後一擊！,unity/Assets/BorderLord/Core/Sim.cs:987
-💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1094
-閃避,unity/Assets/BorderLord/Core/Sim.cs:1125
-{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1139
-倒下！,unity/Assets/BorderLord/Core/Sim.cs:1140
-倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1146
-💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1147
-💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1147
-隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1218
-⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1219
-戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1273
-── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1334
-第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1335
-第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1335
-💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1354
-全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1358
-💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1363
-倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1366
-勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1372
-💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1387
-{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1391
-🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1396
-隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1407
-前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1414
-、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1443
-戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1443
-公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1447
-🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1458
-聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1464
-攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1466
-{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1466
-{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1466
-攻破！,unity/Assets/BorderLord/Core/Sim.cs:1470
-全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1470
-打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1470
-陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1471
-⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1471
-🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1475
-⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1599
+💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1097
+閃避,unity/Assets/BorderLord/Core/Sim.cs:1128
+{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1142
+倒下！,unity/Assets/BorderLord/Core/Sim.cs:1143
+倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1149
+💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1150
+💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1150
+隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1221
+⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1222
+戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1276
+── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1337
+第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1338
+第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1338
+💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1357
+全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1361
+💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1366
+倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1369
+勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1375
+💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1390
+{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1394
+🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1399
+隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1410
+前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1417
+、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1446
+戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1446
+公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1450
+🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1461
+聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1467
+攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1469
+{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1469
+{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1469
+攻破！,unity/Assets/BorderLord/Core/Sim.cs:1473
+全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1473
+打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1473
+陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1474
+⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1474
+🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1478
+⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1602
 羅文,unity/Assets/BorderLord/Core/Staff.cs:27
 席拉,unity/Assets/BorderLord/Core/Staff.cs:27
 達克,unity/Assets/BorderLord/Core/Staff.cs:27

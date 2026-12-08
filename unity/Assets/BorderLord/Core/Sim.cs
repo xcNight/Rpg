@@ -987,7 +987,7 @@ namespace BorderLord.Core
                 if (mon.Boss) e.Lines.Add($"{Label(km)}給了{mon.Name}最後一擊！");
                 AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{M.Round(mon.Gold)}💰", "#f0c674");
                 // 素材：一般魔物有機率掉，首領多掉兩份
-                var table = Economy.DungeonDrops(e.Dungeon, mon.Boss);
+                var table = Data.Dungeons[e.Dungeon].Drops;
                 var got = new Dictionary<string, int>();
                 var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop * (1 + (km?.SkillSum("drop") ?? 0)));
                 if (drop != null) G.Give(got, drop, 1);
@@ -998,6 +998,9 @@ namespace BorderLord.Core
                     if (e.Dungeon >= 2) G.Give(got, Data.Crystal, 1);
                     else G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
                 }
+                // 魔物素材（物件目錄標了這個地城的）：另外擲，不會擠掉基本素材；首領一定掉一份首領素材
+                var monMat = Economy.RollMonsterMat(g, e.Dungeon, mon.Boss, mon.Boss ? 1 : Economy.MonsterMatDrop * (1 + (km?.SkillSum("drop") ?? 0)));
+                if (monMat != null) G.Give(got, monMat, 1);
                 G.Give(e.Items, got);
                 if (got.Count > 0) AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(got), "#d8f0ff");
                 return;
@@ -1375,7 +1378,7 @@ namespace BorderLord.Core
             bool rogue = e.Party.Any(id => G.Member(g, id)?.Cls == Data.Rogue);
             for (int i = 0; i < (rogue ? 2 : 1); i++)
             {
-                var drop = Economy.RollDrop(g, Economy.DungeonDrops(e.Dungeon, false), 1);
+                var drop = Economy.RollDrop(g, Data.Dungeons[e.Dungeon].Drops, 1);
                 if (drop != null) G.Give(e.Items, drop, 1);
             }
             bool priestUp = units.Any(u => u.Cls == Data.Priest && !u.Downed);

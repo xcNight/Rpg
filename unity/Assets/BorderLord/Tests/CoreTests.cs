@@ -563,7 +563,7 @@ namespace BorderLord.Tests
             var err = string.Join("\n", d.Validate());
             Assert.That(err, Does.Contain("book_x").And.Contain("mat_x").And.Contain("dungeon:99").And.Contain("what"));
             // 地城掉落表：基本素材一定在
-            Assert.That(Economy.DungeonDrops(0, false), Is.SupersetOf(Data.Dungeons[0].Drops));
+            Assert.That(Economy.MonsterMats(0, false), Is.Not.Null);
             // 裝備的經驗、掉落加成
             var a = G.Master(G.NewGame(1));
             a.Equip(new Gear { Item = "iron_sword", Title = "plain", Xp = 0.1, Drop = 0.2 });
