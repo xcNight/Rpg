@@ -596,6 +596,10 @@ namespace BorderLord.Tests
             Assert.That(Sim.XpMul(g, a), Is.EqualTo(1).Within(1e-9));
             a.TrainedUntil = g.Day + 1;
             Assert.That(Sim.XpMul(g, a), Is.EqualTo(1.3).Within(1e-9));
+            g.Story.Flags.Add("drill"); // 支線「守兵與傭兵」完成：訓練效果提高
+            Assert.That(Sim.XpMul(g, a), Is.EqualTo(1.45).Within(1e-9));
+            Assert.That(Builders.TrainingMul(g), Is.EqualTo(1.5));
+            g.Story.Flags.Remove("drill");
             var x = Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 1);
             x.Skills.Clear();
             x.Skills.Add("xp_up");

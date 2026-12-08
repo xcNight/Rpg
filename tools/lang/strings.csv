@@ -1229,7 +1229,7 @@
 "
 技能：",unity/Assets/BorderLord/Game/GameUi.cs:1093
 "
-受訓中：經驗 +30%（到第 {0} 天）",unity/Assets/BorderLord/Game/GameUi.cs:1094
+受訓中：經驗 +{0}%（到第 {1} 天）",unity/Assets/BorderLord/Game/GameUi.cs:1094
 血量 {0}/{1}・攻 {2}・防 {3}・武器 +{4}・防具 +{5},unity/Assets/BorderLord/Game/GameUi.cs:1095
 "
 團隊：{0}",unity/Assets/BorderLord/Game/GameUi.cs:1097

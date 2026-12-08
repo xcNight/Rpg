@@ -612,7 +612,7 @@ namespace BorderLord.Core
                     if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
                     m.Gold -= fee;
                     // 受訓：拿一點經驗，之後 2 天打怪的經驗 +30%
-                    GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
+                    GiveXp(g, live, Town, m, 4 * lv * Builders.TrainingMul(g), at.X, at.Y);
                     m.TrainedUntil = g.Day + 2;
                     break;
                 }
@@ -676,7 +676,7 @@ namespace BorderLord.Core
         }
 
         /// <summary>經驗倍率：裝備的經驗技能，加上訓練場受訓期間 +30%</summary>
-        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1.3 : 1);
+        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1 + Builders.TrainedBonus(g) : 1);
 
         static void GiveXp(Game g, Live live, string scene, Adventurer m, double amount, double x, double y)
         {
