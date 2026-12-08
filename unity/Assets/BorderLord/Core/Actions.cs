@@ -32,6 +32,7 @@ namespace BorderLord.Core
             if (WhyNotBuild(g, id, x, y) != null) return null;
             var c = Data.BuildCost(id, 1);
             g.Gold -= c.Gold;
+            Books.Out(g, Books.Build, c.Gold);
             g.Items[Data.Ore] = G.Get(g.Items, Data.Ore) - c.Mats;
             var p = Place(g, id, x, y, c.Days, Data.Buildings[id].Owner);
             G.AddLog(g, $"開始建造{Data.Buildings[id].Name}（{c.Days} 天後完工）。");
@@ -70,6 +71,7 @@ namespace BorderLord.Core
             var b = ByUid(g, uid);
             var c = Data.BuildCost(b.Id, b.Lv + 1);
             g.Gold -= c.Gold;
+            Books.Out(g, Books.Build, c.Gold);
             g.Items[Data.Ore] = G.Get(g.Items, Data.Ore) - c.Mats;
             b.Lv++;
             b.Building = c.Days;
@@ -114,6 +116,7 @@ namespace BorderLord.Core
                 return false;
             }
             g.Gold -= Data.RoadCost;
+            Books.Out(g, Books.Build, Data.RoadCost);
             g.Roads.Add(i);
             return true;
         }
@@ -197,6 +200,7 @@ namespace BorderLord.Core
             g.Gold += earned;
             g.Stats.Income += earned;
             g.Ledger.Shop += earned;
+            Books.Sale(g, Data.Apothecary, earned);
             g.Stats.Expeditions++;
             e.DepartedDay = g.Day;
         }

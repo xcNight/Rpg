@@ -1163,6 +1163,7 @@ namespace BorderLord.App
                 case "master":
                     t.Add("目標");
                     t.Add("公會長");
+                    t.Add("報表");
                     t.Add("成就");
                     t.Add("設定");
                     return t;
@@ -1940,7 +1941,7 @@ namespace BorderLord.App
             Kind = Item.Card,
             Title = $"信任度 {Town.TrustInt(g)}",
             Right = Town.TrustLabel(g.Trust),
-            Sub = $"昨天繳稅 {G.Money(g.LastTax)}（每天 {G.Money(Town.GuildTax(0))}加上當天收入的 5%）。\n準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",
+            Sub = $"昨天繳稅 {G.Money(g.LastTax)}（每天規費 {G.Money(Town.GuildDues)}，加上當天收入的 {Mathf.RoundToInt((float)(Town.TaxRate(g) * 100))}% 營業稅；領主越信任，稅率越低）。\n準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",
             Bars = new List<(float, Color)> { ((float)(g.Trust / 100), Theme.Bar) },
         };
 
@@ -1950,6 +1951,7 @@ namespace BorderLord.App
             if (tab == "目標") MasterGoals(items);
             else if (tab == "公會長") MasterSelf(items);
             else if (tab == "成就") AchievementItems(items);
+            else if (tab == "報表") ReportBookItems(items);
             else MasterSettings(items);
             return items;
         }
@@ -2037,6 +2039,68 @@ namespace BorderLord.App
                     Right = Raids.Pact(g) ? "已簽訂" : "未簽訂",
                     Sub = $"突襲時守兵聽公會長指揮，守兵的戰力 ×1.6。已經守住 {g.RaidsDefended} 次突襲。" + (g.Raid != null && g.Raid.Warned ? $"\n<color={Theme.WarnHex}>下一次突襲：第 {g.Raid.Day} 天晚上 {g.Raid.Hour} 點</color>" : ""),
                     Btns = Raids.Pact(g) ? null : new List<Btn> { new Btn(whyPact ?? "簽訂城防協議", Do(() => Raids.SignPact(g)), whyPact == null) { Primary = true } },
+                });
+            }
+        }
+
+        static string Signed(int n) => (n >= 0 ? "+" : "−") + G.Money(System.Math.Abs(n));
+
+        static string Lines(System.Collections.Generic.Dictionary<string, int> d, string[] order) =>
+            string.Join("\n", order.Where(k => d.TryGetValue(k, out var v) && v != 0).Select(k => $"{k}　{G.Money(d[k])}"));
+
+        /// <summary>報表：今天到目前、昨天的帳單、最近 14 天、各店的銷售與客人</summary>
+        void ReportBookItems(List<Item> items)
+        {
+            var t = g.Today;
+            items.Add(Item.H("今天到目前"));
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = $"收入 {G.Money(t.TotalIn)}　支出 {G.Money(t.TotalOut)}", Right = Signed(t.Net),
+                Sub = "商店、狩獵、櫃台的收入與薪水、稅金在每天結束時結算，這裡先列已經發生的。",
+            });
+            var last = Books.Last(g, 14);
+            if (last.Count == 0)
+            {
+                items.Add(Item.N("第一天結束後，這裡會出現每天的帳單與趨勢。"));
+                return;
+            }
+            var y = last[last.Count - 1];
+            items.Add(Item.H($"昨天（第 {y.Day} 天）的帳單"));
+            items.Add(new Item { Kind = Item.Card, Title = $"收入 {G.Money(y.TotalIn)}", Right = Signed(y.Net), Sub = Lines(y.In, Books.InOrder) });
+            int tax = y.Out.TryGetValue(Books.Tax, out var tx) ? tx : 0;
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = $"支出 {G.Money(y.TotalOut)}", Sub = Lines(y.Out, Books.OutOrder) +
+                    (tax > 0 ? $"\n<color={Theme.GoldHex}>稅金＝公會規費 {G.Money(Town.GuildDues)}＋營業稅（目前稅率 {Mathf.RoundToInt((float)(Town.TaxRate(g) * 100))}%，領主越信任越低）</color>" : ""),
+            });
+
+            // 最近 14 天的淨額
+            int max = System.Math.Max(1, last.Max(b => System.Math.Abs(b.Net)));
+            items.Add(Item.H($"最近 {last.Count} 天"));
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "每天的淨額（收入－支出）", Right = $"合計 {Signed(last.Sum(b => b.Net))}",
+                Sub = string.Join("\n", last.Select(b => $"第 {b.Day} 天　{Signed(b.Net)}　金庫 {G.Money(b.GoldEnd)}")),
+                Bars = last.Select(b => ((float)System.Math.Abs(b.Net) / max, b.Net >= 0 ? Theme.Good : Theme.Warn)).ToList(),
+            });
+
+            // 各店：昨天、近 7 天和再前 7 天比較
+            var shops = g.Buildings.Where(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && b.Building == 0).Select(b => b.Id).Distinct().ToList();
+            if (shops.Count == 0) return;
+            items.Add(Item.H("各店的生意"));
+            int Sum(System.Collections.Generic.IEnumerable<DayBook> bs, string shop, bool customers) => bs.Sum(b => (customers ? b.Customers : b.Sales).TryGetValue(shop, out var v) ? v : 0);
+            var week = Books.Last(g, 7);
+            var prev = g.Books.Skip(System.Math.Max(0, g.Books.Count - 14)).Take(System.Math.Max(0, System.Math.Min(7, g.Books.Count - 7))).ToList();
+            foreach (var shop in shops)
+            {
+                int sales = Sum(new[] { y }, shop, false), cust = Sum(new[] { y }, shop, true);
+                int w = Sum(week, shop, false), p = Sum(prev, shop, false);
+                string trend = prev.Count == 0 ? "" : w > p * 1.1 ? "　比前一週好 ▲" : w < p * 0.9 ? "　比前一週差 ▼" : "　和前一週差不多";
+                string hint = cust == 0 ? $"\n<color={Theme.WarnHex}>昨天沒有客人：冒險者太少、價格太高，或沒有貨</color>" : sales < cust * 20 ? $"\n<color={Theme.WarnHex}>客人有來但花得少：可能缺貨或價格太高</color>" : "";
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = Data.Buildings[shop].Name, Right = G.Money(sales),
+                    Sub = $"昨天客人 {cust} 位・近 7 天銷售 {G.Money(w)}{trend}{hint}",
                 });
             }
         }

@@ -31,8 +31,12 @@ namespace BorderLord.Core
 
         public static void AddTrust(Game g, double n) => g.Trust = Math.Max(0, Math.Min(100, g.Trust + n));
 
-        /// <summary>每天繳給領主的稅：基本 80 艾格爾，加上當天商店與狩獵收入的 5%</summary>
-        public static int GuildTax(int income) => 2 * Data.K + (int)Math.Floor(Math.Max(0, income) * 0.05);
+        /// <summary>營業稅率：平常 8%；領主很信任你（80 以上）6%，不太信任（30 以下）10%</summary>
+        public static double TaxRate(Game g) => g.Trust >= 80 ? 0.06 : g.Trust < 30 ? 0.10 : 0.08;
+        /// <summary>公會每天的規費（不論有沒有收入）</summary>
+        public const int GuildDues = 2 * Data.K;
+        /// <summary>每天繳給領主的稅：公會規費，加上當天收入的營業稅</summary>
+        public static int GuildTax(Game g, int income) => GuildDues + (int)Math.Floor(Math.Max(0, income) * TaxRate(g));
 
         // ── 申請中的建築先佔住位置 ──
         /// <summary>現有建築加上申請中的新建築（擺放檢查用：申請中的位置別人不能用）</summary>
@@ -103,6 +107,7 @@ namespace BorderLord.Core
         {
             var c = Data.BuildCost(id, lv);
             g.Gold -= c.Gold;
+            Books.Out(g, Books.Build, c.Gold);
             g.Items[Data.Ore] = G.Get(g.Items, Data.Ore) - c.Mats;
             var a = new Permit { Id = g.NextId++, Building = id, X = x, Y = y, Uid = uid, Lv = lv, Day = g.Day, Gold = c.Gold, Mats = c.Mats };
             g.Applications.Add(a);
@@ -227,7 +232,7 @@ namespace BorderLord.Core
         /// <summary>繳稅、依聲望的變化調整信任度。income 是今天商店與狩獵的收入；回傳繳了多少稅</summary>
         public static int PayTax(Game g, int income, List<string> log)
         {
-            int tax = GuildTax(income);
+            int tax = GuildTax(g, income);
             if (g.Gold >= tax)
             {
                 g.Gold -= tax;

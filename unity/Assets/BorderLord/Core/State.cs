@@ -245,7 +245,7 @@ namespace BorderLord.Core
 
     public sealed class Game
     {
-        public const int Version = 10;
+        public const int Version = 11;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -266,6 +266,9 @@ namespace BorderLord.Core
         public Dictionary<string, int> ApplyBlock = new Dictionary<string, int>();
         /// <summary>昨天繳給領主的稅（給介面顯示）</summary>
         public int LastTax;
+        /// <summary>今天的帳（即時累積）與最近 120 天的帳本</summary>
+        public DayBook Today = new DayBook();
+        public List<DayBook> Books = new List<DayBook>();
         /// <summary>劇情進度</summary>
         public StoryState Story = new StoryState();
         // ── 公會的櫃台 ──
@@ -456,6 +459,7 @@ namespace BorderLord.Core
                 Rng = seed,
                 Day = 1,
                 Gold = StartGold,
+                Today = new DayBook { Day = 1, GoldStart = StartGold },
                 NextId = 1,
                 NextUid = 2,
                 // 公會在城鎮中央，門口對著大街（領主把一棟空置的舊倉庫借給公會）；領主宅邸在北邊

@@ -45,7 +45,7 @@ namespace BorderLord.Core
 
             // ── 繳稅給領主（民宅的稅歸領主，公會依當天收入繳稅） ──
             int income = shopIncome + huntIncome;
-            int tax = Town.PayTax(g, income, log);
+            int tax = Town.PayTax(g, income + ledger.Desk, log);
 
             // ── 維護費與工人薪水（冒險者沒有薪水：靠委託與賣素材賺錢） ──
             int upkeep = 0;
@@ -54,12 +54,24 @@ namespace BorderLord.Core
             int paid = Guild.PayWorkers(g, log) + Staff.PayStaff(g, log);
             int repaid = Guild.CollectDebts(g);
             int bought = ledger.Buy, desk = ledger.Desk, lent = ledger.Lent;
+            // 帳本：有分類的收支（其餘的在結帳時算進「其他」）
+            Books.In(g, Books.Shop, ledger.Shop);
+            Books.In(g, Books.Residents, residents);
+            Books.In(g, Books.Hunt, huntIncome);
+            Books.In(g, Books.Desk, desk);
+            Books.In(g, Books.Repaid, repaid);
+            Books.Out(g, Books.Buy, bought);
+            Books.Out(g, Books.Lent, lent);
+            Books.Out(g, Books.Tax, g.LastTax);
+            Books.Out(g, Books.Upkeep, upkeep);
+            Books.Out(g, Books.Wages, paid);
             log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income + desk + repaid}（商店 {shopIncome}、狩獵 {huntIncome}、櫃台 {desk}、還款 {repaid}），支出 {upkeep + paid + tax + bought + lent}（維護 {upkeep}、人員薪水 {paid}、收購 {bought}、借出 {lent}、繳稅 {tax}）。");
 
             bool poster = act == "recruit" && g.Gold >= Actions.RecruitPoster;
             if (poster) g.Gold -= Actions.RecruitPoster;
 
-            // ── 進入新的一天 ──
+            // ── 結帳，進入新的一天 ──
+            Books.Close(g);
             g.Day++;
 
             // ── 領主：審核申請、自己蓋民宅 ──

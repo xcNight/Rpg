@@ -218,7 +218,7 @@ namespace BorderLord.Tests
             int before = g.Gold;
             double trust = g.Trust;
             Day.EndDay(g);
-            Assert.That(before - g.Gold, Is.EqualTo(Town.GuildTax(0)));
+            Assert.That(before - g.Gold, Is.EqualTo(Town.GuildTax(g, 0)));
             Assert.That(g.Trust, Is.GreaterThan(trust));
         }
 
@@ -635,6 +635,27 @@ namespace BorderLord.Tests
     public class 存檔
     {
         [Test]
+        public void 帳本_每天的收支加總等於金庫變化_保留歷史()
+        {
+            var g = G.NewGame(4);
+            T.Shop(g, Data.Tavern);
+            var live = Sim.MakeLive(g);
+            for (int d = 0; d < 6; d++) Sim.RunDay(g, live);
+            Assert.That(g.Books.Count, Is.EqualTo(6));
+            for (int i = 0; i < g.Books.Count; i++)
+            {
+                var b = g.Books[i];
+                Assert.That(b.Day, Is.EqualTo(i + 1));
+                Assert.That(b.GoldEnd - b.GoldStart, Is.EqualTo(b.Net), $"第 {b.Day} 天");
+                if (i > 0) Assert.That(b.GoldStart, Is.EqualTo(g.Books[i - 1].GoldEnd));
+            }
+            Assert.That(g.Books.Sum(b => b.Out.TryGetValue(Books.Tax, out var t) ? t : 0), Is.GreaterThan(0));
+            Assert.That(g.Today.Day, Is.EqualTo(g.Day));
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back.Books.Count, Is.EqualTo(6));
+        }
+
+        [Test]
         public void 舊存檔的人名換成新名字()
         {
             var g = G.NewGame(1);
@@ -847,7 +868,7 @@ namespace BorderLord.Tests
             Day.EndDay(g);
             Assert.That(g.Applications, Is.Empty);
             Assert.That(g.Buildings.Any(b => b.Id == Data.Temple), Is.False);
-            Assert.That(g.Gold, Is.EqualTo(gold - Town.GuildTax(0)));
+            Assert.That(g.Gold, Is.EqualTo(gold - Town.GuildTax(g, 0)));
             Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Does.Contain("駁回"));
             T.SkipDays(g, Town.RejectCooldown);
             Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Is.Null);

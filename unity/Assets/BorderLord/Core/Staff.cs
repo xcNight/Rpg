@@ -67,6 +67,7 @@ namespace BorderLord.Core
             var c = g.ScoutCands.First(s => s.Id == id);
             g.ScoutCands.Remove(c);
             g.Gold -= c.Fee;
+            Books.Out(g, Books.Hire, c.Fee);
             g.Scouts.Add(c);
             G.AddLog(g, $"🔭 雇用了偵察兵{c.Name}。");
         }
@@ -226,6 +227,7 @@ namespace BorderLord.Core
             var c = g.SoldierCands.First(s => s.Id == id);
             g.SoldierCands.Remove(c);
             g.Gold -= c.Fee;
+            Books.Out(g, Books.Hire, c.Fee);
             g.Members.Add(new Adventurer
             {
                 Id = c.Id, Name = c.Name, Cls = c.Cls, Lv = c.Lv, Xp = c.Xp, Hp = c.Hp, Gold = c.Gold,

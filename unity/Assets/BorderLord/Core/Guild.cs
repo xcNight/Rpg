@@ -108,6 +108,7 @@ namespace BorderLord.Core
             var c = g.WorkerCands.First(w => w.Id == id);
             g.WorkerCands.Remove(c);
             g.Gold -= c.Fee;
+            Books.Out(g, Books.Hire, c.Fee);
             // 沒指定崗位時，放到目前最需要人的崗位
             c.Post = post ?? Posts.OrderBy(p => g.Workers.Count(w => w.Post == p)).ThenBy(p => Array.IndexOf(Posts, p)).First();
             g.Workers.Add(c);

@@ -541,10 +541,12 @@ namespace BorderLord.Core
             u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = InsideTime.TryGetValue(b.Id, out var it) ? it : 3, Door = door };
             var at = Center(door);
             double patrol = G.MasterAvailable(g) && g.MasterAction == "patrol" ? 1.5 : 1;
+            if (b.Owner == Data.OwnerGuild && b.Id != Data.Guild && m.Id != G.MasterId) Books.Customer(g, b.Id);
             void Income(int amount)
             {
                 g.Gold += amount;
                 g.Ledger.Shop += amount;
+                Books.Sale(g, b.Id, amount);
                 g.Stats.Income += amount;
                 AddFx(live, Town, at.X, at.Y - 18, $"+{amount}💰", "#f0c674");
             }
