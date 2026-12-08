@@ -1874,7 +1874,7 @@ namespace BorderLord.App
                         items.Add(new Item
                         {
                             Kind = Item.Card, Title = $"{Hands.RoleName(role)}：{h.Name}", Right = $"能力 {new string('★', h.Skill)}{new string('☆', 3 - h.Skill)}",
-                            Sub = (role == Hands.Craft ? $"生產快 {h.Skill * 10}%、好品質的機會變高（專長等級 {h.SkillLv}）" : $"客人願意多付 {Mathf.RoundToInt((float)((Hands.PriceBonus(g, sh) - 1) * 100))}%") + $"・日薪 {G.Money(h.Wage)}",
+                            Sub = (role == Hands.Craft ? $"生產快 {h.Skill * 10}%、好品質的機會變高（專長等級 {h.SkillLv}{ExtraStr(h)}）" : $"客人願意多付 {Mathf.RoundToInt((float)((Hands.PriceBonus(g, sh) - 1) * 100))}%") + $"・日薪 {G.Money(h.Wage)}",
                             Btns = new List<Btn> { new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Hands.Fire(g, hid); m.SaveNow(); })) { Danger = true } },
                         });
                     }
@@ -1884,13 +1884,16 @@ namespace BorderLord.App
                         items.Add(new Item
                         {
                             Kind = Item.Card, Title = $"{Hands.RoleName(role)}：還沒有", Dim = cands.Count == 0,
-                            Sub = cands.Count == 0 ? "目前沒有人應徵（每 4 天換一批）" : string.Join("\n", cands.Select(c => $"{c.Name} {new string('★', c.Skill)}・日薪 {G.Money(c.Wage)}・雇用費 {G.Money(c.Fee)}")),
+                            Sub = cands.Count == 0 ? "目前沒有人應徵（每 4 天換一批）" : string.Join("\n", cands.Select(c => $"{c.Name} {new string('★', c.Skill)}{ExtraStr(c)}・日薪 {G.Money(c.Wage)}・雇用費 {G.Money(c.Fee)}")),
                             Btns = cands.Select(c => { int cid = c.Id; string shop2 = sh; var why = Hands.WhyNotHire(g, c.Id, sh); return new Btn($"雇用{c.Name}", Do(() => Hands.Hire(g, cid, shop2)), why == null); }).ToList(),
                         });
                     }
                 }
             }
         }
+
+        /// <summary>工匠的第二專長：「・也會木工 Lv2」</summary>
+        static string ExtraStr(ShopHand h) => h.Extra == null ? "" : $"・也會{Catalog.Skill(h.Extra)?.Name ?? h.Extra} Lv{h.ExtraLv}";
 
         void StorePrices(List<Item> items)
         {
