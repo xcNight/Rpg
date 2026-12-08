@@ -1021,6 +1021,68 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 領主用建設資金蓋公共建築_捐款與提案()
+        {
+            var g = Fresh();
+            g.Fame = 200;
+            T.SkipDays(g, 6);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Training && b.Owner == Data.OwnerLord), Is.True, "領主會先蓋城防軍的訓練場");
+            // 捐款：建設資金增加、信任上升（一天最多 +5）
+            int fund = g.LordFund;
+            double trust = g.Trust;
+            Builders.Donate(g, 500 * Data.K);
+            Assert.That(g.LordFund, Is.EqualTo(fund + 500 * Data.K));
+            Assert.That(g.Trust, Is.EqualTo(Math.Min(100, trust + 5)).Within(0.01));
+            // 提案：信任夠才採納，採納後優先
+            for (int i = 0; i < 3; i++) Actions.Place(g, Data.House, Bot.FindSpot(g, Data.House).Value.X, Bot.FindSpot(g, Data.House).Value.Y, 0, Data.OwnerLord);
+            g.Trust = 20;
+            Assert.That(Builders.WhyNotPropose(g, Data.Well), Does.Contain("信任"));
+            g.Trust = 60;
+            Assert.That(Builders.WhyNotPropose(g, Data.Well), Is.Null);
+            Builders.Propose(g, Data.Well);
+            Assert.That(Builders.NextProject(g), Is.EqualTo(Data.Well));
+            g.LordFund = 100000;
+            T.SkipDays(g, 1);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Well), Is.True);
+            Assert.That(g.LordProject, Is.Null);
+        }
+
+        [Test]
+        public void 居民蓋農地與畜牧場_畜牧場賣獸皮給公會()
+        {
+            var g = Fresh();
+            for (int i = 0; i < 6; i++) { var sp = Bot.FindSpot(g, Data.House).Value; Actions.Place(g, Data.House, sp.X, sp.Y, 0, Data.OwnerLord); }
+            T.SkipDays(g, 9);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Farm && b.Owner == Data.OwnerResidents), Is.True);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Ranch && b.Owner == Data.OwnerResidents), Is.True);
+            int hides = G.Get(g.Items, Data.Hide);
+            T.SkipDays(g, 3);
+            Assert.That(G.Get(g.Items, Data.Hide), Is.GreaterThan(hides), "畜牧場會把獸皮賣給公會");
+            Assert.That(Builders.FoodRatio(g), Is.GreaterThan(0));
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
+        public void 訓練場要守兵隊長認可_城防協議打折_塔樓加強守兵()
+        {
+            var g = Fresh();
+            var sp = Bot.FindSpot(g, Data.Training).Value;
+            Actions.Place(g, Data.Training, sp.X, sp.Y, 0, Data.OwnerLord);
+            Assert.That(Builders.TrainingOpen(g), Is.False);
+            g.Story.Seen.Add("ch1_end");
+            Assert.That(Builders.TrainingOpen(g), Is.True);
+            int fee = Economy.TrainingCost(g, 1);
+            g.Story.Flags.Add("pact");
+            Assert.That(Economy.TrainingCost(g, 1), Is.LessThan(fee));
+            Assert.That(Builders.TrainingSlots(g), Is.GreaterThan(2));
+            g.Raid = new Raid { Day = g.Day, Count = 3, Rank = 2 };
+            int power = Raids.GuardPower(g);
+            var tp = Bot.FindSpot(g, Data.Tower).Value;
+            Actions.Place(g, Data.Tower, tp.X, tp.Y, 0, Data.OwnerLord);
+            Assert.That(Raids.GuardPower(g), Is.GreaterThan(power));
+        }
+
+        [Test]
         public void 劇情_開場_申請_攻破洞窟()
         {
             var g = Fresh();

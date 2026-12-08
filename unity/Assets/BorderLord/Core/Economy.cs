@@ -13,7 +13,7 @@ namespace BorderLord.Core
         // ── 價格：公會的店可以調整倍率 ──
         public const double PriceMin = 0.6, PriceMax = 1.6;
         /// <summary>可以調整價格的店</summary>
-        public static readonly string[] PricedShops = { Data.Tavern, Data.Inn, Data.Weapon, Data.Armor, Data.Apothecary, Data.Training };
+        public static readonly string[] PricedShops = { Data.Tavern, Data.Inn, Data.Weapon, Data.Armor, Data.Apothecary };
 
         public static double PriceMul(Game g, string shop) => g.Prices.TryGetValue(shop, out var v) ? v : 1;
 
@@ -26,9 +26,10 @@ namespace BorderLord.Core
         public static int Priced(Game g, string shop, double basePrice) => Math.Max(1, (int)Math.Round(basePrice * PriceMul(g, shop)));
         public static int GearCost(Game g, string kind, int n) => Priced(g, kind, Data.GearPrice(n));
         public static int PotionCost(Game g) => Priced(g, Data.Apothecary, Data.PotionPrice);
-        public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv * Data.K);
-        public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv * Data.K);
-        public static int TrainingCost(Game g, int lv) => Priced(g, Data.Training, 1 * lv * Data.K);
+        public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv * Data.K * Builders.FoodMul(g));
+        public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv * Data.K * Builders.FoodMul(g));
+        /// <summary>訓練場是領主的：費用照領主的價（簽了城防協議打 7 折），錢交給領主</summary>
+        public static int TrainingCost(Game g, int lv) => (int)Math.Round(1 * lv * Data.K * Builders.TrainingDiscount(g));
 
         /// <summary>價格對來客的吸引力：便宜的店客人多、貴的店客人少（倍率 1 時是 1）</summary>
         public static double Appeal(Game g, string shop)

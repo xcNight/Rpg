@@ -273,6 +273,10 @@ namespace BorderLord.Core
         /// <summary>付不出來的帳累積成欠款，連續欠了幾天</summary>
         public int Arrears, ArrearsDays;
         public int Bankruptcies;
+        /// <summary>領主的建設資金、玩家提案先蓋的項目、今天捐款加了多少信任</summary>
+        public int LordFund;
+        public string LordProject;
+        public double DonatedTrustToday;
         /// <summary>今天的帳（即時累積）與最近 120 天的帳本</summary>
         public DayBook Today = new DayBook();
         public List<DayBook> Books = new List<DayBook>();
@@ -467,6 +471,7 @@ namespace BorderLord.Core
                 Day = 1,
                 Gold = StartGold,
                 Hard = hard,
+                LordFund = 16000,
                 Today = new DayBook { Day = 1, GoldStart = StartGold },
                 NextId = 1,
                 NextUid = 2,

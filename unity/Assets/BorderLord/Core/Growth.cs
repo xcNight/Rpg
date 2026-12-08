@@ -43,7 +43,7 @@ namespace BorderLord.Core
             int houses = g.Buildings.Count(b => b.Id == Data.House && b.Building == 0);
             int guild = g.Buildings.Count(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Building == 0 || b.Lv > 1));
             int merchant = g.Buildings.Count(b => Merchants.IsMerchant(b.Owner));
-            return houses * 5 + guild * 8 + merchant * 6 + g.Fame / 2 + g.RaidsDefended * 3;
+            return houses * 5 + guild * 8 + merchant * 6 + g.Fame / 2 + g.RaidsDefended * 3 + Builders.Prosperity(g);
         }
 
         public static readonly string[] Stages = { "村", "鎮", "城" };
@@ -57,7 +57,7 @@ namespace BorderLord.Core
         public static int HouseLimit(Game g) => 6 + 4 * Stage(g);
 
         /// <summary>冒險者來訪的機率加成</summary>
-        public static double VisitorBonus(Game g) => 0.1 * Stage(g);
+        public static double VisitorBonus(Game g) => 0.1 * Stage(g) + (g.Buildings.Any(b => b.Id == Data.Park && b.Building == 0) ? 0.05 : 0);
 
         static readonly (string name, string title, string shop, double price, double buy)[] wanderers =
         {

@@ -79,6 +79,7 @@ namespace BorderLord.Core
             // ── 領主：審核申請、自己蓋民宅 ──
             Town.Review(g, log);
             Town.LordBuilds(g, log);
+            Builders.Daily(g, log);
             Merchants.Daily(g, log);
             Raids.Daily(g);
             Growth.Daily(g, log);

@@ -20,7 +20,7 @@ namespace BorderLord.Core
 
     public static class Bot
     {
-        static readonly string[] BuildOrder = { Data.Tavern, Data.Weapon, Data.Armor, Data.Inn, Data.Apothecary, Data.Training, Data.Temple };
+        static readonly string[] BuildOrder = { Data.Tavern, Data.Weapon, Data.Armor, Data.Inn, Data.Apothecary, Data.Temple };
         const int Reserve = 120 * Data.K;
 
         /// <summary>早上做完決定，然後讓城鎮即時跑完一天</summary>

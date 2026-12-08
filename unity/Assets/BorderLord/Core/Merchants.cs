@@ -57,7 +57,7 @@ namespace BorderLord.Core
         public static Merchant ById(Game g, int id) => g.Merchants.FirstOrDefault(x => x.Id == id);
         public static Merchant Of(Game g, string owner) => IsMerchant(owner) && int.TryParse(owner.Substring(Prefix.Length), out int id) ? ById(g, id) : null;
         public static List<Placed> ShopsOf(Game g, Merchant m) => g.Buildings.Where(b => b.Owner == OwnerOf(m)).ToList();
-        public static string OwnerName(Game g, string owner) => owner == Data.OwnerGuild ? "公會" : owner == Data.OwnerLord ? "領主" : Of(g, owner)?.Name ?? "商人";
+        public static string OwnerName(Game g, string owner) => owner == Data.OwnerGuild ? "公會" : owner == Data.OwnerLord ? "領主" : owner == Data.OwnerResidents ? "居民" : Of(g, owner)?.Name ?? "商人";
 
         /// <summary>合夥時公會分到的營收比例</summary>
         public const double PartnerShare = 0.25;

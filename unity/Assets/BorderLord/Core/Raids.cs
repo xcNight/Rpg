@@ -104,7 +104,7 @@ namespace BorderLord.Core
         public static bool Bracing(Game g) => g.Raid != null && g.Raid.Warned && (g.Raid.Day == g.Day || g.Raid.Active);
 
         /// <summary>守兵放箭的傷害：簽了城防協議 ×1.6；完成支線「守兵與傭兵」（旗標 drill）後 ×2</summary>
-        public static int GuardPower(Game g) => (int)Math.Round((6 + 2 * g.Raid.Rank) * (!Pact(g) ? 1 : g.Story.Flags.Contains("drill") ? 2 : 1.6));
+        public static int GuardPower(Game g) => (int)Math.Round((6 + 2 * g.Raid.Rank) * (!Pact(g) ? 1 : g.Story.Flags.Contains("drill") ? 2 : 1.6) * Builders.GuardMul(g));
         public static bool Pact(Game g) => g.Story.Flags.Contains("pact");
 
         public static string WhyNotPact(Game g)

@@ -1936,6 +1936,33 @@ namespace BorderLord.App
         }
 
         /// <summary>領主的信任度與繳稅</summary>
+        string TrainingStatus() => !g.Story.Seen.Contains("ch1_end")
+            ? $"守兵隊長哈爾德還沒認可公會：冒險者暫時不能使用。"
+            : $"冒險者可以付費訓練（每次 {G.Money(Economy.TrainingCost(g, System.Math.Max(1, G.LevelOf(g, Data.Training))))}，錢交給領主），同時最多 {Builders.TrainingSlots(g)} 人" + (g.Story.Flags.Contains("pact") ? "（城防協議：打 7 折、名額變多）。" : "。簽了城防協議會打折、名額變多。");
+
+        /// <summary>領主的建設資金：下一項建設、捐款、提案</summary>
+        List<Item> LordFundItems()
+        {
+            var items = new List<Item>();
+            var next = Builders.NextProject(g);
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = $"領主的建設資金 {G.Money(g.LordFund)}", Right = $"每天 +{G.Money(Builders.FundToday(g))}",
+                Sub = (next != null ? $"下一項：{Data.Buildings[next].Name}（{G.Money(Builders.ProjectCost(next))}）—{Data.Buildings[next].Desc(1)}" : "目前沒有要蓋的建設。") +
+                      "\n資金來自領主的撥款、民宅的稅與公會繳的稅。捐款可以加快建設，也會讓領主更信任你（每 4,000 艾格爾信任 +1，一天最多 +5）。",
+                Btns = Builders.DonateSteps.Select(n => new Btn($"捐 {G.Money(n)}", Do(() => Builders.Donate(g, n)), Builders.WhyNotDonate(g, n) == null)).ToList(),
+            });
+            var props = Data.LordProjects.Where(id => Builders.WhyNotNeeded(g, id) == null).ToList();
+            if (props.Count > 0)
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "向領主提案：先蓋哪一項", Right = g.LordProject != null ? $"已提案：{Data.Buildings[g.LordProject].Name}" : null,
+                    Sub = g.Trust < 40 ? $"<color={Theme.WarnHex}>信任度 40 以上，領主才會採納你的提案</color>" : "領主會優先把建設資金用在你提的項目上。",
+                    Btns = props.Select(id => { var pid = id; return new Btn(Data.Buildings[id].Name, Do(() => Builders.Propose(g, pid)), Builders.WhyNotPropose(g, id) == null && g.LordProject != id); }).ToList(),
+                });
+            return items;
+        }
+
         Item LordCard() => new Item
         {
             Kind = Item.Card,
@@ -2029,6 +2056,7 @@ namespace BorderLord.App
             });
             items.Add(Item.H($"領主 {Town.LordName}"));
             items.Add(LordCard());
+            items.AddRange(LordFundItems());
             if (Raids.On(g))
             {
                 var whyPact = Raids.WhyNotPact(g);
@@ -2293,6 +2321,7 @@ namespace BorderLord.App
                     Item.N($"領主{Town.LordName}住在這裡。鎮上的土地都屬於領地，建設申請在這裡審核。", Theme.Fg),
                     LordCard(),
                 };
+                list.AddRange(LordFundItems());
                 if (g.Applications.Count > 0)
                 {
                     list.Add(Item.H("申請中"));
@@ -2317,7 +2346,7 @@ namespace BorderLord.App
                 return new List<Item>
                 {
                     Item.H($"{info.Name}（{b.Lv} 級）"),
-                    Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Lv)) + $"\n這是領主{Town.LordName}的建築。", Theme.Fg),
+                    Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Lv)) + (b.Owner == Data.OwnerResidents ? "\n這是鎮上居民的建築。" : $"\n這是領主{Town.LordName}的建築。") + (b.Id == Data.Training ? "\n" + TrainingStatus() : ""), Theme.Fg),
                     Item.Row(CloseBtn(m)),
                 };
             var why = Town.WhyNotApplyUpgrade(g, b.Uid);

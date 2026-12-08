@@ -416,7 +416,7 @@ namespace BorderLord.Core
             {
                 (ToFieldFn, hpRatio > 0.65 ? 4 : 0),
                 (() => Go(Data.Tavern), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Tavern) : 0),
-                (() => Go(Data.Training), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Training) : 0),
+                (() => Go(Data.Training), m.Gold >= Economy.TrainingCost(g, Math.Max(1, G.LevelOf(g, Data.Training))) && TrainingFree(g, live) ? 2 : 0),
                 (() => Go(Data.Temple), hpRatio < 0.9 ? 1 : 0),
                 (() => Wander(g, live, u), 1),
             };
@@ -424,10 +424,20 @@ namespace BorderLord.Core
             if (u.Goal.Type == Goal.Idle) u.Wait = 1;
         }
 
+        /// <summary>訓練場開放給公會、而且守兵用剩的名額還有空</summary>
+        static bool TrainingFree(Game g, Live live)
+        {
+            if (!Builders.TrainingOpen(g)) return false;
+            var t = g.Buildings.FirstOrDefault(b => b.Id == Data.Training);
+            if (t == null) return false;
+            int inside = live.Units.Count(u => u.Goal.Uid == t.Uid && (u.Goal.Type == Goal.Inside || u.Goal.Type == Goal.Visit));
+            return inside < Builders.TrainingSlots(g);
+        }
+
         /// <summary>某種店（公會的與商人的）挑一間：便宜的、近的比較常去</summary>
         static Placed PickShop(Game g, Unit u, string id)
         {
-            var list = g.Buildings.Where(b => b.Id == id && Usable(b) > 0 && b.Owner != Data.OwnerLord).ToList();
+            var list = g.Buildings.Where(b => b.Id == id && Usable(b) > 0 && (b.Owner != Data.OwnerLord || b.Id == Data.Training)).ToList();
             if (list.Count <= 1) return list.FirstOrDefault();
             var here = TileOf(Town, u.X, u.Y);
             var w = list.Select(b =>
@@ -595,10 +605,10 @@ namespace BorderLord.Core
                 }
                 case Data.Training:
                 {
-                    // 付訓練費才能練（付不起就白跑一趟）
+                    // 領主的訓練場：訓練費交給領主（付不起就白跑一趟）
                     int fee = Economy.TrainingCost(g, lv);
-                    if (m.Gold < fee) break;
-                    Spend(fee);
+                    if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
+                    m.Gold -= fee;
                     GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
                     break;
                 }
@@ -1069,7 +1079,7 @@ namespace BorderLord.Core
                     if (Dist(mon.X, mon.Y, door.X, door.Y) < TS)
                     {
                         live.Monsters.Remove(mon);
-                        int steal = Math.Min(g.Gold, 10 * mon.Rank * Data.K);
+                        int steal = Math.Min(g.Gold, 10 * mon.Rank * Data.K / (g.Buildings.Any(x => x.Id == Data.Depot && x.Building == 0) ? 2 : 1));
                         g.Gold -= steal;
                         if (g.Raid != null) g.Raid.Reached++;
                         AddFx(live, Town, mon.X, mon.Y - 20, $"-{steal}💰", "#ff8a80");

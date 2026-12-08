@@ -261,7 +261,7 @@ namespace BorderLord.Core
             bool shop = g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Building == 0 || b.Lv > 1));
             if (!shop) return 0;
             int houses = g.Buildings.Count(b => b.Id == Data.House && b.Building == 0);
-            return houses * (2 + G.LevelOf(g, Data.Tavern)) * Data.K;
+            return (int)Math.Round(houses * (2 + G.LevelOf(g, Data.Tavern)) * Data.K * Builders.ResidentMul(g));
         }
 
         /// <summary>領主自己蓋民宅：鎮上越有名氣，領主越願意建設（每 3 天考慮一次）</summary>
@@ -270,8 +270,12 @@ namespace BorderLord.Core
             if (g.Day % 3 != 0) return;
             int houses = G.BuildingsOf(g, Data.House).Count();
             if (houses >= Growth.HouseLimit(g) || g.Fame < 4 * houses) return;
+            // 民宅也用建設資金蓋（民宅的稅會再回到建設資金）
+            int cost = Builders.ProjectCost(Data.House);
+            if (g.LordFund < cost) return;
             var spot = FindSpot(g, Data.House, edge: true);
             if (spot == null) return;
+            g.LordFund -= cost;
             Actions.Place(g, Data.House, spot.Value.X, spot.Value.Y, Data.BuildCost(Data.House, 1).Days, Data.OwnerLord);
             log.Add($"🏠 領主{LordName}在鎮上蓋了一間新民宅。");
         }

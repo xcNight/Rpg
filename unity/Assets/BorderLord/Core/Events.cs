@@ -324,7 +324,7 @@ namespace BorderLord.Core
             {
                 Title = "🦹 小偷",
                 Text = (g, e) => "昨晚有人撬開了倉庫的鎖，幸好巡夜的人發現得早，只被偷走一點。",
-                Weight = g => g.Items.Values.Sum() >= 10 ? 1.5 : 0,
+                Weight = g => g.Items.Values.Sum() >= 10 ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
                 Choices = new[]
                 {
                     new Choice { Label = "雇人守夜（2,000 艾格爾）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; return "之後再也沒人敢打倉庫的主意。"; } },
@@ -457,7 +457,7 @@ namespace BorderLord.Core
             {
                 Title = "🍺 酒館鬧事",
                 Text = (g, e) => $"{NameOf(g, e.Who[0])}喝醉了，在酒館砸壞了好幾張桌子。",
-                Weight = g => Hired(g).Count >= 2 && Built(g, Data.Tavern) ? 1.5 : 0,
+                Weight = g => Hired(g).Count >= 2 && Built(g, Data.Tavern) ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
                 People = 1,
                 Choices = new[]
                 {

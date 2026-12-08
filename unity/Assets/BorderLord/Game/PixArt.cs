@@ -3,6 +3,7 @@
 // 可以在 Unity 以外輸出預覽圖（tools/ArtPreview）。自製美術圖的讀取在 ArtLib，透過下面的委派接進來。
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BorderLord.Core;
 using UnityEngine;
 
@@ -199,6 +200,7 @@ namespace BorderLord.App
             p.Blit(t, (int)(cx - 7), (int)(bottom - 10));
         }
 
+        static Color32[] TownTreeColors => TownTree;
         static readonly Color32[] TownTree = { C("#24502c"), C("#33703a"), C("#4a8c46") };
 
         static bool OnTownPath(int x, int y) => World.IsExitPath(x, y);
@@ -603,6 +605,12 @@ namespace BorderLord.App
             [Data.Apothecary] = new BStyle { Roof = C("#2f9484"), Wall = C("#ebe3c9"), Kind = WallKind.Timber, Rise = 8 },
             [Data.Temple] = new BStyle { Roof = C("#5aa59c"), Wall = C("#f4efe3"), Kind = WallKind.Stone, Rise = 9 },
             [Data.Manor] = new BStyle { Roof = C("#8e2f3a"), Wall = C("#dcd3c2"), Kind = WallKind.Stone, Rise = 10 },
+            // 領主與居民的建築（暫代圖，之後由美術音樂工作區換掉）
+            [Data.Tower] = new BStyle { Roof = C("#5d6470"), Wall = C("#b9b2a5"), Kind = WallKind.Stone, Rise = 14 },
+            [Data.Depot] = new BStyle { Roof = C("#7d6a4c"), Wall = C("#cdbb98"), Kind = WallKind.Timber, Rise = 6 },
+            [Data.Treasury] = new BStyle { Roof = C("#a3812e"), Wall = C("#e3dccb"), Kind = WallKind.Stone, Rise = 9 },
+            [Data.Civic] = new BStyle { Roof = C("#4a6b8f"), Wall = C("#e0d8c6"), Kind = WallKind.Stone, Rise = 9 },
+            [Data.Store] = new BStyle { Roof = C("#9c6b3a"), Wall = C("#efe2c4"), Kind = WallKind.Timber, Rise = 7 },
         };
 
         /// <summary>建築圖片上方預留的高度（屋頂、旗子、煙囪、塔）</summary>
@@ -628,6 +636,11 @@ namespace BorderLord.App
             if (id == Data.Training)
             {
                 TrainingYard(p, s.Cells, Has, oy, door, lv);
+                return p;
+            }
+            if (id == Data.Farm || id == Data.Ranch || id == Data.Park || id == Data.Well)
+            {
+                OpenLot(p, id, s.Cells, Has, oy, door);
                 return p;
             }
 
@@ -978,6 +991,68 @@ namespace BorderLord.App
             p.Rect(bx, by - 3, 8, 3, C("#c08a50"));
             p.Rect(bx + 1, by - 5, 6, 2, C("#d29a5a"));
             p.InnerOutline(Line);
+        }
+
+        /// <summary>沒有屋頂的建築：農地（田畦）、畜牧場（草地、柵欄、羊）、公園（草地、樹）、水井（石井與小屋頂）</summary>
+        static void OpenLot(Pix p, string id, List<Tile> cells, Func<int, int, bool> has, int oy, Tile door)
+        {
+            var wood = C("#7a5530");
+            var woodL = C("#a8794a");
+            foreach (var c in cells)
+            {
+                int px = c.X * TS, py = c.Y * TS + oy;
+                for (int y = 0; y < TS; y++)
+                    for (int x = 0; x < TS; x++)
+                    {
+                        float n = Pix.Noise(px + x, py + y, 6, 71);
+                        Color32 col;
+                        if (id == Data.Farm) col = (py + y) % 4 < 2 ? (n < 0.5f ? C("#7a5a34") : C("#86643b")) : (n < 0.5f ? C("#6f9a3c") : C("#7fae46"));
+                        else if (id == Data.Well) col = n < 0.5f ? C("#9d9686") : C("#aba393");
+                        else col = n < 0.4f ? C("#5f9a43") : n < 0.7f ? C("#6aa74b") : C("#76b354");
+                        p.Set(px + x, py + y, col);
+                    }
+                if (id == Data.Farm || id == Data.Ranch)
+                {
+                    if (!has(c.X, c.Y - 1)) { p.Rect(px, py, TS, 2, wood); p.Rect(px, py, TS, 1, woodL); }
+                    if (!has(c.X - 1, c.Y)) p.Rect(px, py, 2, TS, wood);
+                    if (!has(c.X + 1, c.Y)) p.Rect(px + TS - 2, py, 2, TS, wood);
+                    if (!has(c.X, c.Y + 1) && !(c.X == door.X && c.Y + 1 == door.Y)) { p.Rect(px, py + TS - 3, TS, 3, wood); p.Rect(px, py + TS - 3, TS, 1, woodL); }
+                }
+            }
+            int x0 = cells.Min(c => c.X) * TS, y0 = cells.Min(c => c.Y) * TS + oy;
+            int w = (cells.Max(c => c.X) + 1) * TS - x0, h = (cells.Max(c => c.Y) + 1) * TS + oy - y0;
+            if (id == Data.Ranch)
+            {
+                // 小穀倉與兩隻羊
+                p.Rect(x0 + 3, y0 + 3, 14, 12, C("#a3402f"));
+                p.Rect(x0 + 3, y0 + 3, 14, 3, C("#7c2f22"));
+                p.Rect(x0 + 8, y0 + 9, 4, 6, C("#5b2a1e"));
+                foreach (var (sx, sy) in new[] { (x0 + w - 12, y0 + h - 14), (x0 + w / 2, y0 + h - 10) })
+                {
+                    p.Ellipse(sx + 1, sy + 4, 5, 1.4f, ShadowC);
+                    p.Ellipse(sx, sy, 5, 3.5f, C("#f3efe4"));
+                    p.Rect(sx + 3, sy - 2, 3, 3, C("#3b332c"));
+                }
+            }
+            else if (id == Data.Park)
+            {
+                Tree(p, x0 + 8, y0 + h - 4, TownTreeColors, 0.8f, false, 3);
+                Tree(p, x0 + w - 9, y0 + 14, TownTreeColors, 0.7f, false, 7);
+                p.Rect(x0 + 10, y0 + h - 12, 10, 2, C("#8a6238"));
+                p.Rect(x0 + 10, y0 + h - 10, 2, 3, C("#5e4024"));
+                p.Rect(x0 + 18, y0 + h - 10, 2, 3, C("#5e4024"));
+            }
+            else if (id == Data.Well)
+            {
+                int cx = x0 + w / 2, cy = y0 + h - 7;
+                p.Ellipse(cx, cy + 2, 7, 2, ShadowC);
+                p.Ellipse(cx, cy, 6, 3.5f, C("#7d776c"));
+                p.Ellipse(cx, cy - 1, 4, 2, C("#2f4a63"));
+                p.Rect(cx - 6, cy - 16, 2, 16, C("#6b4a2a"));
+                p.Rect(cx + 4, cy - 16, 2, 16, C("#6b4a2a"));
+                p.Rect(cx - 8, cy - 19, 16, 4, C("#8e3b2e"));
+                p.Rect(cx - 8, cy - 19, 16, 1, Line);
+            }
         }
 
         static void TrainingYard(Pix p, List<Tile> cells, Func<int, int, bool> has, int oy, Tile door, int lv)
