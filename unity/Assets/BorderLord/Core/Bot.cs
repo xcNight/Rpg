@@ -17,7 +17,7 @@ namespace BorderLord.Core
     public static class Bot
     {
         static readonly string[] BuildOrder = { Data.Tavern, Data.Weapon, Data.Armor, Data.Inn, Data.Apothecary, Data.Training, Data.Temple };
-        const int Reserve = 120;
+        const int Reserve = 120 * Data.K;
 
         /// <summary>早上做完決定，然後讓城鎮即時跑完一天</summary>
         public static void PlayDay(Game g, Live live)
@@ -29,7 +29,7 @@ namespace BorderLord.Core
             if (g.Talk != null)
             {
                 if (Merchants.WhyNotPrivate(g, "deal") == null && (Merchants.ById(g, g.Talk.Merchant)?.Rel ?? 0) >= 10) Merchants.Private(g, "deal");
-                if (g.Gold > 300) Merchants.SetOffer(g, 100);
+                if (g.Gold > 300 * Data.K) Merchants.SetOffer(g, 100 * Data.K);
             }
             // 城防協議：可以就簽
             if (Raids.WhyNotPact(g) == null) Raids.SignPact(g);
@@ -43,7 +43,7 @@ namespace BorderLord.Core
             {
                 int n = Events.Defs[g.Event.Id].Choices.Length;
                 var order = Enumerable.Range(0, n).ToList();
-                if (g.Gold <= 400) order.Reverse();
+                if (g.Gold <= 400 * Data.K) order.Reverse();
                 foreach (int i in order)
                     if (Events.WhyNotChoose(g, i) == null)
                     {
@@ -74,7 +74,7 @@ namespace BorderLord.Core
                 break;
             }
             // 升級：公會先，其次商店
-            if (g.Gold > 600)
+            if (g.Gold > 600 * Data.K)
             {
                 var order = new[] { Data.Guild, Data.Weapon, Data.Armor, Data.Tavern, Data.Apothecary, Data.Inn, Data.Training, Data.Temple };
                 foreach (var id in order)

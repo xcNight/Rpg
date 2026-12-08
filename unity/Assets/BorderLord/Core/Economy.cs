@@ -26,9 +26,9 @@ namespace BorderLord.Core
         public static int Priced(Game g, string shop, double basePrice) => Math.Max(1, (int)Math.Round(basePrice * PriceMul(g, shop)));
         public static int GearCost(Game g, string kind, int n) => Priced(g, kind, Data.GearPrice(n));
         public static int PotionCost(Game g) => Priced(g, Data.Apothecary, Data.PotionPrice);
-        public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv);
-        public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv);
-        public static int TrainingCost(Game g, int lv) => Priced(g, Data.Training, 1 * lv);
+        public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv * Data.K);
+        public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv * Data.K);
+        public static int TrainingCost(Game g, int lv) => Priced(g, Data.Training, 1 * lv * Data.K);
 
         /// <summary>價格對來客的吸引力：便宜的店客人多、貴的店客人少（倍率 1 時是 1）</summary>
         public static double Appeal(Game g, string shop)
@@ -118,7 +118,7 @@ namespace BorderLord.Core
                     G.Take(g, Data.Recipes[item].Cost);
                     c = g.Crafting[shop] = new Craft { Item = item, T = 0 };
                 }
-                c.T += dt;
+                c.T += Guild.Hours(dt); // 生產時間（配方的 Time）是遊戲裡的小時
                 if (c.T >= CraftTime(c.Item, lv))
                 {
                     g.Stock[c.Item] = StockOf(g, c.Item) + Data.CraftYield(c.Item, lv);

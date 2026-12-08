@@ -82,7 +82,7 @@ namespace BorderLord.Core
             g.Discovered = Math.Max(g.Discovered, chapter);
             if (chapter >= 3) Merchants.StoryArrivals(g);
             if (chapter >= 3 && g.RaidsDefended == 0) g.RaidsDefended = chapter >= 4 ? 1 : 0;
-            g.Gold = Math.Max(g.Gold, 1500 + 500 * chapter);
+            g.Gold = Math.Max(g.Gold, (1500 + 500 * chapter) * Data.K);
             g.Trust = Math.Max(g.Trust, 20 + 12 * chapter);
             g.Fame = Math.Max(g.Fame, 30 * chapter);
             AddMats(g, 10);

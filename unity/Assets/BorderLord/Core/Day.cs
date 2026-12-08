@@ -14,7 +14,7 @@ namespace BorderLord.Core
         public const int MaxVisitors = 3;
 
         /// <summary>登記費：冒險者付給公會</summary>
-        public static int RegisterFee(int lv) => 5 + 5 * lv;
+        public static int RegisterFee(int lv) => (5 + 5 * lv) * Data.K;
 
         public static void EndDay(Game g)
         {
@@ -49,7 +49,7 @@ namespace BorderLord.Core
 
             // ── 維護費與工人薪水（冒險者沒有薪水：靠委託與賣素材賺錢） ──
             int upkeep = 0;
-            foreach (var b in g.Buildings) if (b.Owner == Data.OwnerGuild) upkeep += Data.Buildings[b.Id].Upkeep * b.Lv;
+            foreach (var b in g.Buildings) if (b.Owner == Data.OwnerGuild) upkeep += Data.Buildings[b.Id].Upkeep * b.Lv * Data.K;
             g.Gold = Math.Max(0, g.Gold - upkeep);
             int paid = Guild.PayWorkers(g, log) + Staff.PayStaff(g, log);
             int repaid = Guild.CollectDebts(g);

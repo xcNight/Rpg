@@ -88,7 +88,7 @@ namespace BorderLord.Core
                 var used = new HashSet<string>(g.Workers.Select(w => w.Name).Concat(g.WorkerCands.Select(w => w.Name)));
                 var free = workerNames.Where(n => !used.Contains(n)).ToList();
                 string name = free.Count > 0 ? G.Pick(g, free) : G.Pick(g, workerNames) + "二世";
-                g.WorkerCands.Add(new Worker { Id = g.NextId++, Name = name, Skill = skill, Wage = 3 + 2 * skill, Fee = 15 * skill + 10 });
+                g.WorkerCands.Add(new Worker { Id = g.NextId++, Name = name, Skill = skill, Wage = (3 + 2 * skill) * Data.K, Fee = (15 * skill + 10) * Data.K });
             }
         }
 
@@ -98,7 +98,7 @@ namespace BorderLord.Core
             if (g.Over != null) return "這一局已經結束";
             if (c == null) return "這位應徵者已經離開";
             if (g.Workers.Count >= MaxWorkers(g)) return $"最多 {MaxWorkers(g)} 位工人（升級公會可以增加）";
-            if (g.Gold < c.Fee) return "金幣不足";
+            if (g.Gold < c.Fee) return "艾格爾不足";
             return null;
         }
 
@@ -228,7 +228,7 @@ namespace BorderLord.Core
             };
             g.Members.Add(m);
             JoinTeam(g, m, v.TeamName);
-            G.AddLog(g, $"📝 {m.Name}登記加入公會（{G.TeamOf(g, m.Team)?.Name}），付了 {fee} 金幣登記費。");
+            G.AddLog(g, $"📝 {m.Name}登記加入公會（{G.TeamOf(g, m.Team)?.Name}），付了 {G.Money(fee)}登記費。");
         }
 
         /// <summary>拒絕登記：冒險者離開</summary>
@@ -366,7 +366,7 @@ namespace BorderLord.Core
 
         // ── 貸款 ──
         public const double LoanRateMax = 0.5;
-        public const int LoanMaxCap = 600;
+        public const int LoanMaxCap = 600 * Data.K;
 
         public static void SetLoan(Game g, bool on, double rate, int max)
         {
@@ -397,7 +397,7 @@ namespace BorderLord.Core
             m.Gold += lack;
             m.Debt = (int)Math.Round(lack * (1 + g.LoanRate));
             g.Ledger.Lent += lack;
-            G.AddLog(g, $"🏦 借給{m.Name} {lack} 金幣（要還 {m.Debt}）。");
+            G.AddLog(g, $"🏦 借給{m.Name} {G.Money(lack)}（要還 {m.Debt}）。");
             return true;
         }
 
@@ -423,7 +423,7 @@ namespace BorderLord.Core
         {
             if (m == null || m.Debt <= 0) return;
             g.Stats.BadDebt += m.Debt;
-            G.AddLog(g, $"🏦 {m.Name}欠的 {m.Debt} 金幣收不回來了。");
+            G.AddLog(g, $"🏦 {m.Name}欠的 {G.Money(m.Debt)}收不回來了。");
             m.Debt = 0;
         }
 

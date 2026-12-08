@@ -22,7 +22,7 @@ namespace BorderLord.Core
             if (g.Over != null) return "這一局已經結束";
             if (G.BuildingsOf(g, id).Count(x => !Merchants.IsMerchant(x.Owner)) >= b.Limit) return b.Limit == 1 ? "只能蓋一棟" : $"最多 {b.Limit} 棟";
             var c = Data.BuildCost(id, 1);
-            if (g.Gold < c.Gold) return "金幣不足";
+            if (g.Gold < c.Gold) return "艾格爾不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";
             return null;
         }
@@ -59,7 +59,7 @@ namespace BorderLord.Core
             if (b.Building > 0) return "施工中";
             if (b.Lv >= Data.MaxBuildingLevel) return "已經是最高等級";
             var c = Data.BuildCost(b.Id, b.Lv + 1);
-            if (g.Gold < c.Gold) return "金幣不足";
+            if (g.Gold < c.Gold) return "艾格爾不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";
             return null;
         }
@@ -99,7 +99,7 @@ namespace BorderLord.Core
         {
             if (!World.InTown(x, y, g.Expand)) return "只能鋪在城鎮裡";
             if (World.Occupancy(g.Buildings)[World.TileIndex(x, y)] != 0) return "這裡有建築";
-            if (!g.Roads.Contains(World.TileIndex(x, y)) && g.Gold < Data.RoadCost) return "金幣不足";
+            if (!g.Roads.Contains(World.TileIndex(x, y)) && g.Gold < Data.RoadCost) return "艾格爾不足";
             return null;
         }
 
@@ -214,10 +214,10 @@ namespace BorderLord.Core
             ["rest"] = new MasterActionInfo { Name = "休息", Desc = "公會長額外回復 30% 血量" },
             ["patrol"] = new MasterActionInfo { Name = "巡視市集", Desc = "今天商店與酒館的收入 +50%" },
             ["oversee"] = new MasterActionInfo { Name = "督工", Desc = "所有施工中的建築多推進 1 天" },
-            ["recruit"] = new MasterActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來登記（花 20 金幣）" },
+            ["recruit"] = new MasterActionInfo { Name = "張貼招募", Desc = "今天一定會有冒險者來登記（花 800 艾格爾）" },
             ["train"] = new MasterActionInfo { Name = "練劍", Desc = "公會長得到經驗，也會出城打怪" },
         };
-        public const int RecruitPoster = 20;
+        public const int RecruitPoster = 20 * Data.K;
 
         public static void SetMasterAction(Game g, string a)
         {
@@ -235,7 +235,7 @@ namespace BorderLord.Core
             if (cur >= shop * 2) return "升級商店才能打造更好的";
             var item = Data.GearItem(kind, cur + 1);
             if (Economy.StockOf(g, item) == 0) return $"{Data.Recipes[item].Name}缺貨";
-            if (g.Gold < Data.GearPrice(cur + 1)) return "金幣不足";
+            if (g.Gold < Data.GearPrice(cur + 1)) return "艾格爾不足";
             return null;
         }
 

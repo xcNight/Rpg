@@ -791,7 +791,7 @@ namespace BorderLord.App
             int hh = (int)hf, mm = (int)((hf - hh) * 60) / 10 * 10;
             hudDate.text = $"{Data.DateLabel(g.Day)}  {hh:00}:{mm:00}  <size=24><color={(Guild.IsOpen(g) ? Theme.GoodLightHex : Theme.LightMutedHex)}>{(Guild.IsOpen(g) ? "營業中" : "打烊")}</color></size>";
             hudSky.sprite = UiKit.IconSprite(WorldView.Darkness(g.Time) > 0.12f ? "moon" : "sun");
-            hudGold.text = $"<color={Theme.GoldLightHex}>{g.Gold}</color>";
+            hudGold.text = $"<color={Theme.GoldLightHex}>{Txt.Short(g.Gold)}</color>";
             hudOre.text = Core.G.Get(g.Items, Data.Ore).ToString();
             hudFame.text = g.Fame.ToString();
             hudTrust.text = Town.TrustInt(g).ToString();
@@ -923,7 +923,7 @@ namespace BorderLord.App
             raidText.text = Lang.T(r.Active && r.Waiting
                 ? $"突襲中！沒人值夜，緊急委託約 {System.Math.Max(0.5, r.PostAt - r.T):0.#} 小時後發布・已擊倒 {r.Killed}／{r.Count}"
                 : r.Active
-                ? $"突襲中！已擊倒 {r.Killed}／{r.Count}・緊急委託：參戰的團隊依貢獻分 {r.Pool} 金幣"
+                ? $"突襲中！已擊倒 {r.Killed}／{r.Count}・緊急委託：參戰的團隊依貢獻分 {G.Money(r.Pool)}"
                 : $"突襲預警：第 {r.Day} 天晚上 {r.Hour} 點，大約 {r.Count} 隻{(r.Mercs ? "傭兵" : "魔物")}");
         }
 
@@ -977,7 +977,7 @@ namespace BorderLord.App
             }
             else if (road)
             {
-                banner.text = $"鋪路：點或拖曳格子鋪路／拆路（每格 {Data.RoadCost} 金幣）\n<size=26><color={Theme.LightMutedHex}>雙指可以移動地圖</color></size>";
+                banner.text = $"鋪路：點或拖曳格子鋪路／拆路（每格 {G.Money(Data.RoadCost)}）\n<size=26><color={Theme.LightMutedHex}>雙指可以移動地圖</color></size>";
                 bannerOk.interactable = true;
                 UiKit.SetButtonText(bannerOk, "完成");
                 bannerCancel.gameObject.SetActive(false);
@@ -1215,10 +1215,10 @@ namespace BorderLord.App
             if (a.Status == Town.Conditional)
             {
                 var why = Town.WhyNotAccept(g, a.Id);
-                sub = $"領主有些猶豫：多付 {a.Extra} 金幣就同意（{Town.ConditionDays} 天內沒決定會自動撤回）。" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "");
-                btns.Add(new Btn($"接受（{a.Extra} 金幣）", Do(() => Town.Accept(g, aid)), why == null) { Primary = true });
+                sub = $"領主有些猶豫：多付 {G.Money(a.Extra)}就同意（{Town.ConditionDays} 天內沒決定會自動撤回）。" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "");
+                btns.Add(new Btn($"接受（{G.Money(a.Extra)}）", Do(() => Town.Accept(g, aid)), why == null) { Primary = true });
             }
-            else sub = $"審核中，明天早上有答覆。已先付 {a.Gold} 金幣" + (a.Mats > 0 ? $"、礦石 {a.Mats}" : "") + "（駁回或撤回會退還）。";
+            else sub = $"審核中，明天早上有答覆。已先付 {G.Money(a.Gold)}" + (a.Mats > 0 ? $"、礦石 {a.Mats}" : "") + "（駁回或撤回會退還）。";
             string key = "withdraw:" + a.Id;
             btns.Add(new Btn(Confirm(key, "撤回", "確定撤回？"), Twice(key, () => { Town.Withdraw(g, aid); m.SaveNow(); })) { Danger = true });
             int need = Data.TrustFor(a.Building, a.Lv);
@@ -1237,7 +1237,7 @@ namespace BorderLord.App
                 Kind = Item.Card,
                 Title = $"對手：{mer?.Title}{mer?.Name}",
                 Right = $"第 {t.Day} 天早上決定",
-                Sub = $"領主會看雙方的出價、對公會的信任度與私下的動作決定。贏了的話，用地上申請的建築直接通過。\n目前：{odds}・公會出價 {t.Offer} 金幣（贏了才付，用下面的按鈕調整）" + (m.TalkMsg != null ? $"\n{m.TalkMsg}" : ""),
+                Sub = $"領主會看雙方的出價、對公會的信任度與私下的動作決定。贏了的話，用地上申請的建築直接通過。\n目前：{odds}・公會出價 {G.Money(t.Offer)}（贏了才付，用下面的按鈕調整）" + (m.TalkMsg != null ? $"\n{m.TalkMsg}" : ""),
                 Btns = Merchants.OfferSteps.Select(o => new Btn(o.ToString(), Do(() => Merchants.SetOffer(g, o))) { Primary = o == t.Offer }).ToList(),
                 Selected = true,
             });
@@ -1311,14 +1311,14 @@ namespace BorderLord.App
                     Kind = Item.Card,
                     Title = info.Name,
                     Right = $"{shape}・需要信任 {need}",
-                    Sub = $"{Txt.Clean(info.Desc(1))}\n{c.Gold} 金幣" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天\n" + (why != null ? $"<color={Theme.WarnHex}>{why}</color>" : odds),
+                    Sub = $"{Txt.Clean(info.Desc(1))}\n{G.Money(c.Gold)}" + (c.Mats > 0 ? $"・礦石 {c.Mats}" : "") + $"・{c.Days} 天・維護 {info.Upkeep}／天\n" + (why != null ? $"<color={Theme.WarnHex}>{why}</color>" : odds),
                     Btns = new List<Btn> { new Btn("選位置申請", () => m.StartPlacing(id), why == null) },
                 });
             }
             items.Add(new Item
             {
                 Kind = Item.Card, Title = "鋪路",
-                Sub = $"冒險者走在石板路上比草地快。點或拖曳格子鋪路，再點一次拆掉（每格 {Data.RoadCost} 金幣，拆路不退費；鋪路不用申請）。",
+                Sub = $"冒險者走在石板路上比草地快。點或拖曳格子鋪路，再點一次拆掉（每格 {G.Money(Data.RoadCost)}，拆路不退費；鋪路不用申請）。",
                 Btns = new List<Btn> { new Btn(m.RoadMode ? "鋪路中" : "開始鋪路", () => m.StartRoads()) },
             });
             items.Add(Item.N("民宅由領主自己興建，民宅的居民會到公會的店消費。"));
@@ -1446,7 +1446,7 @@ namespace BorderLord.App
                 var why2 = Staff.WhyNotHireSoldier(g, c.Id);
                 var card = AdvCard(c, $"想當公會兵・薪水 {Staff.SoldierWage(c)}／天" + (why2 != null ? $"\n<color={Theme.WarnHex}>{why2}</color>" : ""));
                 int cid = c.Id;
-                card.Btns = new List<Btn> { new Btn($"招募（{c.Fee} 金幣）", Do(() => Staff.HireSoldier(g, cid)), why2 == null) { Primary = true } };
+                card.Btns = new List<Btn> { new Btn($"招募（{G.Money(c.Fee)}）", Do(() => Staff.HireSoldier(g, cid)), why2 == null) { Primary = true } };
                 items.Add(card);
             }
 
@@ -1480,7 +1480,7 @@ namespace BorderLord.App
                     Title = $"{c.Name}（應徵偵察兵）",
                     Right = $"能力 {new string('★', c.Skill)}{new string('☆', 3 - c.Skill)}",
                     Sub = $"薪水 {c.Wage}／天" + (why3 != null ? $"\n<color={Theme.WarnHex}>{why3}</color>" : ""),
-                    Btns = new List<Btn> { new Btn($"雇用（{c.Fee} 金幣）", Do(() => Staff.HireScout(g, cid)), why3 == null) { Primary = true } },
+                    Btns = new List<Btn> { new Btn($"雇用（{G.Money(c.Fee)}）", Do(() => Staff.HireScout(g, cid)), why3 == null) { Primary = true } },
                 });
             }
             if (g.ScoutReports.Count > 0)
@@ -1558,7 +1558,7 @@ namespace BorderLord.App
                     if (q.Bids.Count == 0) sub += "\n還沒有團隊投標（團隊空下來、實力夠時會來投標）。";
                     else
                     {
-                        sub += "\n投標：" + string.Join("、", q.Bids.Select(b => $"{Core.G.TeamOf(g, b.Team)?.Name} {b.Price} 金幣（把握 {Mathf.RoundToInt((float)(Quests.Chance(g, Core.G.TeamOf(g, b.Team), q) * 100))}%）"));
+                        sub += "\n投標：" + string.Join("、", q.Bids.Select(b => $"{Core.G.TeamOf(g, b.Team)?.Name} {G.Money(b.Price)}（把握 {Mathf.RoundToInt((float)(Quests.Chance(g, Core.G.TeamOf(g, b.Team), q) * 100))}%）"));
                         if (g.AutoAward) sub += $"\n開標 {Quests.BidHours:0} 小時後自動交給最划算的團隊，也可以自己決定。";
                         foreach (var b in q.Bids.Take(3))
                         {
@@ -1654,8 +1654,8 @@ namespace BorderLord.App
                 Kind = Item.Card,
                 Title = "貸款",
                 Right = g.LoansOn ? "開放中" : "暫停",
-                Sub = $"冒險者想買裝備但錢不夠時，會到櫃台借差額，之後每天把身上的錢拿一半出來還。利率 {Mathf.RoundToInt((float)(g.LoanRate * 100))}%・單筆上限 {g.LoanMax} 金幣\n" +
-                      $"借出未還 {owed} 金幣・收不回來的累計 {g.Stats.BadDebt} 金幣（欠錢的人陣亡或離開就收不回來）",
+                Sub = $"冒險者想買裝備但錢不夠時，會到櫃台借差額，之後每天把身上的錢拿一半出來還。利率 {Mathf.RoundToInt((float)(g.LoanRate * 100))}%・單筆上限 {G.Money(g.LoanMax)}\n" +
+                      $"借出未還 {G.Money(owed)}・收不回來的累計 {G.Money(g.Stats.BadDebt)}（欠錢的人陣亡或離開就收不回來）",
                 Btns = new List<Btn>
                 {
                     new Btn(g.LoansOn ? "暫停貸款" : "開放貸款", Do(() => Guild.SetLoan(g, !g.LoansOn, g.LoanRate, g.LoanMax))),
@@ -1665,8 +1665,8 @@ namespace BorderLord.App
             });
             if (Features.On(g, Features.Loans) && !Edition.Lite)
                 items.Add(Item.Row(
-                    new Btn("上限 −50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50)), g.LoanMax > 0),
-                    new Btn("上限 +50", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50)), g.LoanMax < Guild.LoanMaxCap)));
+                    new Btn("上限 −2,000", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax - 50 * Data.K)), g.LoanMax > 0),
+                    new Btn("上限 +2,000", Do(() => Guild.SetLoan(g, g.LoansOn, g.LoanRate, g.LoanMax + 50 * Data.K)), g.LoanMax < Guild.LoanMaxCap)));
 
             return items;
         }
@@ -1708,7 +1708,7 @@ namespace BorderLord.App
                         Title = c.Name,
                         Right = $"能力 {new string('★', c.Skill)}{new string('☆', 3 - c.Skill)}",
                         Sub = $"每小時 {Guild.Rate(c):0.#} 件・薪水 {c.Wage}／天" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : ""),
-                        Btns = new List<Btn> { new Btn($"雇用（{c.Fee} 金幣）", Do(() => Guild.Hire(g, cid)), why == null) { Primary = true } },
+                        Btns = new List<Btn> { new Btn($"雇用（{G.Money(c.Fee)}）", Do(() => Guild.Hire(g, cid)), why == null) { Primary = true } },
                     });
                 }
             }
@@ -1765,7 +1765,7 @@ namespace BorderLord.App
             foreach (var v in g.Visitors.Where(x => only < 0 || x.Id == only))
             {
                 var why = Guild.WhyNotRegister(g, v.Id);
-                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n" + (v.TeamName != null ? $"和同伴一起組成「{v.TeamName}」・" : "") + $"登記費 {v.Fee} 金幣・待到第 {v.Until} 天" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "\n在櫃台排隊，登記崗位會依序處理"));
+                var card = AdvCard(v, $"{Data.Classes[v.Cls].Desc}\n" + (v.TeamName != null ? $"和同伴一起組成「{v.TeamName}」・" : "") + $"登記費 {G.Money(v.Fee)}・待到第 {v.Until} 天" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "\n在櫃台排隊，登記崗位會依序處理"));
                 int vid = v.Id;
                 card.Btns = new List<Btn>
                 {
@@ -1863,7 +1863,7 @@ namespace BorderLord.App
                 string shop = sh;
                 double mul = Economy.PriceMul(g, sh);
                 int lv = Core.G.LevelOf(g, sh);
-                string example = sh == Data.Tavern ? $"一杯 {Economy.TavernCost(g, lv)} 金幣" : sh == Data.Inn ? $"住一晚 {Economy.InnCost(g, lv)} 金幣" : sh == Data.Training ? $"練一次 {Economy.TrainingCost(g, lv)} 金幣" : sh == Data.Apothecary ? $"藥水一瓶 {Economy.PotionCost(g)} 金幣" : $"+1 裝備 {Economy.GearCost(g, sh, 1)} 金幣、+3 裝備 {Economy.GearCost(g, sh, 3)} 金幣";
+                string example = sh == Data.Tavern ? $"一杯 {G.Money(Economy.TavernCost(g, lv))}" : sh == Data.Inn ? $"住一晚 {G.Money(Economy.InnCost(g, lv))}" : sh == Data.Training ? $"練一次 {G.Money(Economy.TrainingCost(g, lv))}" : sh == Data.Apothecary ? $"藥水一瓶 {G.Money(Economy.PotionCost(g))}" : $"+1 裝備 {G.Money(Economy.GearCost(g, sh, 1))}、+3 裝備 {G.Money(Economy.GearCost(g, sh, 3))}";
                 items.Add(new Item
                 {
                     Kind = Item.Card,
@@ -1908,7 +1908,7 @@ namespace BorderLord.App
         {
             var items = new List<Item> { Item.H("測試工具（正式版不會出現）") };
             items.Add(Item.Row(
-                new Btn("金幣 +1000", Do(() => DevTools.AddGold(g, 1000))),
+                new Btn("艾格爾 +4 萬", Do(() => DevTools.AddGold(g, 1000 * Data.K))),
                 new Btn("素材各 +10", Do(() => DevTools.AddMats(g, 10))),
                 new Btn("全員升級", Do(() => DevTools.Strengthen(g)))));
             items.Add(Item.Row(new Btn("清除所有成就", Do(() => AchievementKit.ResetAll()))));
@@ -1940,7 +1940,7 @@ namespace BorderLord.App
             Kind = Item.Card,
             Title = $"信任度 {Town.TrustInt(g)}",
             Right = Town.TrustLabel(g.Trust),
-            Sub = $"昨天繳稅 {g.LastTax} 金幣（每天 {Town.GuildTax(0)} 金幣加上當天收入的 5%）。\n準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",
+            Sub = $"昨天繳稅 {G.Money(g.LastTax)}（每天 {G.Money(Town.GuildTax(0))}加上當天收入的 5%）。\n準時繳稅、完成委託、提高聲望會讓領主更信任你；委託失敗、繳不出稅會讓信任下降。信任度越高，建設申請越容易通過。",
             Bars = new List<(float, Color)> { ((float)(g.Trust / 100), Theme.Bar) },
         };
 
@@ -2084,7 +2084,7 @@ namespace BorderLord.App
                 var why = Actions.WhyNotMasterGear(g, k);
                 int cur = l.GearOf(k);
                 string kind = k;
-                gear.Add(new Btn(why ?? $"打造 +{cur + 1} {(k == Data.Weapon ? "武器" : "防具")}（{Data.GearPrice(cur + 1)} 金幣）", Do(() => Actions.MasterGear(g, kind)), why == null));
+                gear.Add(new Btn(why ?? $"打造 +{cur + 1} {(k == Data.Weapon ? "武器" : "防具")}（{G.Money(Data.GearPrice(cur + 1))}）", Do(() => Actions.MasterGear(g, kind)), why == null));
             }
             items.Add(new Item { Kind = Item.Buttons, Btns = gear });
             items.Add(Item.H("最近發生的事"));
@@ -2106,8 +2106,8 @@ namespace BorderLord.App
                              "・素材與生產：商店用收購來的素材生產商品，冒險者只能買有庫存的東西。\n" +
                              "・進度會自動存檔。"));
             items.Add(Item.H("其他"));
-            items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：" + (m.DayScale >= 1 ? "24 秒" : m.DayScale >= 0.5f ? "48 秒" : "96 秒")));
-            items.Add(Item.Row(new Btn("一天 24 秒", Do(() => m.SetDayScale(1)), m.DayScale != 1), new Btn("48 秒", Do(() => m.SetDayScale(0.5f)), m.DayScale != 0.5f), new Btn("96 秒", Do(() => m.SetDayScale(0.25f)), m.DayScale != 0.25f)));
+            items.Add(Item.N($"今天是{Data.DateLabel(g.Day)}（第 {g.Day} 天）。一天的長度（1× 速度時）：{m.DayMinutes} 分鐘"));
+            items.Add(Item.Row(new Btn("6 分鐘", Do(() => m.SetDayMinutes(6)), m.DayMinutes != 6), new Btn("7 分鐘", Do(() => m.SetDayMinutes(7)), m.DayMinutes != 7), new Btn("8 分鐘", Do(() => m.SetDayMinutes(8)), m.DayMinutes != 8)));
             items.Add(Item.H("設定"));
             if (!Edition.Purchased && (Edition.Trial || Ads.Enabled))
                 items.Add(new Item
@@ -2239,7 +2239,7 @@ namespace BorderLord.App
                 {
                     Item.H($"{bm.Name}的{info.Name}（{b.Lv} 級）"),
                     Item.N($"{bm.Title}{bm.Name}的店，價格 ×{bm.PriceMul:0.00}。冒險者在這裡花的錢進商人的口袋" + (bm.Partner ? $"，公會每天分到 {Merchants.PartnerShare:P0}。" : "。"), Theme.Fg),
-                    Item.Row(new Btn(w == null ? $"收購（{Merchants.BuyoutPrice(g, b)} 金幣）" : w, Do(() => Merchants.Buyout(g, uid0)), w == null) { Primary = true }, CloseBtn(m)),
+                    Item.Row(new Btn(w == null ? $"收購（{G.Money(Merchants.BuyoutPrice(g, b))}）" : w, Do(() => Merchants.Buyout(g, uid0)), w == null) { Primary = true }, CloseBtn(m)),
                 };
             }
             if (b.Owner != Data.OwnerGuild)
@@ -2264,7 +2264,7 @@ namespace BorderLord.App
             {
                 var next = Data.BuildCost(b.Id, b.Lv + 1);
                 int need = Data.TrustFor(b.Id, b.Lv + 1);
-                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{next.Gold} 金幣" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天・需要信任 {need}（目前 {Town.TrustInt(g)}）" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "")));
+                items.Add(Item.N($"升到 {b.Lv + 1} 級：{Txt.Clean(info.Desc(b.Lv + 1))}\n{G.Money(next.Gold)}" + (next.Mats > 0 ? $"・礦石 {next.Mats}" : "") + $"・{next.Days} 天・需要信任 {need}（目前 {Town.TrustInt(g)}）" + (why != null ? $"\n<color={Theme.WarnHex}>{why}</color>" : "")));
             }
             else items.Add(Item.N("已經是最高等級。"));
             var btns = new List<Btn>();
@@ -2338,7 +2338,7 @@ namespace BorderLord.App
             {
                 Item.H(Txt.Clean(def.Title)),
                 Item.N(def.Text(g, g.Event), Theme.Fg),
-                Item.N($"金幣 {g.Gold}・" + (g.Items.Any(kv => kv.Value > 0) ? Txt.Bag(g.Items) : "倉庫是空的")),
+                Item.N($"{G.Money(g.Gold)}・" + (g.Items.Any(kv => kv.Value > 0) ? Txt.Bag(g.Items) : "倉庫是空的")),
             };
             for (int i = 0; i < def.Choices.Length; i++)
             {
@@ -2379,7 +2379,7 @@ namespace BorderLord.App
                 new Item
                 {
                     Kind = Item.Card,
-                    Sub = $"公會長 {l.Lv} 級・聲望 {g.Fame}・金幣 {g.Gold}\n出征 {g.Stats.Expeditions} 次・擊倒魔物 {g.Stats.Kills}・累計收入 {g.Stats.Income}\n公會成員 {Core.G.HiredCount(g)} 人・陣亡 {g.Dead.Count} 人",
+                    Sub = $"公會長 {l.Lv} 級・聲望 {g.Fame}・{G.Money(g.Gold)}\n出征 {g.Stats.Expeditions} 次・擊倒魔物 {g.Stats.Kills}・累計收入 {g.Stats.Income}\n公會成員 {Core.G.HiredCount(g)} 人・陣亡 {g.Dead.Count} 人",
                     SubColor = Theme.Fg,
                 },
                 Item.Row(new Btn("留下來看看", () => { m.OverSeen = true; m.Modal = null; ModalChanged(); }), new Btn("開始新的一局", () => m.NewGame()) { Primary = true }),
