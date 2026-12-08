@@ -1583,6 +1583,51 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 支線_領主的日記_守兵與傭兵_灰袍旅人的請求()
+        {
+            var g = G.NewGame(1);
+            DevTools.JumpTo(g, 3);
+            g.Story.Showing = null;
+            g.Fame = 200;
+            if (!g.Story.Flags.Contains("pact")) g.Story.Flags.Add("pact");
+            Story.Check(g);
+            foreach (var id in new[] { "lord_diary", "byron_drill", "keeper_tablet" })
+            {
+                Assert.That(SideQuests.Status(g, id), Is.EqualTo(SideQuests.Offered), id);
+                g.Story.Showing = null;
+                g.Story.Queue.Clear();
+            }
+            Assert.That(SideQuests.HasOffer(g, Town.LordName), Is.True);
+            // 同時最多 3 條：先把其他提出的支線清掉
+            foreach (var k in g.Side.Keys.ToList()) if (k != "lord_diary" && k != "byron_drill" && k != "keeper_tablet") g.Side.Remove(k);
+            foreach (var id in new[] { "lord_diary", "byron_drill", "keeper_tablet" }) SideQuests.Accept(g, id);
+            Assert.That(g.Side.Count(kv => kv.Value == SideQuests.Active), Is.EqualTo(3));
+            // 日記：攻破三個地城
+            foreach (int d in new[] { 1, 2, 3 }) SideQuests.OnDungeonClear(g, d, new List<int> { G.MasterId });
+            // 演習：公會兵補到 3 位，再守住一次突襲
+            while (g.Members.Count(m => m.Soldier) < 3)
+            {
+                var s = G.MakeAdventurer(g, Data.Warrior, 5);
+                s.Soldier = true;
+                g.Members.Add(s);
+            }
+            g.RaidsDefended++;
+            // 石碑：在西側荒地打倒 18 隻
+            int crystal = G.Get(g.Items, Data.Crystal);
+            for (int i = 0; i < 18; i++) SideQuests.OnFieldKill(g, Data.Wastes);
+            Story.Check(g);
+            foreach (var id in new[] { "lord_diary", "byron_drill", "keeper_tablet" })
+                Assert.That(SideQuests.Status(g, id), Is.EqualTo(SideQuests.Done), id);
+            Assert.That(G.Get(g.Items, Data.Crystal), Is.EqualTo(crystal + 1));
+            // 演習完成後，城防協議的守兵戰力從 ×1.6 變成 ×2
+            g.Raid = new Raid { Day = g.Day, Count = 3, Rank = 2 };
+            Assert.That(Raids.GuardPower(g), Is.EqualTo(20));
+            g.Story.Flags.Remove("drill");
+            Assert.That(Raids.GuardPower(g), Is.EqualTo(16));
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
         public void 支線_老兵與鐵匠()
         {
             var g = G.NewGame(1);

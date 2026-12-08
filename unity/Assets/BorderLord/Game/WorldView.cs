@@ -292,11 +292,14 @@ namespace BorderLord.App
                 {
                     int queue = g.Jobs.Count;
                     string text = !Guild.IsOpen(g) ? "打烊中" : queue > 0 ? $"櫃台排隊 {queue}" : null;
+                    // 拜倫、灰袍旅人不是城裡的單位：有支線可接時標在公會門口
+                    var visitors = new[] { "拜倫", "灰袍旅人" }.Where(n => SideQuests.HasOffer(g, n)).ToList();
+                    if (visitors.Count > 0) text = $"！{string.Join("、", visitors)}在門口等你" + (text != null ? "・" + text : "");
                     if (text != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.2f, 0), Text = text, Color = new Color(1, 0.93f, 0.75f), Size = 20, Alpha = 1 });
                 }
                 var owner = Merchants.Of(g, b.Owner);
                 if (owner != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 0.9f, 0), Text = (SideQuests.HasOffer(g, owner.Name) ? "！" : "") + $"{owner.Name}的{Data.Buildings[b.Id].Name}", Color = new Color(0.86f, 0.8f, 1), Size = 18, Alpha = 1 });
-                if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
+                if (b.Id == Data.Manor) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.6f, 0), Text = (SideQuests.HasOffer(g, Town.LordName) ? "！" : "") + "領主宅邸", Color = new Color(0.86f, 0.78f, 1), Size = 20, Alpha = 1 });
                 // 施工天數、等級、商店狀態
                 var top = new Vector3(b.X + s.W / 2f, -b.Y + 0.4f, 0);
                 if (b.Building > 0) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -(b.Y + s.H) - 0.1f, 0), Text = $"施工 {b.Building} 天", Color = new Color(1, 0.97f, 0.84f), Size = 20, Alpha = 1 });
