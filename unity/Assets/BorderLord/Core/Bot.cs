@@ -10,6 +10,10 @@ namespace BorderLord.Core
     {
         public bool Won;
         public int Day, Cleared, Deaths, MasterLv;
+        /// <summary>破產次數、前 30 天裡虧錢的天數、前 30 天金庫最低點、第 30 天的金庫</summary>
+        public int Bankruptcies, LossDays30, MinGold30, Gold30, Gold60;
+        /// <summary>前 30 天各分類的收支合計（找錢從哪裡來）</summary>
+        public Dictionary<string, int> In30 = new Dictionary<string, int>(), Out30 = new Dictionary<string, int>();
         /// <summary>這一局結束時達成的成就</summary>
         public List<string> Achievements = new List<string>();
     }
@@ -129,6 +133,13 @@ namespace BorderLord.Core
             bool won = g.Story.Flags.Contains("main_done");
             return new BotSummary
             {
+                In30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.In).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
+                Out30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.Out).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
+                Bankruptcies = g.Bankruptcies,
+                LossDays30 = g.Books.Where(b => b.Day <= 30).Count(b => b.Net < 0),
+                MinGold30 = g.Books.Where(b => b.Day <= 30).Select(b => b.GoldEnd).DefaultIfEmpty(0).Min(),
+                Gold30 = g.Books.FirstOrDefault(b => b.Day == 30)?.GoldEnd ?? 0,
+                Gold60 = g.Books.FirstOrDefault(b => b.Day == 60)?.GoldEnd ?? 0,
                 Won = won, Day = won ? g.Day : maxDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv,
                 Achievements = Core.Achievements.Check(g, new HashSet<string>()).Select(d => d.Id).ToList(),
             };

@@ -10,7 +10,7 @@ namespace BorderLord.Core
     public static class Finance
     {
         /// <summary>霜溪鎮一格土地的基本地價（開局最沒落時）</summary>
-        public const int TileBase = 5000;
+        public const int TileBase = 8000;
         /// <summary>租地：每天付地價的 0.5%</summary>
         public const double RentRate = 0.005;
         /// <summary>買下的地：每季付地價的 1% 地產稅（每天分攤）</summary>

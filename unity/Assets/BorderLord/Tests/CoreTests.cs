@@ -890,6 +890,11 @@ namespace BorderLord.Tests
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
                 $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+            // 經濟：破產、前 30 天的現金流
+            TestContext.WriteLine($"經濟：破產過的局 {rs.Count(r => r.Bankruptcies > 0) / (double)n:P0}、前 30 天虧錢的天數平均 {rs.Average(r => r.LossDays30):F1}、" +
+                $"前 30 天金庫最低點中位數 {G.Money(rs.Select(r => r.MinGold30).OrderBy(x => x).ElementAt(n / 2))}、第 30 天金庫中位數 {G.Money(rs.Select(r => r.Gold30).OrderBy(x => x).ElementAt(n / 2))}、第 60 天 {G.Money(rs.Select(r => r.Gold60).OrderBy(x => x).ElementAt(n / 2))}");
+            string Avg(Func<BotSummary, Dictionary<string, int>> f) => string.Join("、", rs.SelectMany(r => f(r)).GroupBy(kv => kv.Key).OrderByDescending(x => x.Sum(kv => kv.Value)).Select(x => $"{x.Key} {G.Money(x.Sum(kv => kv.Value) / n / 30)}"));
+            TestContext.WriteLine($"前 30 天平均每天：收入 {Avg(r => r.In30)}；支出 {Avg(r => r.Out30)}");
             // 成就的達成率（看看哪些成就太難或太簡單）
             TestContext.WriteLine("成就達成率：" + string.Join("、", Achievements.Defs.Select(d => $"{d.Name} {rs.Count(r => r.Achievements.Contains(d.Id)) / (double)n:P0}")));
         }

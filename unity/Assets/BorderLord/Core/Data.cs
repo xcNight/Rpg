@@ -192,7 +192,7 @@ namespace BorderLord.Core
                 Def = 1 + 1.2 * rank,
                 Spd = 5,
                 Xp = 4 + 2 * rank,
-                Gold = (5 + 3 * rank) * K,
+                Gold = (5 + 3 * rank) * K * 2 / 5, // 魔物掉的錢壓低：冒險者的錢是商店收入的源頭
                 Boss = boss,
             };
             if (boss)

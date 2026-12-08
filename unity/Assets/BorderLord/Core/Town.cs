@@ -34,7 +34,7 @@ namespace BorderLord.Core
         /// <summary>營業稅率：平常 8%；領主很信任你（80 以上）6%，不太信任（30 以下）10%</summary>
         public static double TaxRate(Game g) => g.Trust >= 80 ? 0.06 : g.Trust < 30 ? 0.10 : 0.08;
         /// <summary>公會每天的規費（不論有沒有收入）</summary>
-        public const int GuildDues = 2 * Data.K;
+        public const int GuildDues = 300;
         /// <summary>每天繳給領主的稅：公會規費，加上當天收入的營業稅</summary>
         public static int GuildTax(Game g, int income) => GuildDues + (int)Math.Floor(Math.Max(0, income) * TaxRate(g));
 

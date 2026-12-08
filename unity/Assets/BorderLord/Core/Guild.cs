@@ -88,7 +88,7 @@ namespace BorderLord.Core
                 var used = new HashSet<string>(g.Workers.Select(w => w.Name).Concat(g.WorkerCands.Select(w => w.Name)));
                 var free = workerNames.Where(n => !used.Contains(n)).ToList();
                 string name = free.Count > 0 ? G.Pick(g, free) : G.Pick(g, workerNames) + "二世";
-                g.WorkerCands.Add(new Worker { Id = g.NextId++, Name = name, Skill = skill, Wage = (3 + 2 * skill) * Data.K, Fee = (15 * skill + 10) * Data.K });
+                g.WorkerCands.Add(new Worker { Id = g.NextId++, Name = name, Skill = skill, Wage = 300 + 150 * skill, Fee = (15 * skill + 10) * Data.K });
             }
         }
 
