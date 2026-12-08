@@ -30,6 +30,8 @@ namespace BorderLord.Core
         public int Building;
         /// <summary>誰的建築：guild（玩家的公會）或 lord（領主）</summary>
         public string Owner = Data.OwnerGuild;
+        /// <summary>公會已經把這塊地買下來（不用付租金，改付地產稅）</summary>
+        public bool OwnLand;
     }
 
     public sealed class Footprint

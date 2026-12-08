@@ -10,6 +10,10 @@ namespace BorderLord.Core
     {
         public bool Won;
         public int Day, Cleared, Deaths, MasterLv;
+        /// <summary>破產次數、前 30 天裡虧錢的天數、前 30 天金庫最低點、第 30 天的金庫</summary>
+        public int Bankruptcies, LossDays30, MinGold30, Gold30, Gold60;
+        /// <summary>前 30 天各分類的收支合計（找錢從哪裡來）</summary>
+        public Dictionary<string, int> In30 = new Dictionary<string, int>(), Out30 = new Dictionary<string, int>();
         /// <summary>這一局結束時達成的成就</summary>
         public List<string> Achievements = new List<string>();
     }
@@ -17,7 +21,7 @@ namespace BorderLord.Core
     public static class Bot
     {
         static readonly string[] BuildOrder = { Data.Tavern, Data.Weapon, Data.Armor, Data.Inn, Data.Apothecary, Data.Training, Data.Temple };
-        const int Reserve = 120;
+        const int Reserve = 120 * Data.K;
 
         /// <summary>早上做完決定，然後讓城鎮即時跑完一天</summary>
         public static void PlayDay(Game g, Live live)
@@ -29,7 +33,7 @@ namespace BorderLord.Core
             if (g.Talk != null)
             {
                 if (Merchants.WhyNotPrivate(g, "deal") == null && (Merchants.ById(g, g.Talk.Merchant)?.Rel ?? 0) >= 10) Merchants.Private(g, "deal");
-                if (g.Gold > 300) Merchants.SetOffer(g, 100);
+                if (g.Gold > 300 * Data.K) Merchants.SetOffer(g, 100 * Data.K);
             }
             // 城防協議：可以就簽
             if (Raids.WhyNotPact(g) == null) Raids.SignPact(g);
@@ -43,7 +47,7 @@ namespace BorderLord.Core
             {
                 int n = Events.Defs[g.Event.Id].Choices.Length;
                 var order = Enumerable.Range(0, n).ToList();
-                if (g.Gold <= 400) order.Reverse();
+                if (g.Gold <= 400 * Data.K) order.Reverse();
                 foreach (int i in order)
                     if (Events.WhyNotChoose(g, i) == null)
                     {
@@ -74,7 +78,7 @@ namespace BorderLord.Core
                 break;
             }
             // 升級：公會先，其次商店
-            if (g.Gold > 600)
+            if (g.Gold > 600 * Data.K)
             {
                 var order = new[] { Data.Guild, Data.Weapon, Data.Armor, Data.Tavern, Data.Apothecary, Data.Inn, Data.Training, Data.Temple };
                 foreach (var id in order)
@@ -129,6 +133,13 @@ namespace BorderLord.Core
             bool won = g.Story.Flags.Contains("main_done");
             return new BotSummary
             {
+                In30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.In).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
+                Out30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.Out).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
+                Bankruptcies = g.Bankruptcies,
+                LossDays30 = g.Books.Where(b => b.Day <= 30).Count(b => b.Net < 0),
+                MinGold30 = g.Books.Where(b => b.Day <= 30).Select(b => b.GoldEnd).DefaultIfEmpty(0).Min(),
+                Gold30 = g.Books.FirstOrDefault(b => b.Day == 30)?.GoldEnd ?? 0,
+                Gold60 = g.Books.FirstOrDefault(b => b.Day == 60)?.GoldEnd ?? 0,
                 Won = won, Day = won ? g.Day : maxDays, Cleared = g.Cleared, Deaths = g.Dead.Count, MasterLv = G.Master(g).Lv,
                 Achievements = Core.Achievements.Check(g, new HashSet<string>()).Select(d => d.Id).ToList(),
             };

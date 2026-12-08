@@ -44,8 +44,9 @@ namespace BorderLord.App
         public Dictionary<string, string> Tabs = new Dictionary<string, string>();
         /// <summary>最近一次私下行動的結果（顯示在談判卡片上）</summary>
         public string TalkMsg;
-        /// <summary>一天的長度：1 是標準（24 秒），0.5 是兩倍長，0.25 是四倍長（存在 PlayerPrefs）</summary>
-        public float DayScale = 1;
+        /// <summary>一天的長度（1× 速度時的分鐘數，6～8；存在 PlayerPrefs）。DayScale 是模擬的快慢倍率</summary>
+        public int DayMinutes = 6;
+        public float DayScale => 6f / DayMinutes;
         /// <summary>需要按兩次確認的按鈕（解雇、拆除、放棄委託、開新局）</summary>
         public string Confirming = "";
         public int Selected = -1;
@@ -101,7 +102,7 @@ namespace BorderLord.App
             return g == null ? null : Describe(g);
         }
 
-        static string Describe(Game g) => $"{Data.DateLabel(g.Day)}・" + (g.Story.Chapter == 0 ? "序章" : g.Story.Flags.Contains("main_done") ? "主線完成" : $"第 {g.Story.Chapter} 章") + $"・金幣 {g.Gold}・公會等級 {Growth.Rank(g)}";
+        static string Describe(Game g) => $"{Data.DateLabel(g.Day)}・" + (g.Story.Chapter == 0 ? "序章" : g.Story.Flags.Contains("main_done") ? "主線完成" : $"第 {g.Story.Chapter} 章") + $"・{G.Money(g.Gold)}・公會等級 {Growth.Rank(g)}";
 
         /// <summary>換到另一個存檔欄位（先存目前的；空的欄位開新局）</summary>
         public void SwitchSlot(int slot)
@@ -143,7 +144,7 @@ namespace BorderLord.App
             Application.logMessageReceived += OnLog;
             AudioKit.Init(gameObject);
             Edition.Apply();
-            DayScale = PlayerPrefs.GetFloat("dayscale", 0.5f);
+            DayMinutes = Mathf.Clamp(PlayerPrefs.GetInt("daymin", 6), 6, 8);
 
             var cam = Camera.main;
             if (cam == null)
@@ -243,9 +244,9 @@ namespace BorderLord.App
 
         void OnApplicationQuit() => SaveNow();
 
-        public void NewGame()
+        public void NewGame(bool hard = false)
         {
-            G0 = Core.G.NewGame(System.Environment.TickCount);
+            G0 = Core.G.NewGame(System.Environment.TickCount, hard);
             Live = Sim.MakeLive(G0);
             ResetView();
             SaveNow();
@@ -785,10 +786,10 @@ namespace BorderLord.App
             PlayerPrefs.SetFloat("textspeed", k);
         }
 
-        public void SetDayScale(float k)
+        public void SetDayMinutes(int min)
         {
-            DayScale = k;
-            PlayerPrefs.SetFloat("dayscale", k);
+            DayMinutes = Mathf.Clamp(min, 6, 8);
+            PlayerPrefs.SetInt("daymin", DayMinutes);
         }
 
         // ── 成就：每兩秒檢查一次 ──

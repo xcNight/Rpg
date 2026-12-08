@@ -47,7 +47,7 @@ namespace BorderLord.Core
                 var used = new HashSet<string>(g.Scouts.Select(s => s.Name).Concat(g.ScoutCands.Select(s => s.Name)));
                 var free = scoutNames.Where(x => !used.Contains(x)).ToList();
                 string name = free.Count > 0 ? G.Pick(g, free) : G.Pick(g, scoutNames) + "二世";
-                g.ScoutCands.Add(new Scout { Id = g.NextId++, Name = name, Skill = skill, Wage = 3 + 2 * skill, Fee = 20 * skill + 10 });
+                g.ScoutCands.Add(new Scout { Id = g.NextId++, Name = name, Skill = skill, Wage = 350 + 150 * skill, Fee = (20 * skill + 10) * Data.K });
             }
         }
 
@@ -57,7 +57,7 @@ namespace BorderLord.Core
             if (g.Over != null) return "這一局已經結束";
             if (c == null) return "這位應徵者已經離開";
             if (g.Scouts.Count >= MaxScouts(g)) return $"最多 {MaxScouts(g)} 位偵察兵（升級公會可以增加）";
-            if (g.Gold < c.Fee) return "金幣不足";
+            if (g.Gold < c.Fee) return "艾格爾不足";
             return null;
         }
 
@@ -67,6 +67,7 @@ namespace BorderLord.Core
             var c = g.ScoutCands.First(s => s.Id == id);
             g.ScoutCands.Remove(c);
             g.Gold -= c.Fee;
+            Books.Out(g, Books.Hire, c.Fee);
             g.Scouts.Add(c);
             G.AddLog(g, $"🔭 雇用了偵察兵{c.Name}。");
         }
@@ -182,7 +183,7 @@ namespace BorderLord.Core
                     int gold = G.RandInt(g, 20, 50) * s.Skill;
                     g.Gold += gold;
                     g.Stats.Income += gold;
-                    found.Add($"幫路過的商隊帶路，商隊付了 {gold} 金幣謝禮。");
+                    found.Add($"幫路過的商隊帶路，商隊付了 {G.Money(gold)}謝禮。");
                 }
                 else
                 {
@@ -216,7 +217,7 @@ namespace BorderLord.Core
             if (g.Over != null) return "這一局已經結束";
             if (c == null) return "這位應徵者已經離開";
             if (SoldierCount(g) >= MaxSoldiers(g)) return $"最多 {MaxSoldiers(g)} 位公會兵（升級公會可以增加）";
-            if (g.Gold < c.Fee) return "金幣不足";
+            if (g.Gold < c.Fee) return "艾格爾不足";
             return null;
         }
 
@@ -226,6 +227,7 @@ namespace BorderLord.Core
             var c = g.SoldierCands.First(s => s.Id == id);
             g.SoldierCands.Remove(c);
             g.Gold -= c.Fee;
+            Books.Out(g, Books.Hire, c.Fee);
             g.Members.Add(new Adventurer
             {
                 Id = c.Id, Name = c.Name, Cls = c.Cls, Lv = c.Lv, Xp = c.Xp, Hp = c.Hp, Gold = c.Gold,

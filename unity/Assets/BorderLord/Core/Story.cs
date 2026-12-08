@@ -355,11 +355,11 @@ namespace BorderLord.Core
                     },
                     new StoryChoice
                     {
-                        Label = "私下交易：要奧斯瓦德合作，換取沉默（得到 200 金幣）",
+                        Label = "私下交易：要奧斯瓦德合作，換取沉默（得到 8,000 艾格爾）",
                         Run = g =>
                         {
                             g.Story.Flags.Add("secret_deal");
-                            g.Gold += 200;
+                            g.Gold += 200 * Data.K;
                             var m = MarcoOf(g);
                             if (m != null)
                             {
@@ -372,7 +372,7 @@ namespace BorderLord.Core
                     new StoryChoice
                     {
                         Label = "收購：趁醜聞低價買下商會的店",
-                        Why = g => MarcoOf(g) == null ? "金秤商會已經不在了" : g.Gold < MarcoBuyout(g) ? $"金幣不足（要 {MarcoBuyout(g)}）" : null,
+                        Why = g => MarcoOf(g) == null ? "金秤商會已經不在了" : g.Gold < MarcoBuyout(g) ? $"艾格爾不足（要 {MarcoBuyout(g)}）" : null,
                         Run = g =>
                         {
                             var m = MarcoOf(g);
@@ -381,7 +381,7 @@ namespace BorderLord.Core
                             foreach (var b in Merchants.ShopsOf(g, m)) b.Owner = Data.OwnerGuild;
                             g.Story.Flags.Add("acquired");
                             g.Story.Flags.Add("bought_marco");
-                            Merchants.Leave(g, m, $"你用 {price} 金幣買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。");
+                            Merchants.Leave(g, m, $"你用 {G.Money(price)}買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。");
                         },
                     },
                 },
@@ -411,7 +411,7 @@ namespace BorderLord.Core
                 {
                     B("……守住了。你們的人，比我想的能打。"),
                     B("下次再有突襲，守兵聽你指揮。我們簽個城防協議吧。"),
-                    B("不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（150 金幣）。"),
+                    B("不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（6,000 艾格爾）。"),
                 },
                 Choices = new[]
                 {

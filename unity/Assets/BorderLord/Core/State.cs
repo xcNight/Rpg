@@ -231,9 +231,9 @@ namespace BorderLord.Core
         public int Day;
         /// <summary>pending 審核中、conditional 附條件通過（等玩家決定要不要多付）</summary>
         public string Status = Town.Pending;
-        /// <summary>送出時先付的金幣與礦石（駁回或撤回時退還）</summary>
+        /// <summary>送出時先付的艾格爾與礦石（駁回或撤回時退還）</summary>
         public int Gold, Mats;
-        /// <summary>附條件通過時要多付的金幣</summary>
+        /// <summary>附條件通過時要多付的艾格爾</summary>
         public int Extra;
     }
 
@@ -241,11 +241,13 @@ namespace BorderLord.Core
     {
         public bool Won;
         public int Day;
+        /// <summary>因為破產結束（嚴格模式）</summary>
+        public bool Bankrupt;
     }
 
     public sealed class Game
     {
-        public const int Version = 10;
+        public const int Version = 11;
         public int V = Version;
         public int Seed;
         public int Rng;
@@ -266,6 +268,14 @@ namespace BorderLord.Core
         public Dictionary<string, int> ApplyBlock = new Dictionary<string, int>();
         /// <summary>昨天繳給領主的稅（給介面顯示）</summary>
         public int LastTax;
+        /// <summary>嚴格模式：破產就結束這一局（一般模式是破產重整）</summary>
+        public bool Hard;
+        /// <summary>付不出來的帳累積成欠款，連續欠了幾天</summary>
+        public int Arrears, ArrearsDays;
+        public int Bankruptcies;
+        /// <summary>今天的帳（即時累積）與最近 120 天的帳本</summary>
+        public DayBook Today = new DayBook();
+        public List<DayBook> Books = new List<DayBook>();
         /// <summary>劇情進度</summary>
         public StoryState Story = new StoryState();
         // ── 公會的櫃台 ──
@@ -317,7 +327,7 @@ namespace BorderLord.Core
         /// <summary>貸款：開放與否、利率、單筆上限</summary>
         public bool LoansOn = true;
         public double LoanRate = 0.1;
-        public int LoanMax = 100;
+        public int LoanMax = 100 * Data.K;
         /// <summary>倉庫裡的素材</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();
         /// <summary>商店做好、等著賣的商品</summary>
@@ -357,7 +367,18 @@ namespace BorderLord.Core
     {
         public const int MasterId = 0;
         public const int LogMax = 60;
-        public const int StartGold = 600;
+        public const int StartGold = 600 * Data.K;
+
+        /// <summary>金額的寫法：1 萬以下寫「2,400 艾格爾」，1 萬以上寫「1.2 萬艾格爾」（整數萬就不寫小數）</summary>
+        public static string Money(long n)
+        {
+            string sign = n < 0 ? "-" : "";
+            long a = Math.Abs(n);
+            if (a < 10000) return $"{sign}{a:#,0} 艾格爾";
+            double w = a / 10000.0;
+            string num = w >= 100 ? $"{Math.Round(w):#,0}" : (Math.Abs(w - Math.Round(w)) < 0.05 ? $"{Math.Round(w):0}" : $"{w:0.#}");
+            return $"{sign}{num} 萬艾格爾";
+        }
 
         public static void AddLog(Game g, string line)
         {
@@ -423,7 +444,7 @@ namespace BorderLord.Core
             var used = new HashSet<string>(g.Members.Select(m => m.Name).Concat(g.Visitors.Select(v => v.Name)));
             var free = Data.Names.Where(n => !used.Contains(n)).ToList();
             string name = free.Count > 0 ? Pick(g, free) : Pick(g, Data.Names) + "二世";
-            var a = new Adventurer { Id = g.NextId++, Name = name, Cls = cls, Lv = lv, Gold = 20 + 10 * lv, Joined = g.Day };
+            var a = new Adventurer { Id = g.NextId++, Name = name, Cls = cls, Lv = lv, Gold = (20 + 10 * lv) * Data.K, Joined = g.Day };
             a.Hp = MaxHp(a);
             // 高等級的冒險者自帶一點裝備
             a.Weapon = Math.Min(3, (lv - 1) / 4);
@@ -437,7 +458,7 @@ namespace BorderLord.Core
             Weapon = a.Weapon, Armor = a.Armor, Joined = a.Joined, Until = until, Fee = fee, TeamName = teamName,
         };
 
-        public static Game NewGame(int seed)
+        public static Game NewGame(int seed, bool hard = false)
         {
             var g = new Game
             {
@@ -445,6 +466,8 @@ namespace BorderLord.Core
                 Rng = seed,
                 Day = 1,
                 Gold = StartGold,
+                Hard = hard,
+                Today = new DayBook { Day = 1, GoldStart = StartGold },
                 NextId = 1,
                 NextUid = 2,
                 // 公會在城鎮中央，門口對著大街（領主把一棟空置的舊倉庫借給公會）；領主宅邸在北邊

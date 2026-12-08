@@ -93,7 +93,7 @@ namespace BorderLord.Core
             if (have >= want || g.Day % 5 != 0) return;
             var pick = wanderers.FirstOrDefault(w => !g.Merchants.Any(m => m.Name == w.name) && !g.Story.Flags.Contains("left:" + w.name));
             if (pick.name == null) return;
-            var mer = new Merchant { Id = g.NextId++, Name = pick.name, Title = pick.title, Rel = 10, Gold = 400, PriceMul = pick.price, BuyRate = pick.buy };
+            var mer = new Merchant { Id = g.NextId++, Name = pick.name, Title = pick.title, Rel = 10, Gold = 400 * Data.K, PriceMul = pick.price, BuyRate = pick.buy };
             g.Merchants.Add(mer);
             if (Merchants.OpenShop(g, mer, pick.shop) == null)
             {

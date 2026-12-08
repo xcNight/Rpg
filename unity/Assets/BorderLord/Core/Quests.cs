@@ -72,7 +72,7 @@ namespace BorderLord.Core
                     int rank = Data.FieldRank(f, g.Day);
                     q.Target = f;
                     q.Count = count;
-                    q.Gold = M.Round(count * (6 + 4 * rank));
+                    q.Gold = M.Round(count * (6 + 4 * rank) * Data.K);
                     q.Fame = 2;
                     return q;
                 }
@@ -96,7 +96,7 @@ namespace BorderLord.Core
                     int count = item == Data.Potion ? G.RandInt(g, 3, 6) : G.RandInt(g, 1, 2);
                     q.Target = item;
                     q.Count = count;
-                    q.Gold = M.Round(count * MatsValue(Data.Recipes[item].Cost) * 2.4 + 20);
+                    q.Gold = M.Round(count * MatsValue(Data.Recipes[item].Cost) * 2.4 + 20 * Data.K);
                     q.Fame = 3;
                     return q;
                 }
@@ -106,7 +106,7 @@ namespace BorderLord.Core
                     q.Reward = d >= 2 ? new Dictionary<string, int> { [Data.Crystal] = 1 + d / 2 } : new Dictionary<string, int> { [Data.Ore] = 3 };
                     q.Target = d.ToString();
                     q.Count = 1;
-                    q.Gold = 80 + 70 * Data.Dungeons[d].Rank;
+                    q.Gold = (80 + 70 * Data.Dungeons[d].Rank) * Data.K;
                     q.Fame = 4 + d;
                     q.Deadline = g.Day + G.RandInt(g, 8, 12);
                     return q;
@@ -151,7 +151,7 @@ namespace BorderLord.Core
             var q2 = new Quest
             {
                 Id = g.NextUid++, Kind = DungeonKind, Target = target, Count = 1, From = LordClient,
-                Gold = 120 + 90 * d.Rank, Fame = 4 + g.Cleared, Deadline = g.Day + (g.Cleared == 0 ? Story.GoblinDeadline - g.Day + 3 : 16),
+                Gold = (120 + 90 * d.Rank) * Data.K, Fame = 4 + g.Cleared, Deadline = g.Day + (g.Cleared == 0 ? Story.GoblinDeadline - g.Day + 3 : 16),
             };
             if (q2.Deadline <= g.Day) q2.Deadline = g.Day + 5;
             g.Quests.Add(q2);
@@ -283,7 +283,7 @@ namespace BorderLord.Core
             q.Team = teamId;
             q.Pay = q.Bids.First(b => b.Team == teamId).Price;
             q.Bids.Clear();
-            G.AddLog(g, $"🤝 「{t.Name}」得標：「{Title(q)}」（完成後付 {q.Pay} 金幣）。");
+            G.AddLog(g, $"🤝 「{t.Name}」得標：「{Title(q)}」（完成後付 {G.Money(q.Pay)}）。");
         }
 
         public static string WhyNotName(Game g, int questId, int teamId)
@@ -310,7 +310,7 @@ namespace BorderLord.Core
             q.Team = teamId;
             q.Pay = NamedPay(q);
             q.Bids.Clear();
-            G.AddLog(g, $"🤝 指名「{G.TeamOf(g, teamId).Name}」接下「{Title(q)}」（完成後付 {q.Pay} 金幣）。");
+            G.AddLog(g, $"🤝 指名「{G.TeamOf(g, teamId).Name}」接下「{Title(q)}」（完成後付 {G.Money(q.Pay)}）。");
         }
 
         /// <summary>團隊解散時，手上的委託退回招標</summary>

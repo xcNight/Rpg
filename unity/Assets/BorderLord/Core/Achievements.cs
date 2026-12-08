@@ -48,7 +48,7 @@ namespace BorderLord.Core
             A("town", "村變成鎮", "霜溪鎮的規模成長為「鎮」", g => Growth.Stage(g) >= 1),
             A("city", "邊境之城", "霜溪鎮的規模成長為「城」", g => Growth.Stage(g) >= 2),
             A("trust100", "領主的心腹", "領主的信任度到 100", g => g.Trust >= 99.999),
-            A("rich", "金庫滿滿", "同時擁有 50000 金幣", g => g.Gold >= 50000),
+            A("rich", "金庫滿滿", "同時擁有 200 萬艾格爾", g => g.Gold >= 2000000),
             A("year2", "第二個春天", "經營到第二年", g => g.Day > Data.YearDays),
 
             // ── 戰鬥 ──
