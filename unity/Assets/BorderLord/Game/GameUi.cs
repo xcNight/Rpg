@@ -1088,7 +1088,10 @@ namespace BorderLord.App
         {
             var c = Data.Classes[a.Cls];
             int max = Core.G.MaxHp(a);
-            string gearText = a.Gears().Any() ? "\n裝備：" + string.Join("、", a.Gears().Select(x => (x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "") + Catalog.NameOf(x))) : "";
+            var gearSkills = a.Gears().SelectMany(x => x.Skills).Select(id => Catalog.Skill(id)?.Name).Where(n => n != null).ToList();
+            string gearText = (a.Gears().Any() ? "\n裝備：" + string.Join("、", a.Gears().Select(x => (x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "") + Catalog.NameOf(x))) : "")
+                + (gearSkills.Count > 0 ? "\n技能：" + string.Join("、", gearSkills) : "")
+                + (a.TrainedUntil >= g.Day ? $"\n受訓中：經驗 +30%（到第 {a.TrainedUntil} 天）" : "");
             string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
             var team = Core.G.TeamOf(g, a.Team);
             if (team != null) sub += $"\n團隊：{team.Name}";

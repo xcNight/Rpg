@@ -49,6 +49,7 @@ namespace BorderLord.Core
         public static MaterialDef Material(string id) => mats.TryGetValue(id ?? "", out var v) ? v : null;
         public static TitleDef Title(string id) => titles.TryGetValue(id ?? "", out var v) ? v : null;
         public static QualityDef Quality(int q) => Data.Qualities.First(x => x.Id == q);
+        public static SkillDef Skill(string id) => Data?.Skills.FirstOrDefault(s => s.Id == id);
 
         /// <summary>某間店（建築代號）能做的裝備（武器、防具、飾品）</summary>
         public static IEnumerable<ItemDef> GearOf(string shop, int shopLv) =>

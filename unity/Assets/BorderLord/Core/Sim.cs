@@ -611,7 +611,9 @@ namespace BorderLord.Core
                     int fee = Economy.TrainingCost(g, lv);
                     if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
                     m.Gold -= fee;
+                    // 受訓：拿一點經驗，之後 2 天打怪的經驗 +30%
                     GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
+                    m.TrainedUntil = g.Day + 2;
                     break;
                 }
                 case Data.Guild:
@@ -671,9 +673,12 @@ namespace BorderLord.Core
             }
         }
 
+        /// <summary>經驗倍率：裝備的經驗技能，加上訓練場受訓期間 +30%</summary>
+        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1.3 : 1);
+
         static void GiveXp(Game g, Live live, string scene, Adventurer m, double amount, double x, double y)
         {
-            int ups = G.GainXp(m, amount);
+            int ups = G.GainXp(m, amount * XpMul(g, m));
             if (ups > 0)
             {
                 AddFx(live, scene, x, y - 24, "LEVEL UP!", "#8fd3ff");
@@ -956,7 +961,7 @@ namespace BorderLord.Core
 
         static int PotionCount(Expedition e, int id) => e.Potions.TryGetValue(id, out var v) ? v : 0;
 
-        static double Cooldown(Adventurer m) => Math.Max(0.5, 1.25 - (Data.Classes[m.Cls].Spd + m.Gears().Sum(x => x.Spd)) * 0.05);
+        static double Cooldown(Adventurer m) => Math.Max(0.5, 1.25 - (Data.Classes[m.Cls].Spd + m.Gears().Sum(x => x.Spd) + m.SkillSum("spd")) * 0.05);
 
         static int Damage(double attack, double defense, double mul, double r) => Math.Max(1, M.Round(attack * mul * (0.85 + r * 0.3) - defense * 0.5));
 
@@ -982,7 +987,7 @@ namespace BorderLord.Core
                 // 素材：一般魔物有機率掉，首領多掉兩份
                 var table = Data.Dungeons[e.Dungeon].Drops;
                 var got = new Dictionary<string, int>();
-                var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop);
+                var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop * (1 + (km?.SkillSum("drop") ?? 0)));
                 if (drop != null) G.Give(got, drop, 1);
                 if (mon.Boss)
                 {
@@ -1031,7 +1036,7 @@ namespace BorderLord.Core
             AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{cut}💰", "#f0c674");
             string f = FieldOf(mon.Scene);
             // 素材是出手的人的，帶回鎮上賣給公會（公會長打到的直接進倉庫）
-            var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop);
+            var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop * (1 + (km?.SkillSum("drop") ?? 0)));
             if (fd != null)
             {
                 if (km == null || km.Id == G.MasterId || km.Soldier) G.Give(g.Items, fd, 1);
