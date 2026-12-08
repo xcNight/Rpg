@@ -41,6 +41,15 @@ static class Program
             town.Blit(p, (6 + i * 2) * 16 - 4, 17 * 16 - 16);
         }
         Png.Save(town, Out("town.png"), 3);
+        // 劇情頭像（和遊戲裡對話框的頭像一樣的裁切）
+        foreach (var look in new[] { Data.Master, "noble", Data.Warrior, "knight", "smith", "merchant", "keeper", "veteran" })
+        {
+            var full = PixArt.Person(look, look == "noble" ? 2 : look == "veteran" ? 5 : 0, Pose.Idle);
+            var crop = new Pix(20, 19);
+            for (int y = 0; y < crop.H; y++)
+                for (int x = 0; x < crop.W; x++) crop.Set(x, y, full.Get(x + 2, y + 1));
+            Png.Save(crop, Out($"portrait_{look}.png"), 8);
+        }
         // 擴建後的城鎮地面（電腦版）
         for (int lv = 1; lv <= World.MaxExpand; lv++) Png.Save(PixArt.TownGround(lv), Out($"town_expand{lv}.png"), 2);
 

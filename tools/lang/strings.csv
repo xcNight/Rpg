@@ -806,7 +806,7 @@
 哥布林洞窟被攻破了？……看來你們不只是嘴上說說。,unity/Assets/BorderLord/Core/Story.cs:206
 公會可以留下。以後鎮上的事，也許還要麻煩你們。,unity/Assets/BorderLord/Core/Story.cs:207
 交給我們吧。,unity/Assets/BorderLord/Core/Story.cs:208
-序章完成，領主的信任度上升了。第一章「站穩腳步」會在之後的版本加入。,unity/Assets/BorderLord/Core/Story.cs:209
+序章完成，領主的信任度上升了。,unity/Assets/BorderLord/Core/Story.cs:209
 第一章　站穩腳步,unity/Assets/BorderLord/Core/Story.cs:224
 消息傳得真快，這幾天鎮上多了不少冒險者。,unity/Assets/BorderLord/Core/Story.cs:225
 不過有件事讓我很頭痛：商隊說北邊森林的路上有巨熊出沒，貨都運不進來了。,unity/Assets/BorderLord/Core/Story.cs:226
@@ -973,9 +973,9 @@
 剪貼簿裡沒有有效的存檔代碼,unity/Assets/BorderLord/Game/GameMain.cs:825
 匯入前備份失敗：,unity/Assets/BorderLord/Game/GameMain.cs:835
 已匯入存檔：,unity/Assets/BorderLord/Game/GameMain.cs:840
-截圖失敗：,unity/Assets/BorderLord/Game/GameMain.cs:884
-截圖已存好：,unity/Assets/BorderLord/Game/GameMain.cs:888
-截圖失敗,unity/Assets/BorderLord/Game/GameMain.cs:888
+截圖失敗：,unity/Assets/BorderLord/Game/GameMain.cs:886
+截圖已存好：,unity/Assets/BorderLord/Game/GameMain.cs:890
+截圖失敗,unity/Assets/BorderLord/Game/GameMain.cs:890
 建設,unity/Assets/BorderLord/Game/GameUi.cs:75 unity/Assets/BorderLord/Game/GameUi.cs:78
 地城,unity/Assets/BorderLord/Game/GameUi.cs:75 unity/Assets/BorderLord/Game/GameUi.cs:1360
 委託,unity/Assets/BorderLord/Game/GameUi.cs:75

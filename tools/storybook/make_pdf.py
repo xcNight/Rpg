@@ -1,0 +1,448 @@
+#!/usr/bin/env python3
+"""產生《邊境公會》角色與主線劇情的 PDF。
+
+對話直接從遊戲程式（Core/Story.cs、Core/SideQuests.cs）讀出來，所以 PDF 和遊戲裡的內容一致。
+改了劇情之後重新執行就好：
+
+    python3 tools/storybook/make_pdf.py [頭像圖片資料夾] [輸出檔]
+
+頭像圖片用 tools/ArtPreview 輸出（portrait_*.png）；沒有就不放頭像。
+需要：reportlab、中文字型（預設找文泉驛正黑）。
+"""
+import datetime
+import os
+import re
+import sys
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
+                                TableStyle)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+STORY = os.path.join(ROOT, "unity/Assets/BorderLord/Core/Story.cs")
+SIDE = os.path.join(ROOT, "unity/Assets/BorderLord/Core/SideQuests.cs")
+PORTRAITS = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "preview")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, "docs/角色與主線劇情.pdf")
+
+# ── 字型 ──
+FONT_PATHS = ["/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", "C:/Windows/Fonts/msjh.ttc"]
+for fp in FONT_PATHS:
+    if os.path.exists(fp):
+        pdfmetrics.registerFont(TTFont("CJK", fp, subfontIndex=0))
+        break
+else:
+    sys.exit("找不到中文字型，請在 FONT_PATHS 加上字型檔的位置")
+
+# ── 配色（羊皮紙與木頭，和遊戲介面一致） ──
+INK = colors.HexColor("#2b2118")
+MUTED = colors.HexColor("#6b5a48")
+GOLD = colors.HexColor("#a8741a")
+WOOD = colors.HexColor("#5a3a22")
+PAPER = colors.HexColor("#f6eedc")
+LINE = colors.HexColor("#d9c7a3")
+NOTE_BG = colors.HexColor("#fbf3e1")
+WARN = colors.HexColor("#9a3b2a")
+
+
+def st(name, **kw):
+    base = dict(fontName="CJK", fontSize=10.5, leading=16, textColor=INK, wordWrap="CJK")
+    base.update(kw)
+    return ParagraphStyle(name, **base)
+
+
+S = {
+    "title": st("title", fontSize=30, leading=40, textColor=WOOD, alignment=TA_CENTER),
+    "subtitle": st("subtitle", fontSize=14, leading=22, textColor=GOLD, alignment=TA_CENTER),
+    "cover_note": st("cover_note", fontSize=10, leading=16, textColor=MUTED, alignment=TA_CENTER),
+    "h1": st("h1", fontSize=20, leading=28, textColor=WOOD, spaceBefore=4, spaceAfter=8),
+    "h2": st("h2", fontSize=14.5, leading=22, textColor=GOLD, spaceBefore=10, spaceAfter=4),
+    "h3": st("h3", fontSize=11.5, leading=18, textColor=WOOD, spaceBefore=8, spaceAfter=2),
+    "body": st("body"),
+    "small": st("small", fontSize=9, leading=13.5, textColor=MUTED),
+    "cell": st("cell", fontSize=9.5, leading=14),
+    "cellb": st("cellb", fontSize=9.5, leading=14, textColor=WOOD),
+    "who": st("who", fontSize=9.5, leading=15, textColor=WOOD),
+    "line": st("line", fontSize=10, leading=15.5),
+    "narr": st("narr", fontSize=10, leading=15.5, textColor=MUTED),
+    "choice": st("choice", fontSize=10, leading=15.5, textColor=GOLD),
+}
+
+
+def P(text, style="body"):
+    return Paragraph(text, S[style])
+
+
+def esc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\\n", "<br/>")
+
+
+# ── 從程式讀劇情 ──
+SPEAKERS = {
+    "N": ("旁白", None), "Y": ("諾亞", "master"), "L": ("莉瑟爾", "noble"), "K": ("凱", "warrior"),
+    "B": ("拜倫", "knight"), "Gd": ("葛妲", "smith"), "Mc": ("馬爾科", "merchant"), "Kp": ("灰袍旅人", "keeper"),
+    "R": ("洛克", "veteran"),
+}
+LINE_RE = re.compile(r'\b(N|Y|L|K|B|Gd|Mc|Kp|R)\("((?:[^"\\]|\\.)*)"\)')
+LABEL_RE = re.compile(r'Label = \$?"((?:[^"\\]|\\.)*)"')
+
+
+def scenes_of(path):
+    """回傳 {場景 Id: {"lines": [(講話者, 台詞)], "choices": [選項]}}，依程式裡的順序"""
+    text = open(path, encoding="utf-8").read()
+    out = {}
+    marks = [(m.start(), m.group(1)) for m in re.finditer(r'Id = "([a-z0-9_]+)"', text)]
+    for i, (pos, sid) in enumerate(marks):
+        end = marks[i + 1][0] if i + 1 < len(marks) else len(text)
+        block = text[pos:end]
+        out[sid] = {
+            "lines": [(w, t) for w, t in LINE_RE.findall(block)],
+            "choices": LABEL_RE.findall(block),
+        }
+    return out
+
+
+SC = scenes_of(STORY)
+
+
+def portrait(look, size=14 * mm):
+    if not look:
+        return ""
+    p = os.path.join(PORTRAITS, f"portrait_{look}.png")
+    return Image(p, width=size, height=size * 19 / 20) if os.path.exists(p) else ""
+
+
+def dialogue(sid):
+    """一段對話：左邊講話者、右邊台詞；旁白用灰字"""
+    sc = SC.get(sid)
+    if not sc:
+        return [P(f"（找不到場景 {sid}）", "small")]
+    rows = []
+    for w, t in sc["lines"]:
+        name = SPEAKERS[w][0]
+        if w == "N":
+            rows.append([P("旁白", "small"), P(esc(t), "narr")])
+        else:
+            rows.append([P(name, "who"), P(esc(t), "line")])
+    for c in sc["choices"]:
+        rows.append([P("選擇", "who"), P("▸ " + esc(re.sub(r"\{[^}]*\}", "…", c)), "choice")])
+    tb = Table(rows, colWidths=[22 * mm, 140 * mm])
+    tb.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+        ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        ("LINEBEFORE", (1, 0), (1, -1), 0.6, LINE),
+    ]))
+    return [tb]
+
+
+def scene(title, sid, when, effect=None):
+    head = [P(f"{title}", "h3"), P(f"觸發：{when}" + (f"　｜　效果：{effect}" if effect else ""), "small"), Spacer(1, 3)]
+    return [KeepTogether(head + dialogue(sid)), Spacer(1, 4)]
+
+
+def table(rows, widths, header=True, zebra=True):
+    data = [[P(esc(c) if isinstance(c, str) else c, "cellb" if (header and r == 0) else "cell") if isinstance(c, str) else c
+             for c in row] for r, row in enumerate(rows)]
+    tb = Table(data, colWidths=widths, repeatRows=1 if header else 0)
+    style = [
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("GRID", (0, 0), (-1, -1), 0.5, LINE),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+        ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]
+    if header:
+        style.append(("BACKGROUND", (0, 0), (-1, 0), PAPER))
+    if zebra:
+        for r in range(1 if header else 0, len(rows)):
+            if r % 2 == 0:
+                style.append(("BACKGROUND", (0, r), (-1, r), colors.HexColor("#fdfaf3")))
+    tb.setStyle(TableStyle(style))
+    return tb
+
+
+def note(text, color=GOLD):
+    tb = Table([[P(text, "cell")]], colWidths=[162 * mm])
+    tb.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), NOTE_BG), ("LINEBEFORE", (0, 0), (0, -1), 3, color),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8), ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    return tb
+
+
+def on_page(c, doc):
+    if doc.page == 1:
+        return
+    c.saveState()
+    c.setFont("CJK", 8.5)
+    c.setFillColor(MUTED)
+    c.drawString(20 * mm, 12 * mm, "《邊境公會》角色與主線劇情")
+    c.drawRightString(190 * mm, 12 * mm, f"第 {doc.page} 頁")
+    c.setStrokeColor(LINE)
+    c.line(20 * mm, 15 * mm, 190 * mm, 15 * mm)
+    c.restoreState()
+
+
+# ── 內容 ──
+story = []
+today = datetime.date.today()
+
+# 封面
+story += [Spacer(1, 50 * mm), P("邊境公會", "title"), Spacer(1, 6), P("角色與主線劇情", "subtitle"), Spacer(1, 14)]
+faces = [portrait(l, 16 * mm) for l in ["master", "noble", "warrior", "knight", "smith", "merchant", "keeper", "veteran"]]
+if all(faces):
+    ft = Table([faces], colWidths=[19 * mm] * len(faces))
+    ft.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "CENTER")]))
+    story += [ft, Spacer(1, 14)]
+story += [
+    P(f"依遊戲目前的內容整理（{today.year} 年 {today.month} 月 {today.day} 日）", "cover_note"),
+    P("對話全文直接取自遊戲程式，和遊戲裡看到的一致", "cover_note"),
+    P("遊戲名稱、人物與地名都是暫定，可以再修改", "cover_note"),
+    PageBreak(),
+]
+
+# 目錄
+story += [P("目錄", "h1")]
+for t in ["一、世界觀", "二、角色一覽", "三、主線總覽", "四、序章　路過的行商", "五、第一章　站穩腳步", "六、第二章　金秤商會",
+          "七、第三章　邊境的威脅", "八、第四章　深淵之門", "九、結局之後", "十、選擇與分歧", "十一、支線（目前有三條）",
+          "十二、設計與遊戲目前的差異", "十三、待補的內容"]:
+    story.append(P(t, "body"))
+story.append(PageBreak())
+
+# 一、世界觀
+story += [P("一、世界觀", "h1"),
+          P("基調：王道奇幻，平常輕鬆，關鍵處嚴肅。經營遊戲的劇情要短：每段對話幾句話，重點放在「接下來要做什麼」。", "small"), Spacer(1, 6)]
+story.append(table([
+    ["地點", "說明"],
+    ["石溪鎮", "王國北方邊境的小鎮，靠一條小溪和一座舊礦坑起家。礦坑廢棄、前任領主過世之後，人口一年比一年少，商隊也不太願意來。故事的舞台，玩家的公會就開在這裡。"],
+    ["北方山脈與封印", "再往北是飛龍盤據的斷崖，斷崖深處有一道古老的封印，封著「深淵」。封印要靠魔晶維持，很少人相信它真的存在。"],
+    ["最近的異狀", "魔物越來越多，連鎮外的小路都不安全。真正的原因是封印正在變弱（第三章揭曉）。"],
+    ["金秤商會", "王都的大商會，想壟斷邊境的貿易。暗中雇人偷挖廢棄礦坑裡的魔晶，讓封印更加不穩（第二章揭曉）。"],
+], [32 * mm, 130 * mm]))
+story += [Spacer(1, 8), P("地城（依主線順序）", "h2")]
+story.append(table([
+    ["地城", "首領", "主線裡的意義"],
+    ["哥布林洞窟", "哥布林頭目", "序章：領主給的考驗，七天內解決鎮外的哥布林"],
+    ["迷霧森林", "霧中巨熊", "第一章：巨熊阻斷商路"],
+    ["廢棄礦坑", "鐵甲蜈蚣", "第二章：金秤商會偷挖魔晶的地方"],
+    ["亡者墓穴", "墓穴巫妖", "第三章：骷髏兵的來源，前任領主的死因，主角家人商隊遇襲的地點"],
+    ["飛龍斷崖", "赤鱗飛龍", "第四章：前往封印的必經之路"],
+    ["深淵之門", "深淵之主", "第四章：最終戰，重新封印深淵"],
+    ["深淵裂隙", "深淵之主", "結局之後：可以反覆挑戰的高難度地城"],
+], [32 * mm, 28 * mm, 102 * mm]))
+story.append(PageBreak())
+
+# 二、角色
+story += [P("二、角色一覽", "h1"),
+          P("頭像是遊戲目前用程式畫的暫代圖，之後換成正式的劇情立繪（建議 128×128 以上）。", "small"), Spacer(1, 6)]
+chars = [
+    ("master", "諾亞", "主角・公會長", "序章",
+     "原本是四處奔波的行商。精明、愛算帳，但心軟。三年前在北方邊境和家裡的商隊失散，一路行商也是為了打聽下落。",
+     "玩家本人。路過石溪鎮時提議成立冒險者公會，從此成為公會長。第三章在墓穴找到家人商隊的殘骸，結局得知家人還活著。"),
+    ("noble", "莉瑟爾・葛蘭", "石溪鎮的年輕領主", "序章",
+     "父親過世後接下沒落的領地。認真又好強，不太相信外人，對主角的信任要慢慢建立。",
+     "所有建設都要向她申請，信任度決定審核結果。父親生前在調查北方封印，第三章她交出父親的日記，結局授予公會邊境特許狀。"),
+    ("warrior", "凱", "冒險團隊「破曉之刃」隊長", "序章",
+     "年輕、衝動、想出名，什麼魔物都不怕。",
+     "第一支和公會合作的冒險團隊，玩家看著他們從菜鳥成長。支線「菜鳥的第一步」的委託人。可能在地城陣亡，主線不會因此卡住。"),
+    ("knight", "拜倫", "鎮上守兵隊長，老騎士", "第一章",
+     "服侍過前任領主。一開始看不起冒險者：「拿錢辦事的傭兵，出了事第一個逃跑。」",
+     "第三章守住第一次突襲後，主動提出城防協議，成為可靠的夥伴。"),
+    ("smith", "葛妲", "流浪的鐵匠", "第二章",
+     "脾氣直，熟悉礦石。第一個來鎮上開店的外來商人。",
+     "可以合作的外來商人，透露舊礦坑「最近有人在挖」。支線「鐵匠的傳家錘」的委託人。"),
+    ("merchant", "馬爾科・維斯", "金秤商會的代表", "第二章",
+     "從王都來的大商人，說話客氣，手段強硬，想壟斷邊境的貿易。",
+     "主要的競爭對手：搶市集用地、和公會搶客人。第二章結尾的選擇決定他的下場（揭發、私下交易、收購）。"),
+    ("keeper", "灰袍旅人", "守護北方封印的最後一位守門人", "第四章",
+     "身分不明，說話神祕。",
+     "第四章揭開真相：封印要靠魔晶維持，三年前主角家人運送的那批魔晶沒有送到。結局交出主角家人留下的信。"),
+    ("veteran", "洛克", "老冒險者", "第三章（支線）",
+     "年輕時就在這一帶闖蕩，二十年前和三個同伴進了亡者墓穴，只有他活著出來。",
+     "支線「老兵的最後一戰」：成為公會兵，想再進一次墓穴找回同伴的遺物。設計上是很多支線的起點。"),
+]
+for look, name, role, first, personality, part in chars:
+    img = portrait(look, 20 * mm)
+    info = [P(f"<font size=13 color='#5a3a22'>{name}</font>　<font color='#a8741a'>{role}</font>", "body"),
+            P(f"初次登場：{first}", "small"), Spacer(1, 2),
+            P(f"<font color='#6b5a48'>個性</font>　{personality}", "cell"),
+            P(f"<font color='#6b5a48'>劇情</font>　{part}", "cell")]
+    tb = Table([[img, info]], colWidths=[24 * mm, 138 * mm])
+    tb.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LINEBELOW", (0, 0), (-1, -1), 0.5, LINE),
+                            ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 8)]))
+    story.append(KeepTogether([tb]))
+story += [Spacer(1, 8), P("配角與其他人物", "h2"), table([
+    ["人物", "說明"],
+    ["艾德溫（香料商）、露娜（藥草商）、布魯諾（旅店老闆）、薇拉（裁縫）", "一般的外來商人。第三章之後，石溪鎮變成「鎮」「城」時陸續來開店，沒有劇情對話。"],
+    ["冒險者、工人、偵察兵、公會兵", "名字隨機產生，會成長、受傷，也可能在地城陣亡。陣亡名單會記錄在戰報裡。"],
+], [62 * mm, 100 * mm]), PageBreak()]
+
+# 三、主線總覽
+story += [P("三、主線總覽", "h1"), table([
+    ["章節", "主要事件", "首領", "這一章開放的玩法"],
+    ["序章　路過的行商", "行商來到冷清的石溪鎮，提議成立公會；領主要求七天內解決哥布林", "哥布林頭目", "建設申請、委託與招標、櫃台與收購、冒險團隊、工人"],
+    ["第一章　站穩腳步", "冒險者陸續到來；拜倫看不起公會；巨熊阻斷商路", "霧中巨熊", "偵察兵、公會兵、店的定價、貸款（免費版玩到這裡）"],
+    ["第二章　金秤商會", "葛妲與馬爾科到來；市集用地的三方談判；礦坑偷挖魔晶的帳冊", "鐵甲蜈蚣", "外來商人、三方談判與私下行動、合作與收購"],
+    ["第三章　邊境的威脅", "第一次魔物突襲；城防協議；骷髏兵來自墓穴；主角家人商隊的殘骸與前任領主的日記", "墓穴巫妖", "突襲與緊急委託、城防協議、值夜班"],
+    ["第四章　深淵之門", "灰袍旅人揭開封印的真相；第二章選擇的後果；準備五顆魔晶；最終戰", "赤鱗飛龍、深淵之主", "—"],
+    ["結局之後", "家人還活著、往南方去了；公會獲得邊境特許狀；自由經營", "深淵之主（裂隙）", "深淵裂隙、城鎮擴建"],
+], [32 * mm, 64 * mm, 24 * mm, 42 * mm]), Spacer(1, 8),
+    note("推進方式：每一章有「章節目標」（遊戲裡在畫面上方與「公會長 → 目標」隨時可以看），完成目標、攻破該章的地城就會播下一段劇情。主線不會因為冒險者陣亡或選擇而卡住。"),
+    PageBreak()]
+
+# 四～八、各章
+story += [P("四、序章　路過的行商", "h1"),
+          P("主角的貨車被哥布林追趕，逃進冷清的石溪鎮。看到這裡魔物多、冒險者卻沒地方接工作，主角向年輕的領主莉瑟爾提議成立冒險者公會。莉瑟爾半信半疑，先借出一間空倉庫，條件是七天內解決鎮外的哥布林。", "body"),
+          Spacer(1, 4), P("章節目標", "h2"),
+          table([["目標"], ["向領主申請土地，蓋一間自己的店"], ["等新的店完工"], ["到「委託」受理領主的委託，交給櫃台招標"], ["把領主的委託交給一支冒險團隊"],
+                 ["雇用一位工人顧櫃台"], ["收購冒險者帶回來的素材"], ["攻破哥布林洞窟（期限第 7 天）"]], [162 * mm]),
+          P("劇情對話", "h2")]
+story += scene("抵達石溪鎮", "arrive", "開新局")
+story += scene("破曉之刃", "kai", "第 1 天清晨，第一支冒險團隊來到公會")
+story += scene("第一次申請", "first_apply", "送出第一件建設申請")
+story += scene("申請通過", "first_granted", "第一件申請被批准（第一件一定通過）")
+story += scene("超過期限", "goblin_late", "第 7 天過了還沒攻破哥布林洞窟（只有這時才出現）", "信任度 −5")
+story += scene("哥布林被趕走", "goblins_cleared", "攻破哥布林洞窟", "信任度 +10，進入第一章")
+story.append(PageBreak())
+
+story += [P("五、第一章　站穩腳步", "h1"),
+          P("消息傳開，冒險者陸續來到石溪鎮。守兵隊長拜倫看不起冒險者，主角決定讓公會自己招募公會兵。商隊說北邊森林有巨熊出沒，貨運不進來，公會派偵察兵找到迷霧森林，打倒霧中巨熊，商路重新暢通。", "body"),
+          Spacer(1, 4), P("章節目標", "h2"),
+          table([["目標"], ["開第二家自己的店"], ["雇用偵察兵，在北方森林找到熊的巢穴"], ["招募一位公會兵"], ["攻破迷霧森林，打倒霧中巨熊"]], [162 * mm]),
+          P("劇情對話", "h2")]
+story += scene("巨熊的傳聞", "ch1_start", "序章結束後")
+story += scene("守兵隊長", "byron", "第一章開始後的隔天")
+story += scene("找到迷霧森林", "forest_found", "偵察兵找到第 2 個地城")
+story += scene("商路暢通", "ch1_end", "攻破迷霧森林", "信任度 +15，進入第二章")
+story += [note("手機免費版玩到這裡結束，購買完整版才能繼續第二章（電腦版試玩版同樣）。", WARN), PageBreak()]
+
+story += [P("六、第二章　金秤商會", "h1"),
+          P("商路暢通後，來了兩位外地商人：流浪鐵匠葛妲，以及王都金秤商會的馬爾科。兩邊都想要市集旁的土地，領主召開三方談判；談判前可以送禮給領主、和對手協調，或派公會兵搗亂。葛妲提到舊礦坑半夜有人在挖，公會在礦坑深處找到金秤商會偷挖魔晶的帳冊，玩家要決定怎麼處理。", "body"),
+          Spacer(1, 4), P("章節目標", "h2"),
+          table([["目標"], ["完成市集用地的三方談判（輸贏都會推進劇情）"], ["和外來商人合夥，或收購一家店"], ["派偵察兵調查西側荒地的舊礦坑"], ["攻破廢棄礦坑，打倒鐵甲蜈蚣"]], [162 * mm]),
+          P("劇情對話", "h2")]
+story += scene("兩位外地商人", "ch2_start", "第一章結束後（需要完整版）", "兩天後三方談判")
+story += scene("談判之後", "talk_done", "三方談判結束")
+story += scene("礦坑的痕跡", "mine_found", "偵察兵找到第 3 個地城")
+story += scene("帳冊（選擇）", "ch2_end", "攻破廢棄礦坑", "依選擇而定（見第十節），進入第三章")
+story.append(PageBreak())
+
+story += [P("七、第三章　邊境的威脅", "h1"),
+          P("成群的魔物往南移動，第一次突襲來襲。公會發布緊急委託，和拜倫的守兵一起守住城鎮，拜倫因此提出城防協議。突襲的魔物裡混著骷髏兵，足跡通往亡者墓穴，那裡正是前任領主過世的地方。主角在墓穴深處找到自家商隊燒毀的貨車，莉瑟爾交出父親的日記：北方的封印正在變弱。", "body"),
+          Spacer(1, 4), P("章節目標", "h2"),
+          table([["目標"], ["守住第一次突襲（3 天後的晚上）"], ["和拜倫簽訂城防協議"], ["派偵察兵到北方森林，追查骷髏兵的來源"], ["攻破亡者墓穴，打倒墓穴巫妖"]], [162 * mm]),
+          P("劇情對話", "h2")]
+story += scene("南移的魔物", "ch3_start", "第二章結束後", "3 天後的晚上第一次突襲")
+story += scene("城防協議（選擇）", "first_raid_done", "守住第一次突襲", "簽訂後突襲時守兵戰力 ×1.6；信任度不到 40 要付 150 金幣")
+story += scene("骷髏兵的足跡", "undead", "偵察兵找到第 4 個地城")
+story += scene("燒毀的貨車", "ch3_end", "攻破亡者墓穴", "進入第四章")
+story.append(PageBreak())
+
+story += [P("八、第四章　深淵之門", "h1"),
+          P("灰袍旅人在公會門口等著主角，說出真相：封印要靠魔晶維持，三年前那批魔晶沒有送到，加上礦坑被亂挖，封印快撐不住了。主角打通飛龍斷崖、準備五顆魔晶，第二章的選擇也在這時揭曉後果。最後攻入深淵之門，打倒深淵之主，重新封印深淵。", "body"),
+          Spacer(1, 4), P("章節目標", "h2"),
+          table([["目標"], ["派偵察兵到西側荒地找到飛龍斷崖，攻破飛龍斷崖，打倒赤鱗飛龍"], ["準備 5 顆魔晶修補封印（這一章商店不會用掉最後 5 顆）"], ["派偵察兵到西側荒地找到深淵之門，攻破深淵之門，打倒深淵之主"]], [162 * mm]),
+          P("劇情對話", "h2")]
+story += scene("守門人", "ch4_start", "第三章結束後")
+story += scene("馬爾科的報復", "ch4_mercs", "第二章選了「揭發」才會出現", "2 天後的晚上傭兵來襲")
+story += scene("說好的魔晶", "ch4_deal", "第二章選了「私下交易」才會出現", "魔晶 +3；40% 機率被領主發現，信任度 −20")
+story += scene("葛妲的閒聊", "ch4_bought", "第二章選了「收購」才會出現")
+story += scene("五顆魔晶", "seal_ready", "攻破飛龍斷崖、倉庫有 5 顆魔晶", "交出 5 顆魔晶，偵察兵可以找到深淵之門")
+story += scene("結局", "ending", "攻破深淵之門", "主線完成；信任度 +20、聲望 +20")
+story.append(PageBreak())
+
+# 九、結局之後
+story += [P("九、結局之後", "h1"), P("遊戲沒有結束，可以一直經營下去：", "body"), Spacer(1, 4), table([
+    ["內容", "說明"],
+    ["深淵裂隙", "派偵察兵到西側荒地可以找到第七個地城（建議 18 級），掉落大量魔晶，可以反覆挑戰。"],
+    ["城鎮成長", "繁榮度提高後，石溪鎮從「村」變成「鎮」「城」，領主會蓋更多民宅、有更多商人來開店。電腦版的城牆會往外擴建。"],
+    ["公會等級", "完成委託、守住突襲、攻破地城會累積點數，公會等級從 E 升到 S。"],
+    ["支線與事件", "支線與 36 種隨機事件繼續發生。"],
+    ["家人的下落", "結局得知家人往南方去了：預留給續作或之後的劇情線。"],
+], [32 * mm, 130 * mm]), PageBreak()]
+
+# 十、選擇與分歧
+story += [P("十、選擇與分歧", "h1"),
+          P("玩家的做法會影響後面的發展，但不會讓遊戲卡關。", "body"), Spacer(1, 4),
+          P("第二章結尾：怎麼處理金秤商會的帳冊", "h2"), table([
+              ["選擇", "當下的效果", "第四章的發展"],
+              ["揭發：把帳冊交給領主", "信任度 +10；馬爾科被趕出石溪鎮，商會的店被查封", "馬爾科帶傭兵回來報復：最終戰前多一場夜間突襲"],
+              ["私下交易：換取沉默", "得到 200 金幣；馬爾科成為合夥人", "馬爾科送來 3 顆魔晶；40% 機率被領主發現，信任度 −20"],
+              ["收購：趁醜聞低價買下商會的店", "花錢（店價的一半）買下商會所有的店；馬爾科離開", "葛妲閒聊；鎮上的商業由公會主導"],
+          ], [44 * mm, 60 * mm, 58 * mm]), Spacer(1, 8),
+          P("第二章：三方談判前的私下行動", "h2"), table([
+              ["行動", "說明"],
+              ["送禮給領主（80 金幣）", "談判時比較有利；但有 20% 機率被說出去，信任度 −15、聲望 −4"],
+              ["和對手協調（60 金幣）", "關係夠好（或 30% 運氣）時，馬爾科答應退出，用地直接歸公會；被拒絕時關係變差"],
+              ["派公會兵搗亂（要有公會兵在鎮上）", "成功率 45%，每多一位公會兵 +10%；成功會削弱對手的籌碼，但有 30% 被守兵看到，信任度 −10、聲望 −5"],
+          ], [44 * mm, 118 * mm]), Spacer(1, 8),
+          P("談判本身比的是：公會的出價、領主的信任度、送的禮，對上馬爾科的財力。贏了拿到市集用地（在上面申請的建築直接通過）；輸了劇情照樣推進。", "small"), Spacer(1, 8),
+          P("第三章：城防協議", "h2"),
+          P("守住第一次突襲後可以馬上簽，也可以之後在「公會長」面板簽。信任度不到 40 時要另外付 150 金幣。", "body"), Spacer(1, 8),
+          P("冒險者的命運", "h2"),
+          P("凱、洛克等有名字的冒險者可能在地城陣亡。陣亡後相關的支線會失敗，主線照常進行。", "body"),
+          PageBreak()]
+
+# 十一、支線
+side = scenes_of(SIDE)
+story += [P("十一、支線（目前有三條）", "h1"),
+          P("支線由人物提出，提出的人頭上會出現「！」，在「公會長 → 目標」接受。同時最多進行 3 條，關鍵人物陣亡就失敗。", "body"), Spacer(1, 4),
+          table([
+              ["支線", "委託人", "出現時機", "內容", "獎勵"],
+              ["菜鳥的第一步", "凱", "第一章", "讓凱的武器、防具都到 +2，升到 5 級", "破曉之刃信譽 +20、聲望 +5、金幣 100"],
+              ["老兵的最後一戰", "洛克", "第三章、發現 4 個地城後", "洛克成為公會兵；公會長帶他攻破亡者墓穴", "聲望 +8、金幣 200、公會兵防具 +1"],
+              ["鐵匠的傳家錘", "葛妲", "葛妲進駐、聲望到 40", "在北方森林打倒 15 隻魔物，找回家傳鐵錘", "和葛妲的關係 +30、她的店 9 折、聲望 +5"],
+          ], [28 * mm, 16 * mm, 32 * mm, 46 * mm, 40 * mm]), Spacer(1, 6)]
+SC.update({k: v for k, v in side.items()})
+for sid, title in [("kai_first", "菜鳥的第一步"), ("rock_last", "老兵的最後一戰"), ("gerda_hammer", "鐵匠的傳家錘")]:
+    text = open(SIDE, encoding="utf-8").read()
+    i = text.index(f'Id = "{sid}"')
+    j = text.find("new SideDef", i)
+    block = text[i: j if j > 0 else len(text)]
+    offer = block[block.index("Offer ="): block.index("Steps =")]
+    finish = block[block.index("Finish ="):]
+    SC["_o"] = {"lines": LINE_RE.findall(offer), "choices": []}
+    SC["_f"] = {"lines": LINE_RE.findall(finish), "choices": []}
+    story += [KeepTogether([P(f"{title}：提出時", "h3")] + dialogue("_o")), Spacer(1, 3),
+              KeepTogether([P(f"{title}：完成時", "h3")] + dialogue("_f")), Spacer(1, 6)]
+story.append(PageBreak())
+
+# 十二、差異
+story += [P("十二、設計與遊戲目前的差異", "h1"),
+          P("比對故事設計文件（docs/guild-story.md）和遊戲裡實際做的內容。要以哪一邊為準，請你決定。", "body"), Spacer(1, 4),
+          table([
+              ["項目", "設計", "遊戲目前"],
+              ["主角名字", "由玩家取名，預設「諾亞」", "固定叫「諾亞」，還沒有取名畫面"],
+              ["序章的條件", "領主給一小塊地，要蓋公會的櫃台", "領主借出一間空倉庫當公會；目標是申請土地蓋一間自己的店"],
+              ["序章的破曉之刃", "目標之一是「登記第一支冒險團隊」", "開局就已經在公會裡，直接來打招呼"],
+              ["第一章的目標", "完成領主的三件委託", "改成開第二家店、雇偵察兵、招募公會兵、打倒巨熊"],
+              ["開放時機", "偵察兵在第一章結尾開放，公會兵在第二章", "都在第一章就開放（教學比較順）"],
+              ["第二章結尾", "洛克看到魔晶說「跟北方封印用的是同一種」", "沒有這段（洛克改在第三章的支線才登場）"],
+              ["收購之後", "馬爾科不甘心，偶爾在支線裡搗亂", "還沒有相關的支線"],
+              ["和領主的關係", "信任度高時領主提供守兵與資金、第四章親自送行；信任度低時要繳更多稅", "只做了「信任度不到 40 時城防協議要付 150 金幣」；稅率固定"],
+              ["結尾的訊息", "在封印旁找到家人留下的訊息", "灰袍旅人交給主角家人留下的信"],
+          ], [28 * mm, 64 * mm, 70 * mm]), Spacer(1, 8),
+          note("這次整理時順便修正了一處過時的文字：序章結尾原本寫著「第一章會在之後的版本加入」，已經拿掉。"),
+          PageBreak()]
+
+# 十三、待補
+story += [P("十三、待補的內容", "h1"), table([
+    ["項目", "說明"],
+    ["另一條劇情線", "你說會補的部分。可以接在結局之後（往南方追查家人），或和主線平行（例如馬爾科、拜倫、莉瑟爾的個人故事）。"],
+    ["更多支線", "設計裡還列了：領主的日記（莉瑟爾）、守兵與傭兵（拜倫）、灰袍旅人的請求、失散的商隊（結局後）、村民的日常。"],
+    ["完整的世界觀", "王國的名字與歷史、深淵是什麼、守門人一族、金秤商會的背景等。"],
+    ["劇情立繪", "八位有對話的角色（見第二節），建議 128×128 以上。"],
+    ["人名、地名定稿", "目前都是暫定；定稿後我可以一次全部替換。"],
+], [32 * mm, 130 * mm]), Spacer(1, 10),
+    note("寫好的劇情或支線，用這份 PDF 的格式（誰說的、說什麼、什麼時候觸發、有什麼效果）給我，我就能直接接進遊戲。對話可以寫長一點，我會再依遊戲節奏調整。"),
+]
+
+doc = SimpleDocTemplate(OUT, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=18 * mm, bottomMargin=20 * mm,
+                        title="邊境公會：角色與主線劇情", author="邊境公會")
+doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
+print("輸出：", OUT)
