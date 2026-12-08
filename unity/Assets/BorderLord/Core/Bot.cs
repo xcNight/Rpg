@@ -62,6 +62,10 @@ namespace BorderLord.Core
             // 工人：每個崗位至少一人
             foreach (var c in g.WorkerCands.OrderByDescending(x => x.Skill).ToList())
                 if (g.Workers.Count < Math.Min(3, Guild.MaxWorkers(g)) && Guild.WhyNotHire(g, c.Id) == null && g.Gold - c.Fee > Reserve) Guild.Hire(g, c.Id);
+            // 商店人員：武器店、防具店有了就雇工匠，再雇店長
+            foreach (var shop in new[] { Data.Weapon, Data.Armor })
+                foreach (var c in g.HandCands.OrderByDescending(x => x.Skill).ToList())
+                    if (Hands.WhyNotHire(g, c.Id, shop) == null && g.Gold - c.Fee > Reserve * 2) Hands.Hire(g, c.Id, shop);
             // 值夜：突襲開放後，工人有 3 個以上就讓能力最低的人值夜
             if (Features.On(g, Features.Raids) && g.Workers.Count >= 3 && !Guild.NightWatch(g))
                 Guild.Assign(g, g.Workers.OrderBy(w => w.Skill).First().Id, Guild.PostNight);

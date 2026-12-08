@@ -228,30 +228,22 @@ namespace BorderLord.Core
             if (MasterActions.ContainsKey(a)) g.MasterAction = a;
         }
 
-        /// <summary>公會長的裝備由金庫出錢打造，需要對應的商店與庫存。kind 是 weapon 或 armor</summary>
-        public static string WhyNotMasterGear(Game g, string kind)
+        /// <summary>公會長的裝備：從自家店的貨架上拿最好的一件（不用錢，但那件就不能賣了）。shop 是 weapon 或 armor</summary>
+        public static string WhyNotMasterGear(Game g, string shop)
         {
-            var l = G.Master(g);
-            int shop = G.LevelOf(g, kind);
-            int cur = l.GearOf(kind);
-            if (shop == 0) return kind == Data.Weapon ? "需要武器店" : "需要防具店";
-            if (cur >= Data.GearMax) return "已經是最好的裝備";
-            if (cur >= shop * 2) return "升級商店才能打造更好的";
-            var item = Data.GearItem(kind, cur + 1);
-            if (Economy.StockOf(g, item) == 0) return $"{Data.Recipes[item].Name}缺貨";
-            if (g.Gold < Data.GearPrice(cur + 1)) return "艾格爾不足";
-            return null;
+            if (G.LevelOf(g, shop) == 0) return shop == Data.Weapon ? "需要武器店" : "需要防具店";
+            var (gear, _) = Economy.BestGoods(g, G.Master(g), shop, -1);
+            return gear == null ? "貨架上沒有比身上更好的" : null;
         }
 
-        public static void MasterGear(Game g, string kind)
+        public static void MasterGear(Game g, string shop)
         {
-            if (WhyNotMasterGear(g, kind) != null) return;
+            if (WhyNotMasterGear(g, shop) != null) return;
             var l = G.Master(g);
-            int cur = l.GearOf(kind);
-            g.Gold -= Data.GearPrice(cur + 1);
-            Economy.TakeStock(g, Data.GearItem(kind, cur + 1));
-            l.AddGear(kind);
-            G.AddLog(g, $"公會長換上了 +{l.GearOf(kind)} 的{(kind == Data.Weapon ? "武器" : "防具")}。");
+            var (gear, _) = Economy.BestGoods(g, l, shop, -1);
+            g.Goods.Remove(gear);
+            l.Equip(gear);
+            G.AddLog(g, $"公會長換上了「{Catalog.NameOf(gear)}」。");
         }
     }
 }

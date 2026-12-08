@@ -140,6 +140,10 @@ namespace BorderLord.App
             Slot = Mathf.Clamp(PlayerPrefs.GetInt("slot", 1), 1, Slots);
             TextSpeed = PlayerPrefs.GetFloat("textspeed", 40);
             LangKit.Init();
+            // 物件目錄（素材、產品、稱號……）：讀存檔與生產都要用
+            var itemData = Resources.Load<TextAsset>("Data/items");
+            if (itemData != null) Catalog.Load(itemData.text);
+            else Debug.LogError("找不到 Resources/Data/items.json");
             UiKit.TextScale = Mathf.Clamp(PlayerPrefs.GetFloat("textscale", 1), 1, 1.3f);
             Application.logMessageReceived += OnLog;
             AudioKit.Init(gameObject);

@@ -8,7 +8,8 @@ namespace BorderLord.Core
 {
     public static class Economy
     {
-        public static int StockOf(Game g, string item) => G.Get(g.Stock, item);
+        /// <summary>庫存：裝備數公會的貨架上有幾件，其他（藥水）看數量</summary>
+        public static int StockOf(Game g, string item) => IsGearItem(item) ? g.Goods.Count(x => x.Item == item) : G.Get(g.Stock, item);
 
         // ── 價格：公會的店可以調整倍率 ──
         public const double PriceMin = 0.6, PriceMax = 1.6;
@@ -38,16 +39,68 @@ namespace BorderLord.Core
             return Math.Max(0.15, Math.Min(2.5, k * k));
         }
 
-        /// <summary>有沒有 +n 的裝備可以賣（商店等級也要夠）。kind 是 weapon 或 armor</summary>
-        public static bool CanSellGear(Game g, string kind, int n)
+        /// <summary>這間店賣哪些種類的裝備：武器店賣武器，防具店賣防具與飾品</summary>
+        public static string[] KindsOf(string shop) => shop == Data.Weapon ? new[] { "weapon" } : shop == Data.Armor ? new[] { "armor", "accessory" } : new string[0];
+
+        /// <summary>冒險者這一格目前的強度（相容等級和實際裝備取高的）</summary>
+        public static double SlotPower(Adventurer a, string kind) =>
+            kind == "weapon" ? Math.Max(a.Weapon * Data.WeaponAtk, Catalog.Power(a.WeaponGear))
+            : kind == "armor" ? Math.Max(a.Armor * Data.ArmorDef, Catalog.Power(a.ArmorGear))
+            : Catalog.Power(a.Trinket);
+
+        public static int GearSellPrice(Game g, Gear x) => Priced(g, x.Shop, x.Price * Hands.PriceBonus(g, x.Shop));
+
+        /// <summary>公會的這間店裡，對這位冒險者最值得買的一件（買得起、比身上的好）；budget 小於 0 代表不看錢</summary>
+        public static (Gear gear, int price) BestGoods(Game g, Adventurer a, string shop, int budget)
         {
-            int shop = G.LevelOf(g, kind);
-            return shop >= Data.GearTier(n) && StockOf(g, Data.GearItem(kind, n)) > 0;
+            var kinds = KindsOf(shop);
+            Gear best = null;
+            int bestPrice = 0;
+            double bestGain = 0.5;
+            foreach (var x in g.Goods.Where(x => x.Shop == shop))
+            {
+                var kind = Catalog.Item(x.Item)?.Kind;
+                if (!kinds.Contains(kind)) continue;
+                double gain = Catalog.Power(x) - SlotPower(a, kind);
+                int price = GearSellPrice(g, x);
+                if (budget >= 0 && price > budget) continue;
+                if (gain > bestGain) { best = x; bestPrice = price; bestGain = gain; }
+            }
+            return (best, bestPrice);
         }
+
+        /// <summary>商人的店：貨從外地來，只有一般品質；挑商店等級內最好、比身上好的基本型</summary>
+        public static (ItemDef item, int price) MerchantOffer(Adventurer a, string shop, int shopLv, double priceMul)
+        {
+            ItemDef best = null;
+            double bestGain = 0.5;
+            foreach (var it in Catalog.GearOf(shop, shopLv))
+            {
+                double p = (it.Stats.TryGetValue("atk", out var at) ? at : 0) + (it.Stats.TryGetValue("def", out var df) ? df : 0) + (it.Stats.TryGetValue("spd", out var sp) ? sp : 0) * 4 + (it.Stats.TryGetValue("hp", out var hp) ? hp : 0) / 5;
+                double gain = p - SlotPower(a, it.Kind);
+                if (gain > bestGain) { best = it; bestGain = gain; }
+            }
+            return best == null ? (null, 0) : (best, (int)Math.Round(Catalog.SuggestedPrice(best.Id, 0, "plain") * priceMul));
+        }
+
+        /// <summary>每間店最多囤幾件裝備</summary>
+        public static int GoodsCap(int shopLv) => 2 + 2 * shopLv;
+
+        public static bool IsGearItem(string item) { var it = Catalog.Loaded ? Catalog.Item(item) : null; return it != null && it.Kind != "consumable"; }
+
+        public static string ItemName(string item) => IsGearItem(item) ? Catalog.Item(item).Name : Data.Recipes.TryGetValue(item, out var r) ? r.Name : item;
+        public static string ItemIcon(string item) => IsGearItem(item) ? Catalog.Item(item).Icon : Data.Recipes.TryGetValue(item, out var r) ? r.Icon : "";
+        public static Dictionary<string, int> ItemMats(string item) => IsGearItem(item) ? Catalog.Recipe(item).Mats : Data.Recipes[item].Cost;
 
         public static bool TakeStock(Game g, string item, int n = 1)
         {
             if (StockOf(g, item) < n) return false;
+            if (IsGearItem(item))
+            {
+                // 交委託用掉品質最差的
+                foreach (var x in g.Goods.Where(x => x.Item == item).OrderBy(x => x.Q).Take(n).ToList()) g.Goods.Remove(x);
+                return true;
+            }
             g.Stock[item] = StockOf(g, item) - n;
             return true;
         }
@@ -65,33 +118,25 @@ namespace BorderLord.Core
         }
 
         // ── 生產 ──
-        /// <summary>有多少人等著買這一階的裝備（下一件要升的裝備剛好是這一階）</summary>
-        static int Demand(Game g, string item)
-        {
-            if (item == Data.Potion) return 2;
-            string kind = item.StartsWith(Data.Weapon) ? Data.Weapon : Data.Armor;
-            int tier = item[item.Length - 1] - '0';
-            int n = 0;
-            foreach (var m in g.Members)
-            {
-                if (m.Id == G.MasterId) continue;
-                int cur = m.GearOf(kind);
-                if (Data.GearTier(cur + 1) == tier && cur < 6) n++;
-            }
-            return n;
-        }
-
-        /// <summary>這間店接下來要做什麼：需求高的先做，同樣需求先做高階的</summary>
+        /// <summary>
+        /// 這間店接下來要做什麼。藥鋪照舊配方做藥水；武器店、防具店從物件目錄挑：素材夠、貨架沒滿，
+        /// 貨架上最少的先做，一樣少就先做高階的
+        /// </summary>
         public static string NextCraft(Game g, string shop)
         {
             int lv = G.LevelOf(g, shop);
             if (lv == 0 || g.CraftOff.Contains(shop)) return null;
+            if (KindsOf(shop).Length > 0)
+            {
+                if (g.Goods.Count(x => x.Shop == shop) >= GoodsCap(lv)) return null;
+                var gear = Catalog.GearOf(shop, lv).Where(it => G.Have(g, Catalog.Recipe(it.Id).Mats) && !SealReserve(g, Catalog.Recipe(it.Id).Mats)).ToList();
+                if (gear.Count == 0) return null;
+                return gear.OrderBy(it => g.Goods.Count(x => x.Item == it.Id)).ThenByDescending(it => it.ShopLv).First().Id;
+            }
             var options = Data.ItemList
                 .Where(i => Data.Recipes[i].Shop == shop && Data.Recipes[i].Lv <= lv && StockOf(g, i) < Data.StockCap(i, lv) && G.Have(g, Data.Recipes[i].Cost) && !SealReserve(g, Data.Recipes[i].Cost))
                 .ToList();
-            if (options.Count == 0) return null;
-            // OrderBy 是穩定排序，和網頁版的 Array.sort 一致
-            return options.OrderByDescending(i => Demand(g, i) - StockOf(g, i)).ThenByDescending(i => Data.Recipes[i].Lv).First();
+            return options.OrderByDescending(i => Data.Recipes[i].Lv).FirstOrDefault();
         }
 
         /// <summary>第四章要留 5 顆魔晶修補封印：準備好之前，生產不動用最後 5 顆</summary>
@@ -99,7 +144,9 @@ namespace BorderLord.Core
         public static bool SealReserve(Game g, Dictionary<string, int> cost) =>
             g.Story.Chapter >= 4 && !g.Story.Flags.Contains("seal_ready") && G.Get(cost, Data.Crystal) > 0 && G.Get(g.Items, Data.Crystal) - G.Get(cost, Data.Crystal) < SealCrystals;
 
-        public static double CraftTime(string item, int shopLv) => Data.Recipes[item].Time / (1 + 0.25 * (shopLv - 1));
+        public static double CraftTime(string item, int shopLv) => (IsGearItem(item) ? Catalog.Recipe(item).Hours : Data.Recipes[item].Time) / (1 + 0.25 * (shopLv - 1));
+        /// <summary>這間店做這件東西要幾小時（工匠會加快）</summary>
+        public static double CraftTime(Game g, string shop, string item, int shopLv) => CraftTime(item, shopLv) / Hands.CraftSpeed(g, shop);
 
         /// <summary>每一步推進生產。開工時就扣素材</summary>
         public static void StepCraft(Game g, double dt)
@@ -116,17 +163,30 @@ namespace BorderLord.Core
                 {
                     var item = NextCraft(g, shop);
                     if (item == null) continue;
-                    G.Take(g, Data.Recipes[item].Cost);
+                    G.Take(g, ItemMats(item));
                     c = g.Crafting[shop] = new Craft { Item = item, T = 0 };
                 }
                 c.T += Guild.Hours(dt); // 生產時間（配方的 Time）是遊戲裡的小時
-                if (c.T >= CraftTime(c.Item, lv))
+                if (c.T >= CraftTime(g, shop, c.Item, lv))
                 {
-                    g.Stock[c.Item] = StockOf(g, c.Item) + Data.CraftYield(c.Item, lv);
+                    if (IsGearItem(c.Item))
+                    {
+                        var (craftsman, skill) = Craftsman(g, shop, Catalog.Recipe(c.Item).Skill);
+                        for (int i = 0; i < Math.Max(1, Catalog.Recipe(c.Item).Yield); i++)
+                        {
+                            var x = Catalog.Forge(g, c.Item, shop, lv, craftsman, skill);
+                            g.Goods.Add(x);
+                            if (x.Q >= 2) G.AddLog(g, $"✨ {Data.Buildings[shop].Name}做出了{Catalog.Quality(x.Q).Name}品質的「{Catalog.NameOf(x)}」！");
+                        }
+                    }
+                    else g.Stock[c.Item] = StockOf(g, c.Item) + Data.CraftYield(c.Item, lv);
                     g.Crafting.Remove(shop);
                 }
             }
         }
+
+        /// <summary>這間店的工匠（能力 0～3、技能等級）；還沒有工匠時是 0（第三階段之後由工匠系統提供）</summary>
+        public static (int craftsman, int skill) Craftsman(Game g, string shop, string skill) => Hands.Crafter(g, shop, skill);
 
         public static void ToggleCraft(Game g, string shop)
         {

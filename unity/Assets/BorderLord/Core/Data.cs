@@ -281,15 +281,10 @@ namespace BorderLord.Core
         // ── 生產：商店用素材做出商品，冒險者只能買有庫存的 ──
         public static readonly string[] ShopList = { Weapon, Armor, Apothecary };
         public const string Potion = "potion";
-        public static readonly string[] ItemList = { "weapon1", "weapon2", "weapon3", "armor1", "armor2", "armor3", Potion };
+        /// <summary>用舊配方表生產、以數量計的商品（目前只有藥水）；武器、防具、飾品改由物件目錄（Catalog）生產成一件件的裝備</summary>
+        public static readonly string[] ItemList = { Potion };
         public static readonly Dictionary<string, Recipe> Recipes = new Dictionary<string, Recipe>
         {
-            ["weapon1"] = new Recipe { Name = "鐵製武器", Icon = "🗡️", Shop = Weapon, Lv = 1, Cost = new Dictionary<string, int> { [Ore] = 2 }, Time = 8 },
-            ["weapon2"] = new Recipe { Name = "精鋼武器", Icon = "⚔️", Shop = Weapon, Lv = 2, Cost = new Dictionary<string, int> { [Ore] = 3, [Bone] = 1 }, Time = 14 },
-            ["weapon3"] = new Recipe { Name = "魔晶武器", Icon = "🔱", Shop = Weapon, Lv = 3, Cost = new Dictionary<string, int> { [Ore] = 4, [Crystal] = 1 }, Time = 20 },
-            ["armor1"] = new Recipe { Name = "皮甲", Icon = "🦺", Shop = Armor, Lv = 1, Cost = new Dictionary<string, int> { [Hide] = 2 }, Time = 8 },
-            ["armor2"] = new Recipe { Name = "鎖子甲", Icon = "🛡️", Shop = Armor, Lv = 2, Cost = new Dictionary<string, int> { [Hide] = 2, [Bone] = 1 }, Time = 14 },
-            ["armor3"] = new Recipe { Name = "魔紋鎧", Icon = "🥋", Shop = Armor, Lv = 3, Cost = new Dictionary<string, int> { [Hide] = 2, [Crystal] = 1 }, Time = 20 },
             [Potion] = new Recipe { Name = "藥水", Icon = "🧪", Shop = Apothecary, Lv = 1, Cost = new Dictionary<string, int> { [Herb] = 1 }, Time = 5 },
         };
         /// <summary>裝備 +n 用的是第幾階商品（+1、+2 是第 1 階）</summary>

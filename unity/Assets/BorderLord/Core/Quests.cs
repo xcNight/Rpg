@@ -25,7 +25,7 @@ namespace BorderLord.Core
             {
                 case Hunt: return $"討伐：在{Data.Fields[q.Target].Name}打倒 {q.Count} 隻魔物";
                 case Collect: return $"收集：交付 {Data.Mats[q.Target].Icon}{Data.Mats[q.Target].Name} ×{q.Count}";
-                case CraftKind: return $"製作：交付 {Data.Recipes[q.Target].Icon}{Data.Recipes[q.Target].Name} ×{q.Count}";
+                case CraftKind: return $"製作：交付 {Economy.ItemIcon(q.Target)}{Economy.ItemName(q.Target)} ×{q.Count}";
                 default: return $"討伐首領：攻破{Data.Dungeons[int.Parse(q.Target)].Name}";
             }
         }
@@ -90,13 +90,13 @@ namespace BorderLord.Core
                 }
                 case CraftKind:
                 {
-                    var items = new[] { Data.Potion, "weapon1", "armor1", "weapon2", "armor2" }.Where(i => G.LevelOf(g, Data.Recipes[i].Shop) >= Data.Recipes[i].Lv).ToList();
+                    var items = new[] { Data.Potion }.Where(i => G.LevelOf(g, Data.Recipes[i].Shop) >= Data.Recipes[i].Lv).Concat(Data.ShopList.SelectMany(sh => Catalog.Loaded ? Catalog.GearOf(sh, G.LevelOf(g, sh)).Where(it => it.ShopLv <= 2 && Catalog.Recipe(it.Id).Mats.Keys.All(k => Data.MatList.Contains(k))).Select(it => it.Id) : Enumerable.Empty<string>())).ToList();
                     if (items.Count == 0) return null;
                     string item = items[(int)(G.Rand(g) * items.Count)];
                     int count = item == Data.Potion ? G.RandInt(g, 3, 6) : G.RandInt(g, 1, 2);
                     q.Target = item;
                     q.Count = count;
-                    q.Gold = M.Round(count * MatsValue(Data.Recipes[item].Cost) * 2.4 + 20 * Data.K);
+                    q.Gold = M.Round(count * MatsValue(Economy.ItemMats(item)) * 2.4 + 20 * Data.K);
                     q.Fame = 3;
                     return q;
                 }
@@ -348,7 +348,7 @@ namespace BorderLord.Core
             var q = g.Quests.FirstOrDefault(x => x.Id == id && x.Accepted);
             if (q == null) return "沒有這個委託";
             if (q.Kind == Collect) return G.Get(g.Items, q.Target) >= q.Count - q.Progress ? null : $"{Data.Mats[q.Target].Name}不夠";
-            if (q.Kind == CraftKind) return Economy.StockOf(g, q.Target) >= q.Count ? null : $"{Data.Recipes[q.Target].Name}庫存不夠";
+            if (q.Kind == CraftKind) return Economy.StockOf(g, q.Target) >= q.Count ? null : $"{Economy.ItemName(q.Target)}庫存不夠";
             return "這個委託會自動完成";
         }
         public static void Deliver(Game g, int id)
