@@ -241,6 +241,8 @@ namespace BorderLord.Core
     {
         public bool Won;
         public int Day;
+        /// <summary>因為破產結束（嚴格模式）</summary>
+        public bool Bankrupt;
     }
 
     public sealed class Game
@@ -266,6 +268,11 @@ namespace BorderLord.Core
         public Dictionary<string, int> ApplyBlock = new Dictionary<string, int>();
         /// <summary>昨天繳給領主的稅（給介面顯示）</summary>
         public int LastTax;
+        /// <summary>嚴格模式：破產就結束這一局（一般模式是破產重整）</summary>
+        public bool Hard;
+        /// <summary>付不出來的帳累積成欠款，連續欠了幾天</summary>
+        public int Arrears, ArrearsDays;
+        public int Bankruptcies;
         /// <summary>今天的帳（即時累積）與最近 120 天的帳本</summary>
         public DayBook Today = new DayBook();
         public List<DayBook> Books = new List<DayBook>();
@@ -451,7 +458,7 @@ namespace BorderLord.Core
             Weapon = a.Weapon, Armor = a.Armor, Joined = a.Joined, Until = until, Fee = fee, TeamName = teamName,
         };
 
-        public static Game NewGame(int seed)
+        public static Game NewGame(int seed, bool hard = false)
         {
             var g = new Game
             {
@@ -459,6 +466,7 @@ namespace BorderLord.Core
                 Rng = seed,
                 Day = 1,
                 Gold = StartGold,
+                Hard = hard,
                 Today = new DayBook { Day = 1, GoldStart = StartGold },
                 NextId = 1,
                 NextUid = 2,

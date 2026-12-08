@@ -29,10 +29,10 @@ namespace BorderLord.Core
         // 收入分類
         public const string Shop = "商店", Residents = "居民消費", Hunt = "狩獵抽成", Desk = "櫃台", Repaid = "貸款收回", Other = "其他";
         // 支出分類
-        public const string Wages = "薪水", Upkeep = "維護", Tax = "稅金", Buy = "收購素材", Lent = "貸款借出", Build = "建設", Hire = "雇用費";
+        public const string Wages = "薪水", Upkeep = "維護", Rent = "租金", Tax = "稅金", Buy = "收購素材", Lent = "貸款借出", Build = "建設", Land = "買地", Hire = "雇用費", ArrearsPaid = "還欠款";
 
         public static readonly string[] InOrder = { Shop, Residents, Hunt, Desk, Repaid, Other };
-        public static readonly string[] OutOrder = { Wages, Upkeep, Tax, Buy, Lent, Build, Hire, Other };
+        public static readonly string[] OutOrder = { Wages, Upkeep, Rent, Tax, ArrearsPaid, Buy, Lent, Build, Land, Hire, Other };
 
         static void Add(Dictionary<string, int> d, string k, int n)
         {

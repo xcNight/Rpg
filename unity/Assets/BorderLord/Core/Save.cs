@@ -113,6 +113,7 @@ namespace BorderLord.Core
         {
             if (g == null || g.V != Game.Version) return false;
             if (g.Expand < 0 || g.Expand > World.MaxExpand) return false;
+            if (g.Arrears < 0 || g.ArrearsDays < 0) return false;
             if (g.Today == null || g.Books == null || g.Books.Count > Books.Keep || !g.Books.Prepend(g.Today).All(b => b != null && b.In != null && b.Out != null && b.Sales != null && b.Customers != null)) return false;
             if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
             if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;

@@ -656,6 +656,74 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 租地與買地()
+        {
+            var g = G.NewGame(1);
+            T.Shop(g, Data.Tavern);
+            var shop = g.Buildings.First(b => b.Id == Data.Tavern);
+            int rent = Finance.RentPerDay(g, shop);
+            Assert.That(rent, Is.GreaterThan(0));
+            Assert.That(Finance.RentPerDay(g, T.GuildOf(g)), Is.EqualTo(0), "公會本身是領主借的，不收租");
+            g.Gold = 0;
+            Assert.That(Finance.WhyNotBuyLand(g, shop.Uid), Is.EqualTo("艾格爾不足"));
+            g.Gold = 1000000;
+            Finance.BuyLand(g, shop.Uid);
+            Assert.That(shop.OwnLand, Is.True);
+            Assert.That(g.Gold, Is.EqualTo(1000000 - Finance.PlotValue(g, shop)));
+            Assert.That(Finance.RentPerDay(g, shop), Is.EqualTo(0));
+            Assert.That(Finance.PropertyTaxPerDay(g, shop), Is.GreaterThan(0));
+            // 城鎮越繁榮，地越貴
+            int v0 = Finance.PlotValue(g, shop);
+            g.Stage = 2;
+            Assert.That(Finance.PlotValue(g, shop), Is.GreaterThan(v0));
+        }
+
+        [Test]
+        public void 欠款太久會破產_一般重整_嚴格結束()
+        {
+            foreach (bool hard in new[] { false, true })
+            {
+                var g = G.NewGame(1, hard);
+                T.Shop(g, Data.Tavern);
+                g.Gold = 0;
+                for (int d = 0; d < Finance.ArrearsDaysMax + 1 && g.Over == null && g.Bankruptcies == 0; d++)
+                {
+                    g.Gold = 0;
+                    Day.EndDay(g);
+                    if (d == 0) Assert.That(g.Arrears, Is.GreaterThan(0));
+                }
+                Assert.That(g.Bankruptcies, Is.EqualTo(1));
+                if (hard)
+                {
+                    Assert.That(g.Over, Is.Not.Null);
+                    Assert.That(g.Over.Bankrupt, Is.True);
+                }
+                else
+                {
+                    Assert.That(g.Over, Is.Null);
+                    Assert.That(g.Arrears, Is.EqualTo(0));
+                    Assert.That(g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild), Is.False);
+                    Assert.That(g.Buildings.Any(b => b.Id == Data.Guild), Is.True);
+                    Assert.That(g.Gold, Is.GreaterThan(0));
+                }
+                Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void 還得出來就先還欠款()
+        {
+            var g = G.NewGame(1);
+            g.Arrears = 500;
+            g.ArrearsDays = 3;
+            g.Gold = 100000;
+            Day.EndDay(g);
+            Assert.That(g.Arrears, Is.EqualTo(0));
+            Assert.That(g.ArrearsDays, Is.EqualTo(0));
+            Assert.That(g.Books.Last().Out[Books.ArrearsPaid], Is.EqualTo(500));
+        }
+
+        [Test]
         public void 舊存檔的人名換成新名字()
         {
             var g = G.NewGame(1);

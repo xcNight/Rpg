@@ -2052,6 +2052,12 @@ namespace BorderLord.App
         void ReportBookItems(List<Item> items)
         {
             var t = g.Today;
+            if (g.Arrears > 0)
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = $"<color={Theme.WarnHex}>欠款 {G.Money(g.Arrears)}</color>", Right = $"第 {g.ArrearsDays}／{Finance.ArrearsDaysMax} 天",
+                    Sub = $"付不出來的租金、稅金、維護費記成欠款，每天結算時優先還。連續欠 {Finance.ArrearsDaysMax} 天，或超過 {G.Money(Finance.ArrearsLimit(g))}，公會就會破產" + (g.Hard ? "（嚴格模式：這一局結束）。" : "（一般模式：店被查封、員工離開，從頭再來）。"),
+                });
             items.Add(Item.H("今天到目前"));
             items.Add(new Item
             {
@@ -2249,7 +2255,8 @@ namespace BorderLord.App
             if (Application.isEditor || Debug.isDebugBuild) items.AddRange(DevItems());
             if (System.IO.File.Exists(GameMain.ErrorLogPath))
                 items.Add(Item.N($"錯誤記錄：{GameMain.ErrorLogPath}\n回報問題時可以附上這個檔案。"));
-            items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始一局", "確定放棄這一局、重新開始？"), Twice("newGame", () => m.NewGame())) { Danger = true }));
+            items.Add(Item.N("難度：一般＝破產後重整，從頭再來；嚴格＝破產就結束這一局。目前這一局是「" + (g.Hard ? "嚴格" : "一般") + "」。"));
+            items.Add(Item.Row(new Btn(Confirm("newGame", "重新開始（一般）", "確定放棄這一局？"), Twice("newGame", () => m.NewGame(false))) { Danger = true }, new Btn(Confirm("newGameHard", "重新開始（嚴格）", "確定放棄這一局？"), Twice("newGameHard", () => m.NewGame(true))) { Danger = true }));
         }
 
         // ── 對話框 ──
@@ -2318,10 +2325,23 @@ namespace BorderLord.App
             var items = new List<Item>
             {
                 Item.H($"{info.Name}（{b.Lv} 級）"),
-                Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Building > 0 && b.Lv > 1 ? b.Lv - 1 : b.Lv)) + $"\n維護費 {info.Upkeep * b.Lv}／天", Theme.Fg),
+                Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Building > 0 && b.Lv > 1 ? b.Lv - 1 : b.Lv)) + $"\n維護費 {G.Money(info.Upkeep * b.Lv * Data.K)}／天", Theme.Fg),
             };
             if (b.Id == Data.Weapon || b.Id == Data.Armor || b.Id == Data.Apothecary)
                 items.Add(Item.N(string.Join("・", Data.ItemList.Where(i => Data.Recipes[i].Shop == b.Id).Select(i => $"{Data.Recipes[i].Name} 庫存 {Economy.StockOf(g, i)}")) + "\n生產與庫存詳見「倉庫」。"));
+            if (b.Owner == Data.OwnerGuild && b.Id != Data.Guild)
+            {
+                int land = Finance.PlotValue(g, b);
+                var whyLand = Finance.WhyNotBuyLand(g, b.Uid);
+                int luid = b.Uid;
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = b.OwnLand ? "土地：公會所有" : "土地：向領主租用",
+                    Right = b.OwnLand ? $"地產稅 {G.Money(Finance.PropertyTaxPerDay(g, b))}／天" : $"租金 {G.Money(Finance.RentPerDay(g, b))}／天",
+                    Sub = $"地價 {G.Money(land)}（城鎮越繁榮、越靠近鎮中心越貴）。" + (b.OwnLand ? "" : "買下來之後不用再付租金，改成每季付地價 1% 的地產稅。"),
+                    Btns = b.OwnLand ? null : new List<Btn> { new Btn(whyLand == "艾格爾不足" ? $"買下土地（{G.Money(land)}，不足）" : $"買下土地（{G.Money(land)}）", Do(() => Finance.BuyLand(g, luid)), whyLand == null) },
+                });
+            }
             var pending = g.Applications.FirstOrDefault(a => a.Uid == b.Uid);
             if (pending != null) items.Add(PermitCard(pending));
             else if (hasNext)
@@ -2438,15 +2458,15 @@ namespace BorderLord.App
             var l = Core.G.Master(g);
             return new List<Item>
             {
-                Item.H(g.Over.Won ? "邊境迎來和平" : "一年過去了"),
-                Item.N(g.Over.Won ? $"你在第 {g.Over.Day} 天打倒了深淵之主。" : $"你攻破了 {g.Cleared}／{Data.Dungeons.Length} 個地城。深淵之門依舊敞開……", Theme.Fg),
+                Item.H(g.Over.Bankrupt ? "公會破產了" : g.Over.Won ? "邊境迎來和平" : "一年過去了"),
+                Item.N(g.Over.Bankrupt ? $"第 {g.Over.Day} 天，公會的欠款再也還不出來。嚴格模式下，這一局到此結束。" : g.Over.Won ? $"你在第 {g.Over.Day} 天打倒了深淵之主。" : $"你攻破了 {g.Cleared}／{Data.Dungeons.Length} 個地城。深淵之門依舊敞開……", Theme.Fg),
                 new Item
                 {
                     Kind = Item.Card,
                     Sub = $"公會長 {l.Lv} 級・聲望 {g.Fame}・{G.Money(g.Gold)}\n出征 {g.Stats.Expeditions} 次・擊倒魔物 {g.Stats.Kills}・累計收入 {g.Stats.Income}\n公會成員 {Core.G.HiredCount(g)} 人・陣亡 {g.Dead.Count} 人",
                     SubColor = Theme.Fg,
                 },
-                Item.Row(new Btn("留下來看看", () => { m.OverSeen = true; m.Modal = null; ModalChanged(); }), new Btn("開始新的一局", () => m.NewGame()) { Primary = true }),
+                Item.Row(new Btn("留下來看看", () => { m.OverSeen = true; m.Modal = null; ModalChanged(); }), new Btn("新的一局（一般）", () => m.NewGame(false)) { Primary = true }, new Btn("新的一局（嚴格）", () => m.NewGame(true))),
             };
         }
     }

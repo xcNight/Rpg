@@ -45,12 +45,15 @@ namespace BorderLord.Core
 
             // ── 繳稅給領主（民宅的稅歸領主，公會依當天收入繳稅） ──
             int income = shopIncome + huntIncome;
+            Finance.PayArrears(g);
             int tax = Town.PayTax(g, income + ledger.Desk, log);
 
             // ── 維護費與工人薪水（冒險者沒有薪水：靠委託與賣素材賺錢） ──
             int upkeep = 0;
             foreach (var b in g.Buildings) if (b.Owner == Data.OwnerGuild) upkeep += Data.Buildings[b.Id].Upkeep * b.Lv * Data.K;
-            g.Gold = Math.Max(0, g.Gold - upkeep);
+            Finance.Pay(g, upkeep, Books.Upkeep);
+            int rent = Finance.RentToday(g);
+            Finance.Pay(g, rent, Books.Rent);
             int paid = Guild.PayWorkers(g, log) + Staff.PayStaff(g, log);
             int repaid = Guild.CollectDebts(g);
             int bought = ledger.Buy, desk = ledger.Desk, lent = ledger.Lent;
@@ -62,10 +65,9 @@ namespace BorderLord.Core
             Books.In(g, Books.Repaid, repaid);
             Books.Out(g, Books.Buy, bought);
             Books.Out(g, Books.Lent, lent);
-            Books.Out(g, Books.Tax, g.LastTax);
-            Books.Out(g, Books.Upkeep, upkeep);
             Books.Out(g, Books.Wages, paid);
-            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {income + desk + repaid}（商店 {shopIncome}、狩獵 {huntIncome}、櫃台 {desk}、還款 {repaid}），支出 {upkeep + paid + tax + bought + lent}（維護 {upkeep}、人員薪水 {paid}、收購 {bought}、借出 {lent}、繳稅 {tax}）。");
+            Finance.CheckBankruptcy(g, log);
+            log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {G.Money(income + desk + repaid)}（商店 {G.Money(shopIncome)}、狩獵 {G.Money(huntIncome)}、櫃台 {G.Money(desk)}、還款 {G.Money(repaid)}），支出 {G.Money(upkeep + rent + paid + tax + bought + lent)}（維護 {G.Money(upkeep)}、租金 {G.Money(rent)}、人員薪水 {G.Money(paid)}、收購 {G.Money(bought)}、借出 {G.Money(lent)}、繳稅 {G.Money(tax)}）。");
 
             bool poster = act == "recruit" && g.Gold >= Actions.RecruitPoster;
             if (poster) g.Gold -= Actions.RecruitPoster;

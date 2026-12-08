@@ -232,18 +232,15 @@ namespace BorderLord.Core
         /// <summary>繳稅、依聲望的變化調整信任度。income 是今天商店與狩獵的收入；回傳繳了多少稅</summary>
         public static int PayTax(Game g, int income, List<string> log)
         {
-            int tax = GuildTax(g, income);
-            if (g.Gold >= tax)
-            {
-                g.Gold -= tax;
-                AddTrust(g, 0.5);
-                g.LastTax = tax;
-            }
+            // 稅＝規費＋營業稅＋買下的土地的地產稅；繳不出的部分記成欠款
+            int tax = GuildTax(g, income) + Finance.PropertyTaxToday(g);
+            int paid = Finance.Pay(g, tax, Books.Tax);
+            g.LastTax = tax;
+            if (paid >= tax) AddTrust(g, 0.5);
             else
             {
-                g.LastTax = 0;
                 AddTrust(g, -3);
-                log.Add($"⚠️ 公會繳不出今天的稅（{G.Money(tax)}），領主{LordName}的信任度下降了。");
+                log.Add($"⚠️ 公會繳不出今天的稅（還差 {G.Money(tax - paid)}，記成欠款），領主{LordName}的信任度下降了。");
             }
             // 聲望上升代表公會有用，領主比較放心；名聲受損（委託失敗等）則扣得更多
             int delta = g.Fame - g.FameSeen;

@@ -244,9 +244,9 @@ namespace BorderLord.App
 
         void OnApplicationQuit() => SaveNow();
 
-        public void NewGame()
+        public void NewGame(bool hard = false)
         {
-            G0 = Core.G.NewGame(System.Environment.TickCount);
+            G0 = Core.G.NewGame(System.Environment.TickCount, hard);
             Live = Sim.MakeLive(G0);
             ResetView();
             SaveNow();
