@@ -30,6 +30,26 @@ namespace BorderLord.Core
         /// <summary>公會兵：公會付薪水、跟公會長出征，不屬於冒險團隊</summary>
         public bool Soldier;
 
+        /// <summary>實際裝備的物品（武器、防具、飾品）；Weapon／Armor 是相容用的等級（+0～+6），換裝時跟著更新</summary>
+        public Gear WeaponGear, ArmorGear, Trinket;
+        public Gear Slot(string kind) => kind == "weapon" ? WeaponGear : kind == "armor" ? ArmorGear : kind == "accessory" ? Trinket : null;
+        /// <summary>穿上一件裝備（取代同一格的舊裝備），相容等級跟著更新</summary>
+        public void Equip(Gear x)
+        {
+            var kind = Catalog.Item(x.Item)?.Kind;
+            if (kind == "weapon")
+            {
+                WeaponGear = x;
+                Weapon = Math.Max(Weapon, Math.Min(Data.GearMax, (int)Math.Round(x.Atk / Data.WeaponAtk)));
+            }
+            else if (kind == "armor")
+            {
+                ArmorGear = x;
+                Armor = Math.Max(Armor, Math.Min(Data.GearMax, (int)Math.Round(x.Def / Data.ArmorDef)));
+            }
+            else if (kind == "accessory") Trinket = x;
+        }
+        public IEnumerable<Gear> Gears() => new[] { WeaponGear, ArmorGear, Trinket }.Where(x => x != null);
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
         {
@@ -336,6 +356,11 @@ namespace BorderLord.Core
         public Dictionary<string, int> Items = new Dictionary<string, int>();
         /// <summary>商店做好、等著賣的商品</summary>
         public Dictionary<string, int> Stock = new Dictionary<string, int>();
+        /// <summary>公會的店做出來、還沒賣掉的裝備</summary>
+        public List<Gear> Goods = new List<Gear>();
+        /// <summary>商店的工匠與店長、應徵中的人</summary>
+        public List<ShopHand> Hands = new List<ShopHand>();
+        public List<ShopHand> HandCands = new List<ShopHand>();
         /// <summary>每間商店正在做的東西</summary>
         public Dictionary<string, Craft> Crafting = new Dictionary<string, Craft>();
         /// <summary>暫停生產的商店</summary>
@@ -406,7 +431,7 @@ namespace BorderLord.Core
         public static T Pick<T>(Game g, IList<T> arr) => arr[(int)Math.Floor(Rand(g) * arr.Count)];
 
         // ── 冒險者數值 ──
-        public static int MaxHp(Adventurer a) => MaxHp(a.Cls, a.Lv);
+        public static int MaxHp(Adventurer a) => MaxHp(a.Cls, a.Lv) + M.Round(a.Gears().Sum(x => x.Hp));
         public static int MaxHp(string cls, int lv)
         {
             var c = Data.Classes[cls];
@@ -415,12 +440,12 @@ namespace BorderLord.Core
         public static int Atk(Adventurer a)
         {
             var c = Data.Classes[a.Cls];
-            return M.Round(c.Atk + c.GAtk * (a.Lv - 1) + Data.WeaponAtk * a.Weapon);
+            return M.Round(c.Atk + c.GAtk * (a.Lv - 1) + Math.Max(Data.WeaponAtk * a.Weapon, a.WeaponGear?.Atk ?? 0) + (a.Trinket?.Atk ?? 0) + (a.ArmorGear?.Atk ?? 0));
         }
         public static int Def(Adventurer a)
         {
             var c = Data.Classes[a.Cls];
-            return M.Round(c.Def + c.GDef * (a.Lv - 1) + Data.ArmorDef * a.Armor);
+            return M.Round(c.Def + c.GDef * (a.Lv - 1) + Math.Max(Data.ArmorDef * a.Armor, a.ArmorGear?.Def ?? 0) + (a.Trinket?.Def ?? 0) + (a.WeaponGear?.Def ?? 0));
         }
         /// <summary>粗略的戰力，給介面與機器人參考</summary>
         public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Master ? 1.1 : 1));
@@ -498,6 +523,7 @@ namespace BorderLord.Core
             foreach (var m in g.Members.Skip(1)) m.Team = team.Id;
             foreach (var k in Data.MatList) g.BuyPrice[k] = Guild.DefaultPrice(k);
             Guild.RefreshCandidates(g);
+            Hands.RefreshCands(g);
             Staff.RefreshScoutCands(g);
             Staff.RefreshSoldierCands(g);
             // 領主的第一件委託：清除哥布林

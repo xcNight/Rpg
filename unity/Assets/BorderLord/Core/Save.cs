@@ -114,12 +114,16 @@ namespace BorderLord.Core
             if (g == null || g.V != Game.Version) return false;
             if (g.Expand < 0 || g.Expand > World.MaxExpand) return false;
             if (g.Arrears < 0 || g.ArrearsDays < 0) return false;
+            bool GearOk(Gear x) => x == null || (x.Item != null && (!Catalog.Loaded || Catalog.Item(x.Item) != null) && Finite(x.Atk) && Finite(x.Def) && Finite(x.Spd) && Finite(x.Hp) && x.Q >= 0 && x.Q <= 3 && x.Skills != null);
+            if (g.Hands == null || g.HandCands == null || !g.Hands.Concat(g.HandCands).All(h => h != null && h.Name != null && (h.Role == Hands.Craft || h.Role == Hands.Manage) && h.Skill >= 1 && h.Skill <= 3)) return false;
+            if (g.Goods == null || !g.Goods.All(x => x != null && GearOk(x) && Data.ShopList.Contains(x.Shop))) return false;
+            if (!g.Members.All(m => GearOk(m.WeaponGear) && GearOk(m.ArmorGear) && GearOk(m.Trinket))) return false;
             if (g.Today == null || g.Books == null || g.Books.Count > Books.Keep || !g.Books.Prepend(g.Today).All(b => b != null && b.In != null && b.Out != null && b.Sales != null && b.Customers != null)) return false;
             if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
             if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;
             if (g.Ledger == null || g.Stats == null || g.Log == null || g.Reports == null || g.Dead == null) return false;
             if (!ValidBag(g.Items, Data.MatList) || !ValidBag(g.Stock, Data.ItemList)) return false;
-            if (g.Crafting == null || !g.Crafting.All(kv => Data.ShopList.Contains(kv.Key) && kv.Value != null && Data.ItemList.Contains(kv.Value.Item) && Finite(kv.Value.T))) return false;
+            if (g.Crafting == null || !g.Crafting.All(kv => Data.ShopList.Contains(kv.Key) && kv.Value != null && (Data.ItemList.Contains(kv.Value.Item) || Economy.IsGearItem(kv.Value.Item)) && Finite(kv.Value.T))) return false;
             if (g.CraftOff == null || !g.CraftOff.All(s => Data.ShopList.Contains(s))) return false;
             if (!Actions.MasterActions.ContainsKey(g.MasterAction ?? "")) return false;
 

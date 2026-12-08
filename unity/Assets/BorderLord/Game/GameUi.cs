@@ -1088,7 +1088,8 @@ namespace BorderLord.App
         {
             var c = Data.Classes[a.Cls];
             int max = Core.G.MaxHp(a);
-            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・錢 {a.Gold}");
+            string gearText = a.Gears().Any() ? "\n裝備：" + string.Join("、", a.Gears().Select(x => (x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "") + Catalog.NameOf(x))) : "";
+            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
             var team = Core.G.TeamOf(g, a.Team);
             if (team != null) sub += $"\n團隊：{team.Name}";
             if (a.Debt > 0) sub += $"・<color={Theme.GoldHex}>欠公會 {a.Debt}</color>";
@@ -1835,12 +1836,20 @@ namespace BorderLord.App
                 }
                 bool off = g.CraftOff.Contains(sh);
                 g.Crafting.TryGetValue(sh, out var c);
-                string status = off ? "暫停生產" : c != null ? $"正在做{Data.Recipes[c.Item].Name}（{Mathf.RoundToInt((float)(c.T / Economy.CraftTime(c.Item, lv) * 100))}%）" : Economy.NextCraft(g, sh) != null ? "準備開工" : "缺少素材或庫存已滿";
+                string status = off ? "暫停生產" : c != null ? $"正在做{Economy.ItemName(c.Item)}（{Mathf.RoundToInt((float)(c.T / Economy.CraftTime(c.Item, lv) * 100))}%）" : Economy.NextCraft(g, sh) != null ? "準備開工" : "缺少素材或庫存已滿";
                 var lines = Data.ItemList.Where(i => Data.Recipes[i].Shop == sh).Select(i =>
                 {
                     var r = Data.Recipes[i];
                     return $"{r.Name}：" + (r.Lv > lv ? $"需要 {r.Lv} 級商店" : $"庫存 {Economy.StockOf(g, i)}／{Data.StockCap(i, lv)}") + $"・材料 {Txt.Bag(r.Cost)}" + (i == Data.Potion && lv > 1 ? $"（一次做 {Data.CraftYield(i, lv)} 瓶）" : "");
-                });
+                }).ToList();
+                if (Economy.KindsOf(sh).Length > 0 && Catalog.Loaded)
+                {
+                    // 裝備：能做哪些（材料），貨架上有什麼（品質、稱號、售價）
+                    lines.AddRange(Catalog.Data.Items.Where(it => it.Shop == sh && it.Kind != "consumable").Select(it =>
+                        $"{it.Name}：" + (it.ShopLv > lv ? $"需要 {it.ShopLv} 級商店" : $"材料 {Txt.Bag(Catalog.Recipe(it.Id).Mats)}・{Catalog.Recipe(it.Id).Hours:0} 小時")));
+                    var shelf = g.Goods.Where(x => x.Shop == sh).OrderByDescending(x => x.Q).ThenByDescending(x => Catalog.Power(x)).ToList();
+                    lines.Add($"貨架 {shelf.Count}／{Economy.GoodsCap(lv)}：" + (shelf.Count == 0 ? "空的" : string.Join("、", shelf.Take(6).Select(x => $"{(x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "")}{Catalog.NameOf(x)} {G.Money(Economy.GearSellPrice(g, x))}")) + (shelf.Count > 6 ? "……" : "")));
+                }
                 string shop = sh;
                 items.Add(new Item
                 {
@@ -1851,6 +1860,32 @@ namespace BorderLord.App
                     Bars = c != null ? new List<(float, Color)> { ((float)(c.T / Economy.CraftTime(c.Item, lv)), Theme.Bar) } : null,
                     Btns = new List<Btn> { new Btn(off ? "恢復生產" : "暫停生產", Do(() => Economy.ToggleCraft(g, shop))) },
                 });
+                // 這間店的工匠與店長
+                foreach (var role in new[] { Hands.Craft, Hands.Manage })
+                {
+                    var h = Hands.Of(g, sh, role);
+                    if (h != null)
+                    {
+                        int hid = h.Id;
+                        string key = "firehand:" + h.Id;
+                        items.Add(new Item
+                        {
+                            Kind = Item.Card, Title = $"{Hands.RoleName(role)}：{h.Name}", Right = $"能力 {new string('★', h.Skill)}{new string('☆', 3 - h.Skill)}",
+                            Sub = (role == Hands.Craft ? $"生產快 {h.Skill * 10}%、好品質的機會變高（專長等級 {h.SkillLv}）" : $"客人願意多付 {Mathf.RoundToInt((float)((Hands.PriceBonus(g, sh) - 1) * 100))}%") + $"・日薪 {G.Money(h.Wage)}",
+                            Btns = new List<Btn> { new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Hands.Fire(g, hid); m.SaveNow(); })) { Danger = true } },
+                        });
+                    }
+                    else
+                    {
+                        var cands = g.HandCands.Where(c => c.Role == role).ToList();
+                        items.Add(new Item
+                        {
+                            Kind = Item.Card, Title = $"{Hands.RoleName(role)}：還沒有", Dim = cands.Count == 0,
+                            Sub = cands.Count == 0 ? "目前沒有人應徵（每 4 天換一批）" : string.Join("\n", cands.Select(c => $"{c.Name} {new string('★', c.Skill)}・日薪 {G.Money(c.Wage)}・雇用費 {G.Money(c.Fee)}")),
+                            Btns = cands.Select(c => { int cid = c.Id; string shop2 = sh; var why = Hands.WhyNotHire(g, c.Id, sh); return new Btn($"雇用{c.Name}", Do(() => Hands.Hire(g, cid, shop2)), why == null); }).ToList(),
+                        });
+                    }
+                }
             }
         }
 
@@ -2357,7 +2392,7 @@ namespace BorderLord.App
                 Item.N((b.Building > 0 ? $"施工中，還要 {b.Building} 天。" : "") + Txt.Clean(info.Desc(b.Building > 0 && b.Lv > 1 ? b.Lv - 1 : b.Lv)) + $"\n維護費 {G.Money(info.Upkeep * b.Lv * Data.K)}／天", Theme.Fg),
             };
             if (b.Id == Data.Weapon || b.Id == Data.Armor || b.Id == Data.Apothecary)
-                items.Add(Item.N(string.Join("・", Data.ItemList.Where(i => Data.Recipes[i].Shop == b.Id).Select(i => $"{Data.Recipes[i].Name} 庫存 {Economy.StockOf(g, i)}")) + "\n生產與庫存詳見「倉庫」。"));
+                items.Add(Item.N((b.Id == Data.Apothecary ? string.Join("・", Data.ItemList.Where(i => Data.Recipes[i].Shop == b.Id).Select(i => $"{Data.Recipes[i].Name} 庫存 {Economy.StockOf(g, i)}")) : $"貨架上有 {g.Goods.Count(x => x.Shop == b.Id)} 件裝備") + "\n生產與貨架詳見「倉庫」。"));
             if (b.Owner == Data.OwnerGuild && b.Id != Data.Guild)
             {
                 int land = Finance.PlotValue(g, b);

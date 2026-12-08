@@ -123,7 +123,7 @@ namespace BorderLord.Core
         const double FloorPause = 2.5;
         const double FloorTimeout = 90;
         /// <summary>即時戰鬥的地城魔物倍率（依機器人模擬調整）</summary>
-        public const double DungeonHp = 1.3, DungeonAtk = 1.1;
+        public const double DungeonHp = 1.36, DungeonAtk = 1.14;
         /// <summary>城外野怪比地城弱</summary>
         const double FieldMul = 0.8;
         const int TS = World.TileSize;
@@ -401,16 +401,16 @@ namespace BorderLord.Core
                 if (buyer != null && Merchants.Offer(buyer, bag) > guildPays && GoTo(Merchants.ShopsOf(g, buyer).OrderBy(b => Math.Abs(World.DoorOf(b).X - u.X / TS) + Math.Abs(World.DoorOf(b).Y - u.Y / TS)).First())) return;
                 if (!g.Jobs.Any(j => j.Kind == Guild.PostBuy && j.Who == m.Id) && Guild.IsOpen(g) && Go(Data.Guild)) return;
             }
-            // 錢夠就去買裝備：公會的店與商人的店都看，挑最便宜的
-            var kinds = m.Weapon <= m.Armor ? new[] { Data.Weapon, Data.Armor } : new[] { Data.Armor, Data.Weapon };
-            foreach (var k in kinds)
+            // 錢夠就去買裝備：公會的店（貨架上的實際裝備）與商人的店（一般品質的貨）都看，挑提升最多的
+            foreach (var shopId in m.Weapon <= m.Armor ? new[] { Data.Weapon, Data.Armor } : new[] { Data.Armor, Data.Weapon })
             {
-                int cur = m.GearOf(k);
-                var best = GearOptions(g, k, cur + 1).OrderBy(o => o.cost).FirstOrDefault();
-                if (best.shop == null) continue;
-                if (m.Gold >= best.cost && GoTo(best.shop)) return;
+                var offers = GearOffers(g, m, shopId);
+                if (offers.Count == 0) continue;
+                var can = offers.Where(o => o.cost <= m.Gold).OrderByDescending(o => o.gain).FirstOrDefault();
+                if (can.shop != null && GoTo(can.shop)) return;
                 // 錢不夠：向公會借（排隊到貸款櫃台）
-                if (Guild.WantLoan(g, m, best.cost) && Go(Data.Guild)) return;
+                var cheap = offers.OrderBy(o => o.cost).First();
+                if (Guild.WantLoan(g, m, cheap.cost) && Go(Data.Guild)) return;
             }
             var options = new List<(Func<bool> fn, double w)>
             {
@@ -454,19 +454,23 @@ namespace BorderLord.Core
             return list[list.Count - 1];
         }
 
-        /// <summary>買第 n 級裝備的選擇：公會的店要有庫存；商人的店貨從外地來，只看等級</summary>
-        static List<(Placed shop, int cost)> GearOptions(Game g, string kind, int n)
+        /// <summary>這種店（武器店或防具店）裡，對這位冒險者有提升的貨：公會的店看貨架，商人的店看能進的一般品質貨</summary>
+        static List<(Placed shop, int cost, double gain)> GearOffers(Game g, Adventurer m, string shopId)
         {
-            var o = new List<(Placed, int)>();
-            if (n > Data.GearMax) return o;
-            foreach (var b in g.Buildings.Where(x => x.Id == kind && Usable(x) > 0))
+            var o = new List<(Placed, int, double)>();
+            foreach (var b in g.Buildings.Where(x => x.Id == shopId && Usable(x) > 0))
             {
                 var mer = Merchants.Of(g, b.Owner);
                 if (mer != null)
                 {
-                    if (n <= Data.GearCap(Usable(b))) o.Add((b, (int)Math.Round(Data.GearPrice(n) * mer.PriceMul)));
+                    var (it, price) = Economy.MerchantOffer(m, shopId, Usable(b), mer.PriceMul);
+                    if (it != null) o.Add((b, price, 1));
                 }
-                else if (b.Owner == Data.OwnerGuild && n <= Data.GearCap(Usable(b)) && Economy.CanSellGear(g, kind, n)) o.Add((b, Economy.GearCost(g, kind, n)));
+                else if (b.Owner == Data.OwnerGuild)
+                {
+                    var (gear, price) = Economy.BestGoods(g, m, shopId, -1);
+                    if (gear != null) o.Add((b, price, Catalog.Power(gear) - Economy.SlotPower(m, Catalog.Item(gear.Item).Kind)));
+                }
             }
             return o;
         }
@@ -590,16 +594,14 @@ namespace BorderLord.Core
                 case Data.Weapon:
                 case Data.Armor:
                 {
-                    string k = b.Id;
-                    int cur = m.GearOf(k);
-                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= Economy.GearCost(g, k, cur + 1) && Economy.CanSellGear(g, k, cur + 1))
+                    var (gear, price) = Economy.BestGoods(g, m, b.Id, m.Gold);
+                    if (gear != null)
                     {
-                        int p = Economy.GearCost(g, k, cur + 1);
-                        Economy.TakeStock(g, Data.GearItem(k, cur + 1));
-                        m.Gold -= p;
-                        m.AddGear(k);
-                        Income(p);
-                        G.AddLog(g, $"🛒 {m.Name}買了 +{m.GearOf(k)} 的{(k == Data.Weapon ? "武器" : "防具")}。");
+                        g.Goods.Remove(gear);
+                        m.Gold -= price;
+                        m.Equip(gear);
+                        Income(price);
+                        G.AddLog(g, $"🛒 {m.Name}買了{(gear.Q > 0 ? Catalog.Quality(gear.Q).Name + "品質的" : "")}「{Catalog.NameOf(gear)}」（{G.Money(price)}）。");
                     }
                     break;
                 }
@@ -654,14 +656,13 @@ namespace BorderLord.Core
                 case Data.Weapon:
                 case Data.Armor:
                 {
-                    string k = b.Id;
-                    int cur = m.GearOf(k);
-                    int p = (int)Math.Round(Data.GearPrice(cur + 1) * mer.PriceMul);
-                    if (cur < Math.Min(Data.GearMax, Data.GearCap(lv)) && m.Gold >= p)
+                    var (it, p) = Economy.MerchantOffer(m, b.Id, lv, mer.PriceMul);
+                    if (it != null && m.Gold >= p)
                     {
                         Pay(p);
-                        m.AddGear(k);
-                        G.AddLog(g, $"🛒 {m.Name}在{mer.Name}的店買了 +{m.GearOf(k)} 的{(k == Data.Weapon ? "武器" : "防具")}。");
+                        var gear = Catalog.Forge(g, it.Id, b.Id, lv, quality: 0);
+                        m.Equip(gear);
+                        G.AddLog(g, $"🛒 {m.Name}在{mer.Name}的店買了「{Catalog.NameOf(gear)}」。");
                     }
                     break;
                 }
@@ -955,7 +956,7 @@ namespace BorderLord.Core
 
         static int PotionCount(Expedition e, int id) => e.Potions.TryGetValue(id, out var v) ? v : 0;
 
-        static double Cooldown(Adventurer m) => Math.Max(0.6, 1.25 - Data.Classes[m.Cls].Spd * 0.05);
+        static double Cooldown(Adventurer m) => Math.Max(0.5, 1.25 - (Data.Classes[m.Cls].Spd + m.Gears().Sum(x => x.Spd)) * 0.05);
 
         static int Damage(double attack, double defense, double mul, double r) => Math.Max(1, M.Round(attack * mul * (0.85 + r * 0.3) - defense * 0.5));
 

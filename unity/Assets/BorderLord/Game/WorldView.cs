@@ -306,8 +306,8 @@ namespace BorderLord.App
                 if (b.Id == Data.Weapon || b.Id == Data.Armor || b.Id == Data.Apothecary)
                 {
                     if (fresh) continue;
-                    if (g.Crafting.TryGetValue(b.Id, out var c)) Labels.Add(new WorldLabel { Pos = top, Text = "生產中：" + Data.Recipes[c.Item].Name, Color = new Color(0.85f, 0.94f, 1), Size = 20, Alpha = 1 });
-                    else if (Data.ItemList.All(i => Data.Recipes[i].Shop != b.Id || Economy.StockOf(g, i) == 0)) Labels.Add(new WorldLabel { Pos = top, Text = "缺貨", Color = new Color(1, 0.62f, 0.54f), Size = 20, Alpha = 1 });
+                    if (g.Crafting.TryGetValue(b.Id, out var c)) Labels.Add(new WorldLabel { Pos = top, Text = "生產中：" + Economy.ItemName(c.Item), Color = new Color(0.85f, 0.94f, 1), Size = 20, Alpha = 1 });
+                    else if (b.Id == Data.Apothecary ? Data.ItemList.All(i => Data.Recipes[i].Shop != b.Id || Economy.StockOf(g, i) == 0) : !g.Goods.Any(x => x.Shop == b.Id)) Labels.Add(new WorldLabel { Pos = top, Text = "缺貨", Color = new Color(1, 0.62f, 0.54f), Size = 20, Alpha = 1 });
                 }
             }
             foreach (var uid in buildingViews.Keys.Where(k => !alive.Contains(k)).ToList())

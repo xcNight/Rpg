@@ -54,7 +54,7 @@ namespace BorderLord.Core
             Finance.Pay(g, upkeep, Books.Upkeep);
             int rent = Finance.RentToday(g);
             Finance.Pay(g, rent, Books.Rent);
-            int paid = Guild.PayWorkers(g, log) + Staff.PayStaff(g, log);
+            int paid = Guild.PayWorkers(g, log) + Staff.PayStaff(g, log) + Hands.Pay(g, log);
             int repaid = Guild.CollectDebts(g);
             int bought = ledger.Buy, desk = ledger.Desk, lent = ledger.Lent;
             // 帳本：有分類的收支（其餘的在結帳時算進「其他」）
@@ -106,6 +106,7 @@ namespace BorderLord.Core
             }
             if (g.Day % 3 == 0) Guild.RefreshCandidates(g);
             if (g.Day % 4 == 1) Staff.RefreshScoutCands(g);
+            if (g.Day % 4 == 2) Hands.RefreshCands(g);
             if (g.Day % 4 == 3) Staff.RefreshSoldierCands(g);
 
             // ── 委託與事件 ──
