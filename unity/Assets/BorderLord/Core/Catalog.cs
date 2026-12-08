@@ -14,6 +14,8 @@ namespace BorderLord.Core
         /// <summary>0 一般、1 優良、2 上級、3 傳奇</summary>
         public int Q;
         public double Atk, Def, Spd, Hp;
+        /// <summary>經驗加成、掉落加成（0.1 代表 +10%）</summary>
+        public double Xp, Drop;
         public List<string> Skills = new List<string>();
         /// <summary>建議售價（艾格爾，還沒乘上商店的價格倍率）</summary>
         public int Price;
@@ -42,6 +44,10 @@ namespace BorderLord.Core
             recipes = d.Recipes.GroupBy(x => x.Item).ToDictionary(x => x.Key, x => x.First());
             mats = d.Materials.ToDictionary(x => x.Id);
             titles = d.Titles.ToDictionary(x => x.Id);
+            // 目錄裡的新素材也登記到舊的素材表，倉庫、委託、商人收購才認得
+            foreach (var m in d.Materials)
+                if (!BorderLord.Core.Data.Mats.ContainsKey(m.Id))
+                    BorderLord.Core.Data.Mats[m.Id] = new MatInfo { Name = m.Name, Icon = m.Icon, Value = m.Price };
         }
 
         public static ItemDef Item(string id) => items.TryGetValue(id ?? "", out var v) ? v : null;
@@ -53,27 +59,51 @@ namespace BorderLord.Core
 
         /// <summary>某間店（建築代號）能做的裝備（武器、防具、飾品）</summary>
         public static IEnumerable<ItemDef> GearOf(string shop, int shopLv) =>
-            Data.Items.Where(i => i.Shop == shop && i.Kind != "consumable" && i.ShopLv <= shopLv);
+            Data.Items.Where(i => i.Shop == shop && ItemData.GearKinds.Contains(i.Kind) && i.ShopLv <= shopLv);
+
+        /// <summary>這個職業能不能用（classes 空的代表全部職業都能用；公會長什麼都能用）</summary>
+        public static bool CanUse(ItemDef it, string cls) => it != null && (it.Classes.Count == 0 || cls == BorderLord.Core.Data.Master || it.Classes.Contains(cls));
 
         /// <summary>素材的價格：目錄裡有就用目錄，沒有就用舊的資料（舊的五種素材）</summary>
         public static int MatPrice(string id) => Material(id)?.Price ?? (BorderLord.Core.Data.Mats.TryGetValue(id, out var m) ? m.Value : 0);
 
+        /// <summary>成本：素材 ＋ 工時 × 每小時 60 艾格爾（一件的份）</summary>
+        public static double CostOf(string item)
+        {
+            var r = Recipe(item);
+            if (r == null) return 0;
+            double mat = r.Mats.Sum(kv => MatPrice(kv.Key) * kv.Value) / Math.Max(1.0, r.Yield);
+            return mat + r.Hours * 60 / Math.Max(1.0, r.Yield);
+        }
+
+        /// <summary>產品沒填 price 時，售價＝成本 × 這個倍率</summary>
+        public const double PriceMarkup = 2.0;
+
+        /// <summary>稱號的稀有加價：同品質裡權重占比越低越貴（最多 1.3 倍）</summary>
+        static double Rare(TitleDef t)
+        {
+            if (t == null) return 1;
+            double total = Data.Titles.Where(x => x.Quality == t.Quality).Sum(x => x.Weight);
+            return 1 + 0.3 * (1 - t.Weight / Math.Max(0.001, total));
+        }
+
         /// <summary>
-        /// 建議售價：（素材成本 ＋ 工時 × 每小時 60 艾格爾）× 2 × 品質的價格倍率；稱號越稀有（權重越低）再貴一點
+        /// 建議售價 × 品質的價格倍率 × 稱號的稀有加價。
+        /// 產品有 price：price 就是一般品質、最常見稱號（平凡的）的售價，其他稱號照稀有程度往上加；
+        /// 沒有 price：成本 × 2 × 稀有加價（舊公式，平衡照舊）
         /// </summary>
         public static int SuggestedPrice(string item, int q, string title)
         {
-            var r = Recipe(item);
-            double mat = r.Mats.Sum(kv => MatPrice(kv.Key) * kv.Value) / Math.Max(1.0, r.Yield);
-            double labor = r.Hours * 60 / Math.Max(1.0, r.Yield);
-            double rare = 1;
+            var it = Item(item);
             var t = Title(title);
-            if (t != null)
+            double price;
+            if (it != null && it.Price > 0)
             {
-                double total = Data.Titles.Where(x => x.Quality == t.Quality).Sum(x => x.Weight);
-                rare = 1 + 0.3 * (1 - t.Weight / Math.Max(0.001, total));
+                var common = Data.Titles.Where(x => x.Quality == 0 && (x.Kinds.Count == 0 || x.Kinds.Contains(it.Kind))).OrderByDescending(x => x.Weight).FirstOrDefault();
+                price = it.Price * Rare(t) / Rare(common);
             }
-            return Math.Max(10, (int)Math.Round((mat + labor) * 2 * Quality(q).PriceMul * rare / 10) * 10);
+            else price = CostOf(item) * PriceMarkup * Rare(t);
+            return Math.Max(10, (int)Math.Round(price * Quality(q).PriceMul / 10) * 10);
         }
 
         /// <summary>
@@ -92,10 +122,33 @@ namespace BorderLord.Core
             return x < p3 ? 3 : x < p2 ? 2 : x < p1 ? 1 : 0;
         }
 
-        /// <summary>依權重抽一個適用的稱號</summary>
-        public static TitleDef RollTitle(Game g, string kind, int q)
+        /// <summary>稱號的出現條件都達成了沒（maker：做的人是哪位商人，公會自己的店是 null）</summary>
+        public static bool Met(Game g, TitleDef t, string maker = null)
         {
-            var pool = Data.Titles.Where(t => t.Quality == q && (t.Kinds.Count == 0 || t.Kinds.Contains(kind))).ToList();
+            foreach (var r in t.Requires)
+            {
+                int i = r.IndexOf(':');
+                string k = r.Substring(0, i), v = r.Substring(i + 1);
+                bool ok = k switch
+                {
+                    "side" => SideQuests.Status(g, v) == SideQuests.Done,
+                    "dungeon" => int.TryParse(v, out var d) && g.Cleared > d,
+                    "scene" => g.Story.Seen.Contains(v),
+                    "flag" => g.Story.Flags.Contains(v),
+                    "maker" => maker == v,
+                    _ => false,
+                };
+                if (!ok) return false;
+            }
+            return true;
+        }
+
+        /// <summary>依權重抽一個適用（條件也達成）的稱號；全都不適用時退回同品質不看條件的第一個</summary>
+        public static TitleDef RollTitle(Game g, string kind, int q, string maker = null)
+        {
+            var all = Data.Titles.Where(t => t.Quality == q && (t.Kinds.Count == 0 || t.Kinds.Contains(kind))).ToList();
+            var pool = all.Where(t => Met(g, t, maker)).ToList();
+            if (pool.Count == 0) return all.FirstOrDefault(t => t.Requires.Count == 0) ?? all.First();
             double r = G.Rand(g) * pool.Sum(t => t.Weight);
             foreach (var t in pool)
             {
@@ -106,14 +159,17 @@ namespace BorderLord.Core
         }
 
         /// <summary>做出一件裝備：抽品質、稱號，算好素質與建議售價</summary>
-        public static Gear Forge(Game g, string item, string shop, int shopLv, int craftsman = 0, int skillLv = 0, int? quality = null)
+        public static Gear Forge(Game g, string item, string shop, int shopLv, int craftsman = 0, int skillLv = 0, int? quality = null, string maker = null)
         {
             var it = Item(item);
             int q = quality ?? RollQuality(g, item, shopLv, craftsman, skillLv);
-            var t = RollTitle(g, it.Kind, q);
+            // 條件沒達成、這個品質沒有可用的稱號時，品質降一級（例如傳奇稱號全都綁劇情）
+            while (q > 0 && !Data.Titles.Any(t => t.Quality == q && (t.Kinds.Count == 0 || t.Kinds.Contains(it.Kind)) && Met(g, t, maker))) q--;
+            var t = RollTitle(g, it.Kind, q, maker);
             var qd = Quality(q);
+            double Stat0(string k) => (it.Stats.TryGetValue(k, out var v) ? v : 0) * qd.StatMul * (t.Bias.TryGetValue(k, out var b) ? b : 1);
             double Stat(string k) => Math.Round((it.Stats.TryGetValue(k, out var v) ? v : 0) * qd.StatMul * (t.Bias.TryGetValue(k, out var b) ? b : 1), 1);
-            var gear = new Gear { Uid = g.NextId++, Item = item, Title = t.Id, Q = q, Shop = shop, Atk = Stat("atk"), Def = Stat("def"), Spd = Stat("spd"), Hp = Stat("hp") };
+            var gear = new Gear { Uid = g.NextId++, Item = item, Title = t.Id, Q = q, Shop = shop, Atk = Stat("atk"), Def = Stat("def"), Spd = Stat("spd"), Hp = Stat("hp"), Xp = Math.Round(Stat0("xp"), 3), Drop = Math.Round(Stat0("drop"), 3) };
             gear.Skills.AddRange(t.Skills);
             // 品質規定的技能數量：稱號帶的不夠，就從戰鬥技能裡隨機補
             var combat = Data.Skills.Where(s => s.Kind == "combat" && !gear.Skills.Contains(s.Id)).ToList();
@@ -132,6 +188,6 @@ namespace BorderLord.Core
         public static string NameOf(Gear x) => (Title(x.Title)?.Name ?? "") + (Item(x.Item)?.Name ?? x.Item);
 
         /// <summary>裝備的「強度」：比較要不要換用（攻擊、防禦、速度、生命加權）</summary>
-        public static double Power(Gear x) => x == null ? 0 : x.Atk + x.Def + x.Spd * 4 + x.Hp / 5;
+        public static double Power(Gear x) => x == null ? 0 : x.Atk + x.Def + x.Spd * 4 + x.Hp / 5 + (x.Xp + x.Drop) * 20;
     }
 }

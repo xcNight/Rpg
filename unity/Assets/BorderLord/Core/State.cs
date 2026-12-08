@@ -53,7 +53,8 @@ namespace BorderLord.Core
         /// <summary>在訓練場受訓後，到第幾天為止經驗加成</summary>
         public int TrainedUntil;
         /// <summary>身上裝備的技能效果加總（例如 "xp"、"drop"、"atk"）</summary>
-        public double SkillSum(string stat) => Gears().SelectMany(x => x.Skills).Sum(id => Catalog.Loaded && Catalog.Skill(id) is SkillDef s && s.Effect.TryGetValue(stat, out var v) ? v : 0);
+        public double SkillSum(string stat) => Gears().SelectMany(x => x.Skills).Sum(id => Catalog.Loaded && Catalog.Skill(id) is SkillDef s && s.Effect.TryGetValue(stat, out var v) ? v : 0)
+            + (stat == "xp" ? Gears().Sum(x => x.Xp) : stat == "drop" ? Gears().Sum(x => x.Drop) : 0);
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
         {

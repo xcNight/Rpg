@@ -1848,7 +1848,7 @@ namespace BorderLord.App
                 if (Economy.KindsOf(sh).Length > 0 && Catalog.Loaded)
                 {
                     // 裝備：能做哪些（材料），貨架上有什麼（品質、稱號、售價）
-                    lines.AddRange(Catalog.Data.Items.Where(it => it.Shop == sh && it.Kind != "consumable").Select(it =>
+                    lines.AddRange(Catalog.Data.Items.Where(it => it.Shop == sh && ItemData.GearKinds.Contains(it.Kind)).Select(it =>
                         $"{it.Name}：" + (it.ShopLv > lv ? $"需要 {it.ShopLv} 級商店" : $"材料 {Txt.Bag(Catalog.Recipe(it.Id).Mats)}・{Catalog.Recipe(it.Id).Hours:0} 小時")));
                     var shelf = g.Goods.Where(x => x.Shop == sh).OrderByDescending(x => x.Q).ThenByDescending(x => Catalog.Power(x)).ToList();
                     lines.Add($"貨架 {shelf.Count}／{Economy.GoodsCap(lv)}：" + (shelf.Count == 0 ? "空的" : string.Join("、", shelf.Take(6).Select(x => $"{(x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "")}{Catalog.NameOf(x)} {G.Money(Economy.GearSellPrice(g, x))}")) + (shelf.Count > 6 ? "……" : "")));

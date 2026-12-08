@@ -71,14 +71,14 @@
   {"id": "gale", "name": "疾風的", "quality": 2, "kinds": ["weapon", "accessory"], "bias": {"spd": 1.3}, "skills": ["swift"], "weight": 3},
   {"id": "guardian", "name": "守護者的", "quality": 2, "kinds": ["armor", "accessory"], "bias": {"def": 1.3}, "skills": ["guard"], "weight": 3},
   {"id": "scavenger", "name": "拾荒者的", "quality": 2, "kinds": [], "bias": {}, "skills": ["drop_up"], "weight": 2},
-  {"id": "frostfang", "name": "霜溪之牙", "quality": 3, "kinds": ["weapon"], "bias": {"atk": 1.5}, "skills": ["frost_strike"], "weight": 1, "lore": "流浪鐵匠瑪格用找回的傳家錘，把刺寒山原的寒鐵一錘一錘打成的劍。刃上的霜紋，據說是霜溪結冰那天的樣子。"},
+  {"id": "frostfang", "name": "霜溪之牙", "quality": 3, "kinds": ["weapon"], "bias": {"atk": 1.5}, "skills": ["frost_strike"], "weight": 1, "lore": "流浪鐵匠瑪格用找回的傳家錘，把刺寒山原的寒鐵一錘一錘打成的劍。刃上的霜紋，據說是霜溪結冰那天的樣子。", "requires": ["side:gerda_hammer", "maker:瑪格"]},
   {"id": "dawnshield", "name": "晨曦之盾", "quality": 3, "kinds": ["armor"], "bias": {"def": 1.5}, "skills": ["guard"], "weight": 1, "lore": "北境戰爭那一夜，守兵們舉著這樣的盾守到天亮。第一道晨光照到盾面時，魔物退回了山裡。"},
   {"id": "starseal", "name": "星印", "quality": 3, "kinds": ["accessory"], "bias": {"atk": 1.3, "def": 1.3}, "skills": ["xp_up", "drop_up"], "weight": 1, "lore": "刻著古老星紋的印記，沒有人認得是哪一族的紋樣。夜裡會發出微光，像在指著北方。"},
   {"id": "wildheart", "name": "荒野之心", "quality": 3, "kinds": [], "bias": {"spd": 1.4}, "skills": ["swift"], "weight": 1, "lore": "被西側荒地的風磨了很多年的器物，摸起來總帶著風的溫度。帶著它的人，在荒野裡從不迷路。"},
-  {"id": "red_wrath", "name": "赤鱗之怒", "quality": 3, "kinds": ["weapon"], "bias": {"atk": 1.4, "spd": 1.2}, "skills": ["swift"], "weight": 1, "lore": "用赤鱗飛龍的鱗片淬鍊而成。握著它的人，耳邊偶爾會聽見飛龍墜落前的怒吼。"},
-  {"id": "august_oath", "name": "守城者的誓約", "quality": 3, "kinds": ["armor"], "bias": {"def": 1.4, "hp": 1.4}, "skills": ["guard"], "weight": 1, "lore": "前任領主奧古斯特・凡斯在城牆上立下的誓：「只要我還站著，霜溪鎮就不會倒。」他守到了最後一刻。"},
-  {"id": "grey_vigil", "name": "灰袍守望", "quality": 3, "kinds": ["weapon", "accessory"], "bias": {"atk": 1.3, "def": 1.2}, "skills": ["xp_up"], "weight": 1, "lore": "一段褪色的灰布，縫線裡藏著細小的星紋。它的主人總是在荒野裡守著什麼，從不說自己的名字。"},
-  {"id": "white_sail", "name": "白帆之約", "quality": 3, "kinds": ["accessory"], "bias": {"spd": 1.3, "def": 1.2}, "skills": ["drop_up", "swift"], "weight": 1, "lore": "白帆商會的夥伴出發前，在每個人的行囊上繫一段白帆布：不管走散多遠，看到白帆就回來。"}
+  {"id": "red_wrath", "name": "赤鱗之怒", "quality": 3, "kinds": ["weapon"], "bias": {"atk": 1.4, "spd": 1.2}, "skills": ["swift"], "weight": 1, "lore": "用赤鱗飛龍的鱗片淬鍊而成。握著它的人，耳邊偶爾會聽見飛龍墜落前的怒吼。", "requires": ["dungeon:4"]},
+  {"id": "august_oath", "name": "守城者的誓約", "quality": 3, "kinds": ["armor"], "bias": {"def": 1.4, "hp": 1.4}, "skills": ["guard"], "weight": 1, "lore": "前任領主奧古斯特・凡斯在城牆上立下的誓：「只要我還站著，霜溪鎮就不會倒。」他守到了最後一刻。", "requires": ["side:lord_diary"]},
+  {"id": "grey_vigil", "name": "灰袍守望", "quality": 3, "kinds": ["weapon", "accessory"], "bias": {"atk": 1.3, "def": 1.2}, "skills": ["xp_up"], "weight": 1, "lore": "一段褪色的灰布，縫線裡藏著細小的星紋。它的主人總是在荒野裡守著什麼，從不說自己的名字。", "requires": ["side:keeper_tablet"]},
+  {"id": "white_sail", "name": "白帆之約", "quality": 3, "kinds": ["accessory"], "bias": {"spd": 1.3, "def": 1.2}, "skills": ["drop_up", "swift"], "weight": 1, "lore": "白帆商會的夥伴出發前，在每個人的行囊上繫一段白帆布：不管走散多遠，看到白帆就回來。", "requires": ["scene:ch3_end"]}
  ],
  "items": [
   {"id": "iron_sword", "name": "鐵劍", "icon": "🗡️", "kind": "weapon", "shop": "weapon", "shopLv": 1, "stats": {"atk": 6}, "difficulty": 1, "desc": "戰士用。最普通的單手劍"},
