@@ -812,13 +812,60 @@ namespace BorderLord.Tests
         }
     }
 
+    /// <summary>所有測試開始前讀入物件目錄</summary>
+    [SetUpFixture]
+    public class 讀入物件目錄
+    {
+        /// <summary>在 tools/CoreTests 執行時從輸出資料夾往上找；在 Unity 的 Test Runner 裡，目前資料夾就是專案根目錄</summary>
+        public static string DataPath
+        {
+            get
+            {
+                var a = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../unity/Assets/BorderLord/Resources/Data/items.json");
+                return System.IO.File.Exists(a) ? a : System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Assets/BorderLord/Resources/Data/items.json");
+            }
+        }
+
+        [OneTimeSetUp]
+        public void 讀檔() => Catalog.Load(System.IO.File.ReadAllText(DataPath));
+    }
+
     public class 物件資料
     {
         [Test]
+        public void 製作裝備_品質越好越少見_素質與價格越高()
+        {
+            var g = G.NewGame(1);
+            var counts = new int[4];
+            var atk = new double[4];
+            var price = new double[4];
+            for (int i = 0; i < 4000; i++)
+            {
+                var x = Catalog.Forge(g, "steel_sword", Data.Weapon, 3, 3, 3);
+                counts[x.Q]++;
+                atk[x.Q] += x.Atk;
+                price[x.Q] += x.Price;
+                Assert.That(Catalog.Title(x.Title).Quality, Is.EqualTo(x.Q));
+                Assert.That(x.Skills.Count, Is.InRange(Catalog.Quality(x.Q).SkillsMin, System.Math.Max(Catalog.Quality(x.Q).SkillsMax, Catalog.Title(x.Title).Skills.Count)));
+            }
+            Assert.That(counts[0], Is.GreaterThan(counts[1]));
+            Assert.That(counts[1], Is.GreaterThan(counts[2]));
+            Assert.That(counts[1], Is.GreaterThan(0));
+            Assert.That(counts[2], Is.GreaterThan(0));
+            Assert.That(atk[1] / counts[1], Is.GreaterThan(atk[0] / counts[0]));
+            Assert.That(price[2] / counts[2], Is.GreaterThan(price[1] / counts[1]));
+            // 差的條件（等級 1、沒有工匠）幾乎做不出好東西
+            int good = 0;
+            for (int i = 0; i < 2000; i++) if (Catalog.Forge(g, "crystal_blade", Data.Weapon, 1).Q > 0) good++;
+            Assert.That(good, Is.LessThan(200));
+            var name = Catalog.NameOf(Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 0));
+            Assert.That(name, Does.EndWith("鐵劍"));
+        }
+
+        [Test]
         public void 物件資料檔格式正確_沒有錯誤()
         {
-            var path = System.IO.Path.Combine(TestContext.CurrentContext.TestDirectory, "../../../../../unity/Assets/BorderLord/Resources/Data/items.json");
-            var data = ItemData.Parse(System.IO.File.ReadAllText(path));
+            var data = ItemData.Parse(System.IO.File.ReadAllText(讀入物件目錄.DataPath));
             var err = data.Validate();
             Assert.That(err, Is.Empty, string.Join("\n", err));
             Assert.That(data.Titles.GroupBy(t => t.Quality).All(x => x.Count() >= 4), Is.True, "每個品質至少 4 種稱號");
