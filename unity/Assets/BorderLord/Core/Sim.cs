@@ -97,10 +97,18 @@ namespace BorderLord.Core
 
     public static class Sim
     {
-        public const double DaySeconds = 24;
+        /// <summary>
+        /// 一天有幾秒（1× 速度時的現實秒數）：6 分鐘。人物走路、戰鬥、等待都用現實秒數；
+        /// 路程、生產、營業時間、偵察等「要花幾小時」的事用遊戲裡的小時（Guild.Hours）換算。
+        /// </summary>
+        public const double DaySeconds = 360;
         public const double Step = 0.1;
+        /// <summary>機器人與測試跑整天時的步長（大一點比較快，結果差不多）</summary>
+        public const double FastStep = 0.25;
+        /// <summary>遊戲裡的 h 小時是幾秒</summary>
+        public static double HoursToSeconds(double h) => h * DaySeconds / 24;
 
-        /// <summary>公會抽成：地城戰利品金幣有多少交給公會，其餘由存活的隊員平分</summary>
+        /// <summary>公會抽成：地城戰利品艾格爾有多少交給公會，其餘由存活的隊員平分</summary>
         public const double GuildCut = 0.5;
         /// <summary>地城裡倒下的人在該層結束時的死亡率</summary>
         public const double DownDeath = 0.25;
@@ -408,7 +416,7 @@ namespace BorderLord.Core
             {
                 (ToFieldFn, hpRatio > 0.65 ? 4 : 0),
                 (() => Go(Data.Tavern), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Tavern) : 0),
-                (() => Go(Data.Training), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Training) : 0),
+                (() => Go(Data.Training), m.Gold >= Economy.TrainingCost(g, Math.Max(1, G.LevelOf(g, Data.Training))) && TrainingFree(g, live) ? 2 : 0),
                 (() => Go(Data.Temple), hpRatio < 0.9 ? 1 : 0),
                 (() => Wander(g, live, u), 1),
             };
@@ -416,10 +424,20 @@ namespace BorderLord.Core
             if (u.Goal.Type == Goal.Idle) u.Wait = 1;
         }
 
+        /// <summary>訓練場開放給公會、而且守兵用剩的名額還有空</summary>
+        static bool TrainingFree(Game g, Live live)
+        {
+            if (!Builders.TrainingOpen(g)) return false;
+            var t = g.Buildings.FirstOrDefault(b => b.Id == Data.Training);
+            if (t == null) return false;
+            int inside = live.Units.Count(u => u.Goal.Uid == t.Uid && (u.Goal.Type == Goal.Inside || u.Goal.Type == Goal.Visit));
+            return inside < Builders.TrainingSlots(g);
+        }
+
         /// <summary>某種店（公會的與商人的）挑一間：便宜的、近的比較常去</summary>
         static Placed PickShop(Game g, Unit u, string id)
         {
-            var list = g.Buildings.Where(b => b.Id == id && Usable(b) > 0 && b.Owner != Data.OwnerLord).ToList();
+            var list = g.Buildings.Where(b => b.Id == id && Usable(b) > 0 && (b.Owner != Data.OwnerLord || b.Id == Data.Training)).ToList();
             if (list.Count <= 1) return list.FirstOrDefault();
             var here = TileOf(Town, u.X, u.Y);
             var w = list.Select(b =>
@@ -533,10 +551,12 @@ namespace BorderLord.Core
             u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = InsideTime.TryGetValue(b.Id, out var it) ? it : 3, Door = door };
             var at = Center(door);
             double patrol = G.MasterAvailable(g) && g.MasterAction == "patrol" ? 1.5 : 1;
+            if (b.Owner == Data.OwnerGuild && b.Id != Data.Guild && m.Id != G.MasterId) Books.Customer(g, b.Id);
             void Income(int amount)
             {
                 g.Gold += amount;
                 g.Ledger.Shop += amount;
+                Books.Sale(g, b.Id, amount);
                 g.Stats.Income += amount;
                 AddFx(live, Town, at.X, at.Y - 18, $"+{amount}💰", "#f0c674");
             }
@@ -585,10 +605,10 @@ namespace BorderLord.Core
                 }
                 case Data.Training:
                 {
-                    // 付訓練費才能練（付不起就白跑一趟）
+                    // 領主的訓練場：訓練費交給領主（付不起就白跑一趟）
                     int fee = Economy.TrainingCost(g, lv);
-                    if (m.Gold < fee) break;
-                    Spend(fee);
+                    if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
+                    m.Gold -= fee;
                     GiveXp(g, live, Town, m, 4 * lv, at.X, at.Y);
                     break;
                 }
@@ -625,11 +645,11 @@ namespace BorderLord.Core
             switch (b.Id)
             {
                 case Data.Tavern:
-                    Pay((int)Math.Round(2 * lv * mer.PriceMul));
+                    Pay((int)Math.Round(2 * lv * Data.K * mer.PriceMul));
                     break;
                 case Data.Inn:
                     m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * (0.15 + 0.1 * lv));
-                    Pay((int)Math.Round(3 * lv * mer.PriceMul));
+                    Pay((int)Math.Round(3 * lv * Data.K * mer.PriceMul));
                     break;
                 case Data.Weapon:
                 case Data.Armor:
@@ -946,7 +966,7 @@ namespace BorderLord.Core
             var e = ExpOf(g, mon.Scene);
             if (e != null)
             {
-                // 地城：金幣進隊伍的戰利品，經驗全隊都有
+                // 地城：艾格爾進隊伍的戰利品，經驗全隊都有
                 bool rogue = e.Party.Any(id => G.Member(g, id)?.Cls == Data.Rogue && !e.Dead.Contains(id));
                 e.Gold += mon.Gold * (rogue ? 1.25 : 1);
                 e.Kills++;
@@ -976,7 +996,7 @@ namespace BorderLord.Core
             }
             if (mon.Scene == Town)
             {
-                // 突襲：金幣與素材歸出手的人，擊倒數算進團隊的貢獻
+                // 突襲：艾格爾與素材歸出手的人，擊倒數算進團隊的貢獻
                 var r = g.Raid;
                 if (r != null)
                 {
@@ -1028,7 +1048,8 @@ namespace BorderLord.Core
                 live.SpawnT[f] -= dt;
                 if (live.SpawnT[f] <= 0)
                 {
-                    live.SpawnT[f] = 4 + G.Rand(g) * 4;
+                    // 大約每 0.6～1.2 小時（遊戲時間）冒出一隻
+                    live.SpawnT[f] = HoursToSeconds(0.6 + G.Rand(g) * 0.6);
                     if (live.Monsters.Count(x => x.Scene == FieldScene(f)) < MaxFieldMonsters(g.Day)) SpawnFieldMonster(g, live, f);
                 }
             }
@@ -1058,11 +1079,11 @@ namespace BorderLord.Core
                     if (Dist(mon.X, mon.Y, door.X, door.Y) < TS)
                     {
                         live.Monsters.Remove(mon);
-                        int steal = Math.Min(g.Gold, 10 * mon.Rank);
+                        int steal = Math.Min(g.Gold, 10 * mon.Rank * Data.K / (g.Buildings.Any(x => x.Id == Data.Depot && x.Building == 0) ? 2 : 1));
                         g.Gold -= steal;
                         if (g.Raid != null) g.Raid.Reached++;
                         AddFx(live, Town, mon.X, mon.Y - 20, $"-{steal}💰", "#ff8a80");
-                        G.AddLog(g, $"💥 {mon.Name}衝進公會，搶走了 {steal} 金幣！");
+                        G.AddLog(g, $"💥 {mon.Name}衝進公會，搶走了 {G.Money(steal)}！");
                     }
                     else MoveToward(ref mon.X, ref mon.Y, door.X, door.Y, MonWalk * 1.4 * dt, mon.Scene);
                     continue;
@@ -1156,7 +1177,8 @@ namespace BorderLord.Core
         }
 
         // ── 遠征 ──
-        public static double TravelSeconds(Expedition e) => Data.Dungeons[e.Dungeon].Travel;
+        /// <summary>單程的路程：Travel 是遊戲裡的小時</summary>
+        public static double TravelSeconds(Expedition e) => HoursToSeconds(Data.Dungeons[e.Dungeon].Travel);
 
         static void StepExpedition(Game g, Live live, Expedition e, double dt)
         {
@@ -1410,7 +1432,7 @@ namespace BorderLord.Core
             G.Give(g.Items, e.Items);
             g.Stats.Income += lordGold;
             string bag = Economy.BagText(e.Items);
-            var extra = new List<string> { $"戰利品：金幣 {gold}（公會抽成 {lordGold}）{(bag.Length > 0 ? $"、素材 {bag}" : "")}。" };
+            var extra = new List<string> { $"戰利品：{G.Money(gold)}（公會抽成 {lordGold}）{(bag.Length > 0 ? $"、素材 {bag}" : "")}。" };
             if (e.Party.Contains(G.MasterId) && e.Ko.Contains(G.MasterId))
             {
                 g.MasterOutUntil = g.Day + MasterKoDays - 1;
@@ -1575,7 +1597,7 @@ namespace BorderLord.Core
         public static void RunDay(Game g, Live live)
         {
             int day = g.Day;
-            while (g.Over == null && g.Day == day) Tick(g, live, Step);
+            while (g.Over == null && g.Day == day) Tick(g, live, FastStep);
         }
     }
 }

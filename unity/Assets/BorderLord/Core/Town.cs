@@ -17,7 +17,7 @@ namespace BorderLord.Core
         public const int RejectCooldown = 2;
         /// <summary>附條件通過後，幾天內沒決定就自動撤回</summary>
         public const int ConditionDays = 3;
-        /// <summary>附條件通過時要多付的比例（以金幣費用計）</summary>
+        /// <summary>附條件通過時要多付的比例（以艾格爾費用計）</summary>
         public const double ExtraRate = 0.25;
 
         // ── 信任度 ──
@@ -27,12 +27,16 @@ namespace BorderLord.Core
             trust >= 80 ? "倚重" : trust >= 60 ? "信賴" : trust >= 40 ? "認可" : trust >= 20 ? "觀望" : "戒備";
 
         /// <summary>第一次攻破地城時領主給的賞金</summary>
-        public static int ClearBounty(int dungeon) => 60 * (dungeon + 1);
+        public static int ClearBounty(int dungeon) => 60 * (dungeon + 1) * Data.K;
 
         public static void AddTrust(Game g, double n) => g.Trust = Math.Max(0, Math.Min(100, g.Trust + n));
 
-        /// <summary>每天繳給領主的稅：基本 2 金幣，加上當天商店與狩獵收入的 5%</summary>
-        public static int GuildTax(int income) => 2 + (int)Math.Floor(Math.Max(0, income) * 0.05);
+        /// <summary>營業稅率：平常 8%；領主很信任你（80 以上）6%，不太信任（30 以下）10%</summary>
+        public static double TaxRate(Game g) => g.Trust >= 80 ? 0.06 : g.Trust < 30 ? 0.10 : 0.08;
+        /// <summary>公會每天的規費（不論有沒有收入）</summary>
+        public const int GuildDues = 300;
+        /// <summary>每天繳給領主的稅：公會規費，加上當天收入的營業稅</summary>
+        public static int GuildTax(Game g, int income) => GuildDues + (int)Math.Floor(Math.Max(0, income) * TaxRate(g));
 
         // ── 申請中的建築先佔住位置 ──
         /// <summary>現有建築加上申請中的新建築（擺放檢查用：申請中的位置別人不能用）</summary>
@@ -64,7 +68,7 @@ namespace BorderLord.Core
             if (g.Applications.Count >= MaxApplications) return $"同時最多 {MaxApplications} 件申請";
             if (g.ApplyBlock.TryGetValue(id, out int until) && until >= g.Day) return $"剛被駁回，第 {until + 1} 天才能再申請";
             var c = Data.BuildCost(id, 1);
-            if (g.Gold < c.Gold) return "金幣不足";
+            if (g.Gold < c.Gold) return "艾格爾不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";
             return null;
         }
@@ -87,7 +91,7 @@ namespace BorderLord.Core
             if (g.Applications.Count >= MaxApplications) return $"同時最多 {MaxApplications} 件申請";
             if (g.ApplyBlock.TryGetValue(b.Id, out int until) && until >= g.Day) return $"剛被駁回，第 {until + 1} 天才能再申請";
             var c = Data.BuildCost(b.Id, b.Lv + 1);
-            if (g.Gold < c.Gold) return "金幣不足";
+            if (g.Gold < c.Gold) return "艾格爾不足";
             if (G.Get(g.Items, Data.Ore) < c.Mats) return "礦石不足";
             return null;
         }
@@ -103,6 +107,7 @@ namespace BorderLord.Core
         {
             var c = Data.BuildCost(id, lv);
             g.Gold -= c.Gold;
+            Books.Out(g, Books.Build, c.Gold);
             g.Items[Data.Ore] = G.Get(g.Items, Data.Ore) - c.Mats;
             var a = new Permit { Id = g.NextId++, Building = id, X = x, Y = y, Uid = uid, Lv = lv, Day = g.Day, Gold = c.Gold, Mats = c.Mats };
             g.Applications.Add(a);
@@ -126,7 +131,7 @@ namespace BorderLord.Core
             var a = g.Applications.FirstOrDefault(x => x.Id == appId);
             if (a == null) return "沒有這件申請";
             if (a.Status != Conditional) return "還在審核中";
-            if (g.Gold < a.Extra) return "金幣不足";
+            if (g.Gold < a.Extra) return "艾格爾不足";
             if (a.Uid == 0 && World.WhyNotPlace(g.Buildings, a.Building, a.X, a.Y, g.Expand) != null) return "這塊地已經被用掉了";
             return null;
         }
@@ -211,7 +216,7 @@ namespace BorderLord.Core
                     a.Status = Conditional;
                     a.Day = g.Day;
                     a.Extra = Math.Max(10, (int)Math.Round(a.Gold * ExtraRate));
-                    log.Add($"📜 領主{LordName}對{name}的申請有些猶豫：多付 {a.Extra} 金幣就同意。");
+                    log.Add($"📜 領主{LordName}對{name}的申請有些猶豫：多付 {G.Money(a.Extra)}就同意。");
                 }
                 else
                 {
@@ -227,18 +232,15 @@ namespace BorderLord.Core
         /// <summary>繳稅、依聲望的變化調整信任度。income 是今天商店與狩獵的收入；回傳繳了多少稅</summary>
         public static int PayTax(Game g, int income, List<string> log)
         {
-            int tax = GuildTax(income);
-            if (g.Gold >= tax)
-            {
-                g.Gold -= tax;
-                AddTrust(g, 0.5);
-                g.LastTax = tax;
-            }
+            // 稅＝規費＋營業稅＋買下的土地的地產稅；繳不出的部分記成欠款
+            int tax = GuildTax(g, income) + Finance.PropertyTaxToday(g);
+            int paid = Finance.Pay(g, tax, Books.Tax);
+            g.LastTax = tax;
+            if (paid >= tax) AddTrust(g, 0.5);
             else
             {
-                g.LastTax = 0;
                 AddTrust(g, -3);
-                log.Add($"⚠️ 公會繳不出今天的稅（{tax} 金幣），領主{LordName}的信任度下降了。");
+                log.Add($"⚠️ 公會繳不出今天的稅（還差 {G.Money(tax - paid)}，記成欠款），領主{LordName}的信任度下降了。");
             }
             // 聲望上升代表公會有用，領主比較放心；名聲受損（委託失敗等）則扣得更多
             int delta = g.Fame - g.FameSeen;
@@ -251,7 +253,7 @@ namespace BorderLord.Core
         public const int HouseLimit = 12;
 
         /// <summary>
-        /// 居民的消費：領主蓋的每間民宅（蓋好的），每天到公會的店花 2 金幣，公會的酒館每級再多 1 金幣。
+        /// 居民的消費：領主蓋的每間民宅（蓋好的），每天到公會的店花 80 艾格爾，公會的酒館每級再多 40 艾格爾。
         /// 公會沒有自己的店時沒有這筆收入。
         /// </summary>
         public static int ResidentSpending(Game g)
@@ -259,7 +261,7 @@ namespace BorderLord.Core
             bool shop = g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Building == 0 || b.Lv > 1));
             if (!shop) return 0;
             int houses = g.Buildings.Count(b => b.Id == Data.House && b.Building == 0);
-            return houses * (2 + G.LevelOf(g, Data.Tavern));
+            return (int)Math.Round(houses * (2 + G.LevelOf(g, Data.Tavern)) * Data.K * Builders.ResidentMul(g));
         }
 
         /// <summary>領主自己蓋民宅：鎮上越有名氣，領主越願意建設（每 3 天考慮一次）</summary>
@@ -268,8 +270,12 @@ namespace BorderLord.Core
             if (g.Day % 3 != 0) return;
             int houses = G.BuildingsOf(g, Data.House).Count();
             if (houses >= Growth.HouseLimit(g) || g.Fame < 4 * houses) return;
+            // 民宅也用建設資金蓋（民宅的稅會再回到建設資金）
+            int cost = Builders.ProjectCost(Data.House);
+            if (g.LordFund < cost) return;
             var spot = FindSpot(g, Data.House, edge: true);
             if (spot == null) return;
+            g.LordFund -= cost;
             Actions.Place(g, Data.House, spot.Value.X, spot.Value.Y, Data.BuildCost(Data.House, 1).Days, Data.OwnerLord);
             log.Add($"🏠 領主{LordName}在鎮上蓋了一間新民宅。");
         }

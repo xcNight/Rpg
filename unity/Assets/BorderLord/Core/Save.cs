@@ -113,6 +113,8 @@ namespace BorderLord.Core
         {
             if (g == null || g.V != Game.Version) return false;
             if (g.Expand < 0 || g.Expand > World.MaxExpand) return false;
+            if (g.Arrears < 0 || g.ArrearsDays < 0) return false;
+            if (g.Today == null || g.Books == null || g.Books.Count > Books.Keep || !g.Books.Prepend(g.Today).All(b => b != null && b.In != null && b.Out != null && b.Sales != null && b.Customers != null)) return false;
             if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
             if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;
             if (g.Ledger == null || g.Stats == null || g.Log == null || g.Reports == null || g.Dead == null) return false;
@@ -134,7 +136,7 @@ namespace BorderLord.Core
             if (World.Occupancy(g.Buildings).Count(v => v != 0) != cellCount) return false;
             if (g.Buildings.Count(b => b.Id == Data.Guild) != 1 || g.Buildings.Count(b => b.Id == Data.Manor) != 1) return false;
             if (g.Merchants == null || g.Plots == null || g.Merchants.Any(m => m == null || m.Name == null || m.Title == null || !Finite(m.PriceMul) || !Finite(m.BuyRate))) return false;
-            if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord && Merchants.Of(g, b.Owner) == null)) return false;
+            if (g.Buildings.Any(b => b.Owner != Data.OwnerGuild && b.Owner != Data.OwnerLord && b.Owner != Data.OwnerResidents && Merchants.Of(g, b.Owner) == null)) return false;
             if (g.Side == null || g.SideCount == null || g.Story.Queue == null) return false;
             if (!g.Side.All(kv => SideQuests.Def(kv.Key) != null) || !g.Story.Queue.All(id => Story.SceneOf(id) != null)) return false;
             if (g.BoostsToday == null || !g.BoostsToday.All(kv => Boosts.All.Contains(kv.Key) && kv.Value >= 0)) return false;

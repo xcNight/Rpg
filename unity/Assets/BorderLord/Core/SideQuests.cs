@@ -81,13 +81,13 @@ namespace BorderLord.Core
                     K("看！新的劍、新的盔甲！我現在可是正牌的冒險者了！"),
                     K("謝謝你，公會長。「破曉之刃」會成為邊境最強的團隊，你等著看！"),
                 },
-                RewardText = "破曉之刃的信譽 +20、聲望 +5、金幣 100",
+                RewardText = "破曉之刃的信譽 +20、聲望 +5、4,000 艾格爾",
                 Reward = g =>
                 {
                     var t = g.Teams.FirstOrDefault(x => x.Name == "破曉之刃");
                     if (t != null) t.Rep = Math.Min(100, t.Rep + 20);
                     g.Fame += 5;
-                    g.Gold += 100;
+                    g.Gold += 100 * Data.K;
                 },
             },
             new SideDef
@@ -123,11 +123,11 @@ namespace BorderLord.Core
                     R("……找到了。這是我同伴的護符。"),
                     R("謝了，公會長。我這把老骨頭，就留在公會幫忙吧。"),
                 },
-                RewardText = "聲望 +8、金幣 200；所有公會兵的防具 +1",
+                RewardText = "聲望 +8、8,000 艾格爾；所有公會兵的防具 +1",
                 Reward = g =>
                 {
                     g.Fame += 8;
-                    g.Gold += 200;
+                    g.Gold += 200 * Data.K;
                     foreach (var m in g.Members.Where(x => x.Soldier)) m.Armor = Math.Min(Data.GearMax, m.Armor + 1);
                 },
             },

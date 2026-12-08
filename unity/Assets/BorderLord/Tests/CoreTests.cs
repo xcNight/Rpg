@@ -16,16 +16,18 @@ namespace BorderLord.Tests
         }
         public static Tile Spot(Game g, string id) => Bot.FindSpot(g, id).Value;
         public static Placed GuildOf(Game g) => g.Buildings.First(b => b.Id == Data.Guild);
-        public static Live Run(Game g, double seconds, Live live = null)
+        /// <summary>測試裡的時間以「一天 24 單位」計（舊的一天 24 秒）；實際跑的秒數依現在一天的長度換算</summary>
+        public static double Scale => Sim.DaySeconds / 24;
+        public static Live Run(Game g, double units, Live live = null)
         {
             live = live ?? Sim.MakeLive(g);
-            int n = (int)Math.Round(seconds / Sim.Step);
-            for (int i = 0; i < n; i++) Sim.Tick(g, live, Sim.Step);
+            int n = (int)Math.Round(units * Scale / Sim.FastStep);
+            for (int i = 0; i < n; i++) Sim.Tick(g, live, Sim.FastStep);
             return live;
         }
         public static bool Until(Game g, Live live, Func<bool> cond, double limit = 600)
         {
-            for (double t = 0; t < limit && !cond(); t += Sim.Step) Sim.Tick(g, live, Sim.Step);
+            for (double t = 0; t < limit * Scale && !cond(); t += Sim.FastStep) Sim.Tick(g, live, Sim.FastStep);
             return cond();
         }
         public static void Strong(Game g, int xp = 3000)
@@ -132,7 +134,7 @@ namespace BorderLord.Tests
         public void 地圖擴建_城鎮長大才擴建_只有電腦版()
         {
             var g = G.NewGame(1);
-            g.Gold = 99999;
+            g.Gold = 99999 * Data.K;
             var log = new List<string>();
             // 手機版（BigMap 是 false）不擴建
             g.Stage = 2;
@@ -194,7 +196,7 @@ namespace BorderLord.Tests
         public void 升級期間以原等級運作()
         {
             var g = G.NewGame(1);
-            g.Gold = 5000;
+            g.Gold = 5000 * Data.K;
             g.Items[Data.Ore] = 100;
             int uid = T.GuildOf(g).Uid;
             Actions.Upgrade(g, uid);
@@ -216,7 +218,7 @@ namespace BorderLord.Tests
             int before = g.Gold;
             double trust = g.Trust;
             Day.EndDay(g);
-            Assert.That(before - g.Gold, Is.EqualTo(Town.GuildTax(0)));
+            Assert.That(before - g.Gold, Is.EqualTo(Town.GuildTax(g, 0)));
             Assert.That(g.Trust, Is.GreaterThan(trust));
         }
 
@@ -263,7 +265,7 @@ namespace BorderLord.Tests
             for (int s = 1; s <= 30; s++)
             {
                 var h = G.NewGame(s);
-                h.Gold = 1000;
+                h.Gold = 1000 * Data.K;
                 Guild.Hire(h, h.WorkerCands[0].Id);
                 h.Gold = 0;
                 Day.EndDay(h);
@@ -328,8 +330,8 @@ namespace BorderLord.Tests
         {
             var a = G.NewGame(3);
             var b = G.NewGame(3);
-            T.Run(a, Sim.DaySeconds * 3);
-            T.Run(b, Sim.DaySeconds * 3);
+            T.Run(a, 24 * 3);
+            T.Run(b, 24 * 3);
             Assert.That(Save.Serialize(a), Is.EqualTo(Save.Serialize(b)));
         }
 
@@ -337,13 +339,13 @@ namespace BorderLord.Tests
         public void 有酒館時冒險者會進去花錢()
         {
             var g = G.NewGame(2);
-            foreach (var m in g.Members) m.Gold = 500;
+            foreach (var m in g.Members) m.Gold = 500 * Data.K;
             T.Shop(g, Data.Tavern);
             var live = Sim.MakeLive(g);
             int shop = 0;
             for (int d = 0; d < 3; d++)
             {
-                T.Run(g, Sim.DaySeconds - 0.5, live);
+                T.Run(g, (Sim.DaySeconds - 0.5) / T.Scale, live);
                 shop += g.Ledger.Shop;
                 T.Run(g, 0.5, live);
             }
@@ -382,7 +384,7 @@ namespace BorderLord.Tests
             Assert.That(g.Cleared, Is.EqualTo(1));
             Assert.That(g.Reports.Count, Is.EqualTo(1));
             Assert.That(g.Reports[0].Lines.Any(l => l.StartsWith("── 第 3 層")), Is.True);
-            T.Run(g, 0.2, live);
+            T.Run(g, 0.2 / T.Scale, live);
             var lordUnit = live.Units.First(u => u.Id == G.MasterId);
             Assert.That(lordUnit.Scene, Is.EqualTo(Sim.Town));
             Assert.That(lordUnit.Y, Is.GreaterThan((World.Exits["gate"].Edge.Y - 3) * World.TileSize));
@@ -427,7 +429,7 @@ namespace BorderLord.Tests
     {
         static void RunCraft(Game g, double seconds)
         {
-            for (double t = 0; t < seconds; t += 0.1) Economy.StepCraft(g, 0.1);
+            for (double t = 0; t < seconds; t += 0.1) Economy.StepCraft(g, 0.1 * T.Scale);
         }
 
         [Test]
@@ -471,7 +473,7 @@ namespace BorderLord.Tests
             var g = G.NewGame(1);
             T.Shop(g, Data.Apothecary, 2);
             g.Stock[Data.Potion] = 3;
-            foreach (var m in g.Members) m.Gold = 500;
+            foreach (var m in g.Members) m.Gold = 500 * Data.K;
             var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList(), true);
             Actions.Provision(g, e);
             Assert.That(e.Potions.Values.Sum(), Is.EqualTo(3));
@@ -567,7 +569,7 @@ namespace BorderLord.Tests
                 for (int i = 0; i < Events.Defs[id].Choices.Length; i++)
                 {
                     var g = G.NewGame(3);
-                    g.Gold = 1000;
+                    g.Gold = 1000 * Data.K;
                     g.Items = new Dictionary<string, int> { [Data.Bone] = 5, [Data.Herb] = 5, [Data.Ore] = 5 };
                     g.Trust = 50;
                     for (int k = 0; k < 3; k++) g.Members.Add(G.MakeAdventurer(g, Data.Warrior, 1));
@@ -633,6 +635,95 @@ namespace BorderLord.Tests
     public class 存檔
     {
         [Test]
+        public void 帳本_每天的收支加總等於金庫變化_保留歷史()
+        {
+            var g = G.NewGame(4);
+            T.Shop(g, Data.Tavern);
+            var live = Sim.MakeLive(g);
+            for (int d = 0; d < 6; d++) Sim.RunDay(g, live);
+            Assert.That(g.Books.Count, Is.EqualTo(6));
+            for (int i = 0; i < g.Books.Count; i++)
+            {
+                var b = g.Books[i];
+                Assert.That(b.Day, Is.EqualTo(i + 1));
+                Assert.That(b.GoldEnd - b.GoldStart, Is.EqualTo(b.Net), $"第 {b.Day} 天");
+                if (i > 0) Assert.That(b.GoldStart, Is.EqualTo(g.Books[i - 1].GoldEnd));
+            }
+            Assert.That(g.Books.Sum(b => b.Out.TryGetValue(Books.Tax, out var t) ? t : 0), Is.GreaterThan(0));
+            Assert.That(g.Today.Day, Is.EqualTo(g.Day));
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back.Books.Count, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void 租地與買地()
+        {
+            var g = G.NewGame(1);
+            T.Shop(g, Data.Tavern);
+            var shop = g.Buildings.First(b => b.Id == Data.Tavern);
+            int rent = Finance.RentPerDay(g, shop);
+            Assert.That(rent, Is.GreaterThan(0));
+            Assert.That(Finance.RentPerDay(g, T.GuildOf(g)), Is.EqualTo(0), "公會本身是領主借的，不收租");
+            g.Gold = 0;
+            Assert.That(Finance.WhyNotBuyLand(g, shop.Uid), Is.EqualTo("艾格爾不足"));
+            g.Gold = 1000000;
+            Finance.BuyLand(g, shop.Uid);
+            Assert.That(shop.OwnLand, Is.True);
+            Assert.That(g.Gold, Is.EqualTo(1000000 - Finance.PlotValue(g, shop)));
+            Assert.That(Finance.RentPerDay(g, shop), Is.EqualTo(0));
+            Assert.That(Finance.PropertyTaxPerDay(g, shop), Is.GreaterThan(0));
+            // 城鎮越繁榮，地越貴
+            int v0 = Finance.PlotValue(g, shop);
+            g.Stage = 2;
+            Assert.That(Finance.PlotValue(g, shop), Is.GreaterThan(v0));
+        }
+
+        [Test]
+        public void 欠款太久會破產_一般重整_嚴格結束()
+        {
+            foreach (bool hard in new[] { false, true })
+            {
+                var g = G.NewGame(1, hard);
+                T.Shop(g, Data.Tavern);
+                g.Gold = 0;
+                for (int d = 0; d < Finance.ArrearsDaysMax + 1 && g.Over == null && g.Bankruptcies == 0; d++)
+                {
+                    g.Gold = 0;
+                    Day.EndDay(g);
+                    if (d == 0) Assert.That(g.Arrears, Is.GreaterThan(0));
+                }
+                Assert.That(g.Bankruptcies, Is.EqualTo(1));
+                if (hard)
+                {
+                    Assert.That(g.Over, Is.Not.Null);
+                    Assert.That(g.Over.Bankrupt, Is.True);
+                }
+                else
+                {
+                    Assert.That(g.Over, Is.Null);
+                    Assert.That(g.Arrears, Is.EqualTo(0));
+                    Assert.That(g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild), Is.False);
+                    Assert.That(g.Buildings.Any(b => b.Id == Data.Guild), Is.True);
+                    Assert.That(g.Gold, Is.GreaterThan(0));
+                }
+                Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+            }
+        }
+
+        [Test]
+        public void 還得出來就先還欠款()
+        {
+            var g = G.NewGame(1);
+            g.Arrears = 500;
+            g.ArrearsDays = 3;
+            g.Gold = 100000;
+            Day.EndDay(g);
+            Assert.That(g.Arrears, Is.EqualTo(0));
+            Assert.That(g.ArrearsDays, Is.EqualTo(0));
+            Assert.That(g.Books.Last().Out[Books.ArrearsPaid], Is.EqualTo(500));
+        }
+
+        [Test]
         public void 舊存檔的人名換成新名字()
         {
             var g = G.NewGame(1);
@@ -670,7 +761,7 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(9);
             DevTools.JumpTo(g, 2);
-            g.Gold = 4321;
+            g.Gold = 4321 * Data.K;
             string code = Save.ExportCode(g);
             Assert.That(code, Does.StartWith(Save.CodePrefix));
             Assert.That(code.Length, Is.LessThan(Save.Serialize(g).Length));
@@ -799,6 +890,11 @@ namespace BorderLord.Tests
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
                 $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+            // 經濟：破產、前 30 天的現金流
+            TestContext.WriteLine($"經濟：破產過的局 {rs.Count(r => r.Bankruptcies > 0) / (double)n:P0}、前 30 天虧錢的天數平均 {rs.Average(r => r.LossDays30):F1}、" +
+                $"前 30 天金庫最低點中位數 {G.Money(rs.Select(r => r.MinGold30).OrderBy(x => x).ElementAt(n / 2))}、第 30 天金庫中位數 {G.Money(rs.Select(r => r.Gold30).OrderBy(x => x).ElementAt(n / 2))}、第 60 天 {G.Money(rs.Select(r => r.Gold60).OrderBy(x => x).ElementAt(n / 2))}");
+            string Avg(Func<BotSummary, Dictionary<string, int>> f) => string.Join("、", rs.SelectMany(r => f(r)).GroupBy(kv => kv.Key).OrderByDescending(x => x.Sum(kv => kv.Value)).Select(x => $"{x.Key} {G.Money(x.Sum(kv => kv.Value) / n / 30)}"));
+            TestContext.WriteLine($"前 30 天平均每天：收入 {Avg(r => r.In30)}；支出 {Avg(r => r.Out30)}");
             // 成就的達成率（看看哪些成就太難或太簡單）
             TestContext.WriteLine("成就達成率：" + string.Join("、", Achievements.Defs.Select(d => $"{d.Name} {rs.Count(r => r.Achievements.Contains(d.Id)) / (double)n:P0}")));
         }
@@ -808,7 +904,7 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(seed);
             g.Members = new List<Adventurer> { g.Members[0] };
-            g.Gold = 2000;
+            g.Gold = 2000 * Data.K;
             return g;
         }
 
@@ -845,7 +941,7 @@ namespace BorderLord.Tests
             Day.EndDay(g);
             Assert.That(g.Applications, Is.Empty);
             Assert.That(g.Buildings.Any(b => b.Id == Data.Temple), Is.False);
-            Assert.That(g.Gold, Is.EqualTo(gold - Town.GuildTax(0)));
+            Assert.That(g.Gold, Is.EqualTo(gold - Town.GuildTax(g, 0)));
             Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Does.Contain("駁回"));
             T.SkipDays(g, Town.RejectCooldown);
             Assert.That(Town.WhyNotApplyAny(g, Data.Temple), Is.Null);
@@ -925,6 +1021,68 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 領主用建設資金蓋公共建築_捐款與提案()
+        {
+            var g = Fresh();
+            g.Fame = 200;
+            T.SkipDays(g, 6);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Training && b.Owner == Data.OwnerLord), Is.True, "領主會先蓋城防軍的訓練場");
+            // 捐款：建設資金增加、信任上升（一天最多 +5）
+            int fund = g.LordFund;
+            double trust = g.Trust;
+            Builders.Donate(g, 500 * Data.K);
+            Assert.That(g.LordFund, Is.EqualTo(fund + 500 * Data.K));
+            Assert.That(g.Trust, Is.EqualTo(Math.Min(100, trust + 5)).Within(0.01));
+            // 提案：信任夠才採納，採納後優先
+            for (int i = 0; i < 3; i++) Actions.Place(g, Data.House, Bot.FindSpot(g, Data.House).Value.X, Bot.FindSpot(g, Data.House).Value.Y, 0, Data.OwnerLord);
+            g.Trust = 20;
+            Assert.That(Builders.WhyNotPropose(g, Data.Well), Does.Contain("信任"));
+            g.Trust = 60;
+            Assert.That(Builders.WhyNotPropose(g, Data.Well), Is.Null);
+            Builders.Propose(g, Data.Well);
+            Assert.That(Builders.NextProject(g), Is.EqualTo(Data.Well));
+            g.LordFund = 100000;
+            T.SkipDays(g, 1);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Well), Is.True);
+            Assert.That(g.LordProject, Is.Null);
+        }
+
+        [Test]
+        public void 居民蓋農地與畜牧場_畜牧場賣獸皮給公會()
+        {
+            var g = Fresh();
+            for (int i = 0; i < 6; i++) { var sp = Bot.FindSpot(g, Data.House).Value; Actions.Place(g, Data.House, sp.X, sp.Y, 0, Data.OwnerLord); }
+            T.SkipDays(g, 9);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Farm && b.Owner == Data.OwnerResidents), Is.True);
+            Assert.That(g.Buildings.Any(b => b.Id == Data.Ranch && b.Owner == Data.OwnerResidents), Is.True);
+            int hides = G.Get(g.Items, Data.Hide);
+            T.SkipDays(g, 3);
+            Assert.That(G.Get(g.Items, Data.Hide), Is.GreaterThan(hides), "畜牧場會把獸皮賣給公會");
+            Assert.That(Builders.FoodRatio(g), Is.GreaterThan(0));
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
+        public void 訓練場要守兵隊長認可_城防協議打折_塔樓加強守兵()
+        {
+            var g = Fresh();
+            var sp = Bot.FindSpot(g, Data.Training).Value;
+            Actions.Place(g, Data.Training, sp.X, sp.Y, 0, Data.OwnerLord);
+            Assert.That(Builders.TrainingOpen(g), Is.False);
+            g.Story.Seen.Add("ch1_end");
+            Assert.That(Builders.TrainingOpen(g), Is.True);
+            int fee = Economy.TrainingCost(g, 1);
+            g.Story.Flags.Add("pact");
+            Assert.That(Economy.TrainingCost(g, 1), Is.LessThan(fee));
+            Assert.That(Builders.TrainingSlots(g), Is.GreaterThan(2));
+            g.Raid = new Raid { Day = g.Day, Count = 3, Rank = 2 };
+            int power = Raids.GuardPower(g);
+            var tp = Bot.FindSpot(g, Data.Tower).Value;
+            Actions.Place(g, Data.Tower, tp.X, tp.Y, 0, Data.OwnerLord);
+            Assert.That(Raids.GuardPower(g), Is.GreaterThan(power));
+        }
+
+        [Test]
         public void 劇情_開場_申請_攻破洞窟()
         {
             var g = Fresh();
@@ -989,7 +1147,7 @@ namespace BorderLord.Tests
         public void 冒險者賣素材_工人處理_公會付錢進倉庫()
         {
             var g = G.NewGame(1);
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             Guild.Hire(g, g.WorkerCands[0].Id, Guild.PostBuy);
             var m = g.Members[1];
             m.Bag[Data.Ore] = 3;
@@ -998,10 +1156,10 @@ namespace BorderLord.Tests
             Guild.QueueSell(g, m);
             Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(1));
             // 還沒開門
-            Guild.Step(g, 0.5);
+            Guild.Step(g, 0.5 * T.Scale);
             Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(1));
             g.Time = Sim.DaySeconds * 4 / 24.0;
-            for (int i = 0; i < 10; i++) Guild.Step(g, 0.1);
+            for (int i = 0; i < 10; i++) Guild.Step(g, 0.1 * T.Scale);
             Assert.That(Guild.Queue(g, Guild.PostBuy), Is.EqualTo(0));
             Assert.That(G.Get(g.Items, Data.Ore), Is.EqualTo(3));
             Assert.That(m.Gold, Is.EqualTo(pocket + 3 * g.BuyPrice[Data.Ore]));
@@ -1013,7 +1171,7 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(1);
             Assert.That(Guild.PostRate(g, Guild.PostBuy), Is.EqualTo(Guild.MasterRate));
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             Guild.Hire(g, g.WorkerCands[0].Id, Guild.PostBuy);
             Assert.That(Guild.PostRate(g, Guild.PostBuy), Is.GreaterThan(Guild.MasterRate));
         }
@@ -1032,7 +1190,7 @@ namespace BorderLord.Tests
         public void 值夜_打烊時有人值夜才馬上發布緊急委託()
         {
             var g = G.NewGame(1);
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             var w = g.WorkerCands[0];
             Guild.Hire(g, w.Id, Guild.PostBuy);
             Assert.That(Guild.NightWatch(g), Is.False);
@@ -1162,31 +1320,31 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(1);
             // 序章還沒開放貸款
-            Assert.That(Guild.WantLoan(g, g.Members[1], 999), Is.False);
+            Assert.That(Guild.WantLoan(g, g.Members[1], 999 * Data.K), Is.False);
             g.Story.Chapter = 1;
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             g.Time = Sim.DaySeconds * 4 / 24.0;
             var m = g.Members[1];
-            m.Gold = 10;
-            Assert.That(Guild.WantLoan(g, m, 60), Is.True);
-            Assert.That(Guild.WantLoan(g, m, 60), Is.False);
-            for (int i = 0; i < 30; i++) Guild.Step(g, 0.1);
-            Assert.That(m.Gold, Is.EqualTo(60));
-            Assert.That(m.Debt, Is.EqualTo((int)Math.Round(50 * (1 + g.LoanRate))));
-            Assert.That(g.Gold, Is.EqualTo(950));
+            m.Gold = 10 * Data.K;
+            Assert.That(Guild.WantLoan(g, m, 60 * Data.K), Is.True);
+            Assert.That(Guild.WantLoan(g, m, 60 * Data.K), Is.False);
+            for (int i = 0; i < 30; i++) Guild.Step(g, 0.1 * T.Scale);
+            Assert.That(m.Gold, Is.EqualTo(60 * Data.K));
+            Assert.That(m.Debt, Is.EqualTo((int)Math.Round(50 * Data.K * (1 + g.LoanRate))));
+            Assert.That(g.Gold, Is.EqualTo(950 * Data.K));
             int debt = m.Debt;
             int got = Guild.CollectDebts(g);
-            Assert.That(got, Is.EqualTo(30));
-            Assert.That(m.Debt, Is.EqualTo(debt - 30));
+            Assert.That(got, Is.EqualTo(30 * Data.K));
+            Assert.That(m.Debt, Is.EqualTo(debt - 30 * Data.K));
             Guild.WriteOff(g, m);
-            Assert.That(g.Stats.BadDebt, Is.EqualTo(debt - 30));
+            Assert.That(g.Stats.BadDebt, Is.EqualTo(debt - 30 * Data.K));
             // 關掉貸款、超過上限都不借
             var a = g.Members[2];
             a.Gold = 0;
             Guild.SetLoan(g, true, 0.1, 20);
-            Assert.That(Guild.WantLoan(g, a, 60), Is.False);
+            Assert.That(Guild.WantLoan(g, a, 60 * Data.K), Is.False);
             Guild.SetLoan(g, false, 0.1, 500);
-            Assert.That(Guild.WantLoan(g, a, 60), Is.False);
+            Assert.That(Guild.WantLoan(g, a, 60 * Data.K), Is.False);
         }
 
         [Test]
@@ -1211,14 +1369,14 @@ namespace BorderLord.Tests
             for (int seed = 1; seed < 30 && !found; seed++)
             {
                 var g = G.NewGame(seed);
-                g.Gold = 1000;
+                g.Gold = 1000 * Data.K;
                 g.ScoutCands[0].Skill = 3;
                 Staff.HireScout(g, g.ScoutCands[0].Id);
                 var sc = g.Scouts[0];
                 g.Cleared = 1;
                 Staff.SendScout(g, sc.Id, Data.Forest);
                 Assert.That(Staff.WhyNotSendScout(g, sc.Id, Data.Meadow), Does.Contain("探查"));
-                for (double t = 0; t < Staff.Hours(Data.Forest) + 1; t += 0.5) Staff.Step(g, 0.5);
+                for (double t = 0; t < Staff.Hours(Data.Forest) + 1; t += 0.5) Staff.Step(g, 0.5 * T.Scale);
                 Assert.That(g.ScoutReports, Is.Not.Empty);
                 found = g.Discovered == 2;
             }
@@ -1235,7 +1393,7 @@ namespace BorderLord.Tests
             Assert.That(Actions.WhyNotSend(g, 1, new List<int> { G.MasterId }), Is.Null);
             Assert.That(Actions.WhyNotSend(g, 0, new List<int> { G.MasterId, g.Members[1].Id }), Does.Contain("公會兵"));
             Assert.That(Actions.WhyNotSend(g, 0, new List<int> { g.Members[1].Id }, true), Is.Null);
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             var c = g.SoldierCands[0];
             Staff.HireSoldier(g, c.Id);
             var soldier = G.Member(g, c.Id);
@@ -1248,7 +1406,7 @@ namespace BorderLord.Tests
         public void 公會兵領薪水_不算冒險者人數()
         {
             var g = G.NewGame(1);
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             int hired = G.HiredCount(g);
             var c = g.SoldierCands[0];
             Staff.HireSoldier(g, c.Id);
@@ -1263,7 +1421,7 @@ namespace BorderLord.Tests
         public void 偵察與公會兵可以存檔讀回()
         {
             var g = G.NewGame(1);
-            g.Gold = 1000;
+            g.Gold = 1000 * Data.K;
             Staff.HireScout(g, g.ScoutCands[0].Id);
             Staff.SendScout(g, g.Scouts[0].Id, Data.Meadow);
             Staff.HireSoldier(g, g.SoldierCands[0].Id);
@@ -1278,7 +1436,7 @@ namespace BorderLord.Tests
         static Game WithMerchants()
         {
             var g = G.NewGame(1);
-            g.Gold = 2000;
+            g.Gold = 2000 * Data.K;
             g.Items[Data.Ore] = 20;
             Merchants.StoryArrivals(g);
             return g;
@@ -1324,7 +1482,7 @@ namespace BorderLord.Tests
         {
             var g = WithMerchants();
             var marco = g.Merchants.Single(m => m.Name == "奧斯瓦德");
-            marco.Gold = 5000;
+            marco.Gold = 5000 * Data.K;
             g.Trust = 0;
             Merchants.StartTalk(g, marco, new List<string>());
             Merchants.SetOffer(g, 0);
@@ -1411,7 +1569,7 @@ namespace BorderLord.Tests
             g.Members = new List<Adventurer> { g.Members[0] };
             g.MasterOutUntil = 99;
             g.Story.Chapter = 3;
-            g.Gold = 500;
+            g.Gold = 500 * Data.K;
             var live = Sim.MakeLive(g);
             Raids.Schedule(g, g.Day, true);
             g.Raid.Hour = 7;
@@ -1429,9 +1587,9 @@ namespace BorderLord.Tests
             Assert.That(Raids.WhyNotPact(g), Does.Contain("守住"));
             g.RaidsDefended = 1;
             g.Trust = 20;
-            g.Gold = 500;
+            g.Gold = 500 * Data.K;
             Raids.SignPact(g);
-            Assert.That(g.Gold, Is.EqualTo(500 - Raids.PactCost));
+            Assert.That(g.Gold, Is.EqualTo(500 * Data.K - Raids.PactCost));
             Assert.That(Raids.Pact(g), Is.True);
         }
 
@@ -1498,19 +1656,19 @@ namespace BorderLord.Tests
             for (int seed = 1; seed < 40 && !found; seed++)
             {
                 var g = G.NewGame(seed);
-                g.Gold = 1000;
+                g.Gold = 1000 * Data.K;
                 g.ScoutCands[0].Skill = 3;
                 Staff.HireScout(g, g.ScoutCands[0].Id);
                 g.Discovered = Data.RiftIndex;
                 g.Cleared = Data.RiftIndex;
                 Staff.SendScout(g, g.Scouts[0].Id, Data.Wastes);
-                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5);
+                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5 * T.Scale);
                 Assert.That(g.Discovered, Is.EqualTo(Data.RiftIndex));
                 g.Story.Flags.Add("main_done");
                 if (g.Scouts.Count == 0) continue;
                 g.Scouts[0].HurtUntil = 0;
                 Staff.SendScout(g, g.Scouts[0].Id, Data.Wastes);
-                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5);
+                for (double t = 0; t < 20; t += 0.5) Staff.Step(g, 0.5 * T.Scale);
                 found = g.Discovered == Data.RiftIndex + 1;
             }
             Assert.That(found, Is.True);
@@ -1610,7 +1768,7 @@ namespace BorderLord.Tests
             int gold = g.Gold;
             Story.Check(g);
             Assert.That(SideQuests.Status(g, "kai_first"), Is.EqualTo(SideQuests.Done));
-            Assert.That(g.Gold, Is.EqualTo(gold + 100));
+            Assert.That(g.Gold, Is.EqualTo(gold + 100 * Data.K));
             Assert.That(g.Story.Showing == "side_done:kai_first" || g.Story.Queue.Contains("side_done:kai_first"), Is.True);
             Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
         }

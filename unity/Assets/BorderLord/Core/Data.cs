@@ -34,7 +34,7 @@ namespace BorderLord.Core
         public int Limit;
         /// <summary>需要領主多少信任度，申請才容易通過（升級每級再加 10）</summary>
         public int Trust;
-        /// <summary>誰蓋、誰擁有：guild（玩家的公會）或 lord（領主）</summary>
+        /// <summary>誰蓋、誰擁有：guild（玩家的公會）、lord（領主）、residents（當地居民）；外來商人的店另外記</summary>
         public string Owner = Data.OwnerGuild;
         /// <summary>形狀：'#' 是建築佔的格子，'D' 是門口（必須在建築外、可以走）</summary>
         public string[] Shape;
@@ -90,6 +90,12 @@ namespace BorderLord.Core
 
     public static class Data
     {
+        /// <summary>
+        /// 貨幣換算：舊版的 1 金幣 = 40 艾格爾。金額寫成「N * K」，方便之後整體調整。
+        /// 物價基準：一個麵包 40 艾格爾（見 docs/系統設計-第二版.md 第六節）。
+        /// </summary>
+        public const int K = 40;
+
         // ── 職業 ──
         public const string Master = "master", Warrior = "warrior", Archer = "archer", Mage = "mage", Priest = "priest", Rogue = "rogue";
 
@@ -114,36 +120,51 @@ namespace BorderLord.Core
         /// <summary>武器每級攻擊、防具每級防禦</summary>
         public const int WeaponAtk = 3, ArmorDef = 2;
         /// <summary>買第 n 級裝備（n 從 1 起算）的價格</summary>
-        public static int GearPrice(int n) => 25 * n * n + 15;
+        public static int GearPrice(int n) => (25 * n * n + 15) * K;
         /// <summary>商店等級 L 最多能賣到第 2L 級</summary>
         public static int GearCap(int shopLevel) => Math.Min(GearMax, shopLevel * 2);
 
         // ── 建築 ──
-        public const string Guild = "guild", Manor = "manor", Tavern = "tavern", Inn = "inn", Weapon = "weapon", Armor = "armor", Apothecary = "apothecary", Training = "training", Temple = "temple", House = "house";
+        public const string Guild = "guild", Manor = "manor", Tavern = "tavern", Inn = "inn", Weapon = "weapon", Armor = "armor", Apothecary = "apothecary", Training = "training", Temple = "temple", Tower = "tower", Well = "well", Park = "park", Depot = "depot", Treasury = "treasury", Civic = "civic", Farm = "farm", Ranch = "ranch", Store = "store", House = "house";
         public const int MaxBuildingLevel = 3;
-        public const int PotionPrice = 12;
+        public const int PotionPrice = 12 * K;
         public static int GuildCapacity(int lv) => 3 + 2 * lv;
         public static int HouseTax(int lv) => 4 * lv;
-        public const string OwnerGuild = "guild", OwnerLord = "lord";
+        public const string OwnerGuild = "guild", OwnerLord = "lord", OwnerResidents = "residents";
 
         public static readonly Dictionary<string, BuildingInfo> Buildings = new Dictionary<string, BuildingInfo>
         {
             [Guild] = new BuildingInfo { Shape = new[] { "###", "###", "###", ".D." }, Name = "冒險者公會", Icon = "🏰", Gold = 300, Mats = 6, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Desc = l => $"冒險者上限 {GuildCapacity(l)} 人、工人上限 {1 + l} 人" },
-            [Tavern] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "酒館", Icon = "🍺", Gold = 120, Mats = 0, Days = 2, Upkeep = 2, Limit = 1, Trust = 15, Desc = l => $"來訪冒險者變多；冒險者每次進來喝酒花 {2 * l} 金幣" },
-            [House] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "民宅", Icon = "🏠", Gold = 80, Mats = 0, Days = 1, Upkeep = 0, Limit = 12, Trust = 0, Owner = OwnerLord, Desc = l => $"領主的民宅，每天向領主繳稅 {HouseTax(l)} 金幣" },
+            [Tavern] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "酒館", Icon = "🍺", Gold = 120, Mats = 0, Days = 2, Upkeep = 2, Limit = 1, Trust = 15, Desc = l => $"來訪冒險者變多；冒險者每次進來喝酒花 {G.Money(2 * l * K)}" },
+            [House] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "民宅", Icon = "🏠", Gold = 80, Mats = 0, Days = 1, Upkeep = 0, Limit = 12, Trust = 0, Owner = OwnerLord, Desc = l => $"領主的民宅，每天向領主繳稅 {G.Money(HouseTax(l))}" },
             [Manor] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "領主宅邸", Icon = "🏛️", Gold = 0, Mats = 0, Days = 0, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => "領主艾莉諾的住處；建設申請在這裡審核" },
-            [Inn] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "旅店", Icon = "🛏️", Gold = 180, Mats = 0, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"受傷的冒險者入住回血 {15 + 10 * l}%，每次付 {3 * l} 金幣" },
+            [Inn] = new BuildingInfo { Shape = new[] { "###", "###", ".D." }, Name = "旅店", Icon = "🛏️", Gold = 180, Mats = 0, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"受傷的冒險者入住回血 {15 + 10 * l}%，每次付 {G.Money(3 * l * K)}" },
             [Weapon] = new BuildingInfo { Shape = new[] { "##", "##", ".D" }, Name = "武器店", Icon = "⚔️", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買武器，最高 +{GearCap(l)}" },
             [Armor] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "防具店", Icon = "🥋", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買防具，最高 +{GearCap(l)}" },
-            [Apothecary] = new BuildingInfo { Shape = new[] { "#", "#", "D" }, Name = "藥鋪", Icon = "⚗️", Gold = 160, Mats = 1, Days = 2, Upkeep = 2, Limit = 1, Trust = 35, Desc = l => $"出征時每人自動買 {l} 瓶藥水（每瓶 {PotionPrice} 金幣）" },
-            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 260, Mats = 4, Days = 3, Upkeep = 4, Limit = 1, Trust = 45, Desc = l => $"冒險者每次進來訓練得到 {4 * l} 點經驗" },
+            [Apothecary] = new BuildingInfo { Shape = new[] { "#", "#", "D" }, Name = "藥鋪", Icon = "⚗️", Gold = 160, Mats = 1, Days = 2, Upkeep = 2, Limit = 1, Trust = 35, Desc = l => $"出征時每人自動買 {l} 瓶藥水（每瓶 {G.Money(PotionPrice)}）" },
+            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 150, Mats = 4, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => $"城防軍的訓練場。守兵隊長認可之後，冒險者可以付費進來訓練（每次 {4 * l} 點經驗）" },
             [Temple] = new BuildingInfo { Shape = new[] { ".#.", "###", "###", ".D." }, Name = "神殿", Icon = "⛪", Gold = 380, Mats = 8, Days = 4, Upkeep = 5, Limit = 1, Trust = 60, Desc = l => $"鎮上回血 +{10 * l}%／天；地城中倒下的人死亡率 −{7 * l}%" },
+            // ── 領主的城鎮建設（領主用建設資金蓋，玩家可以捐款、提案） ──
+            [Tower] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "城防塔樓", Icon = "🗼", Gold = 150, Days = 3, Limit = 3, Owner = OwnerLord, Desc = l => "突襲時守兵的戰力 +30%（每座）" },
+            [Well] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "水井", Icon = "⛲", Gold = 60, Days = 1, Limit = 2, Owner = OwnerLord, Desc = l => "居民生活方便：繁榮度 +5、居民消費 +10%（每座）" },
+            [Park] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "公園", Icon = "🌳", Gold = 120, Days = 2, Limit = 1, Owner = OwnerLord, Desc = l => "繁榮度 +8、冒險者來訪 +5%" },
+            [Depot] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "公共倉庫", Icon = "📦", Gold = 140, Days = 2, Limit = 1, Owner = OwnerLord, Desc = l => "鎮上的物資集中保管：突襲時魔物搶走的錢減半" },
+            [Treasury] = new BuildingInfo { Shape = new[] { "##", "##", ".D" }, Name = "財務所", Icon = "🏦", Gold = 200, Days = 3, Limit = 1, Owner = OwnerLord, Desc = l => "收稅更有效率：領主的建設資金 +20%" },
+            [Civic] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "民務所", Icon = "📜", Gold = 180, Days = 3, Limit = 1, Owner = OwnerLord, Desc = l => "治安變好：居民消費 +10%、小偷與鬧事的事件變少" },
+            // ── 當地居民（依人口自己蓋） ──
+            [Farm] = new BuildingInfo { Shape = new[] { "###", "###", "D.." }, Name = "農地", Icon = "🌾", Gold = 0, Days = 2, Limit = 4, Owner = OwnerResidents, Desc = l => "居民的農地：供應鎮上的糧食（酒館、旅店的生意與居民消費都會變好）" },
+            [Ranch] = new BuildingInfo { Shape = new[] { "###", "###", "D.." }, Name = "畜牧場", Icon = "🐑", Gold = 0, Days = 2, Limit = 3, Owner = OwnerResidents, Desc = l => "居民的畜牧場：供應糧食，每天把獸皮賣給公會的櫃台（照公會的收購價）" },
+            [Store] = new BuildingInfo { Shape = new[] { "##", "D." }, Name = "雜貨店", Icon = "🧺", Gold = 0, Days = 2, Limit = 2, Owner = OwnerResidents, Desc = l => "居民開的雜貨店：繁榮度 +4，但會分走一部分居民的消費" },
         };
 
+        /// <summary>領主的城鎮建設與居民的建築</summary>
+        public static readonly string[] LordProjects = { Training, Well, Tower, Civic, Park, Depot, Treasury };
+        public static readonly string[] ResidentBuildings = { Farm, Ranch, Store };
+
         /// <summary>建築清單（順序和網頁版相同）</summary>
-        public static readonly string[] BuildingList = { Guild, Tavern, House, Inn, Weapon, Armor, Apothecary, Training, Temple, Manor };
+        public static readonly string[] BuildingList = { Guild, Tavern, House, Inn, Weapon, Armor, Apothecary, Training, Temple, Manor, Tower, Well, Park, Depot, Treasury, Civic, Farm, Ranch, Store };
         /// <summary>公會可以申請興建的建築（民宅與宅邸由領主興建）</summary>
-        public static readonly string[] GuildBuildList = { Tavern, Inn, Weapon, Armor, Apothecary, Training, Temple };
+        public static readonly string[] GuildBuildList = { Tavern, Inn, Weapon, Armor, Apothecary, Temple };
 
         public static bool IsGuildBuilding(string id) => Buildings[id].Owner == OwnerGuild;
 
@@ -159,7 +180,7 @@ namespace BorderLord.Core
         public static Cost BuildCost(string id, int lv)
         {
             var b = Buildings[id];
-            return new Cost { Gold = b.Gold * lv, Mats = b.Mats * lv, Days = b.Days + (lv - 1) };
+            return new Cost { Gold = b.Gold * lv * K, Mats = b.Mats * lv, Days = b.Days + (lv - 1) };
         }
 
         // ── 地城 ──
@@ -186,7 +207,7 @@ namespace BorderLord.Core
                 Def = 1 + 1.2 * rank,
                 Spd = 5,
                 Xp = 4 + 2 * rank,
-                Gold = 5 + 3 * rank,
+                Gold = (5 + 3 * rank) * K * 2 / 5, // 魔物掉的錢壓低：冒險者的錢是商店收入的源頭
                 Boss = boss,
             };
             if (boss)
@@ -220,7 +241,7 @@ namespace BorderLord.Core
         }
 
         /// <summary>每格道路的價格</summary>
-        public const int RoadCost = 2;
+        public const int RoadCost = 2 * K;
 
         // ── 城外的練怪區 ──
         public const string Meadow = "meadow", Forest = "forest", Wastes = "wastes";
@@ -250,11 +271,11 @@ namespace BorderLord.Core
         public static readonly string[] MatList = { Ore, Hide, Herb, Bone, Crystal };
         public static readonly Dictionary<string, MatInfo> Mats = new Dictionary<string, MatInfo>
         {
-            [Ore] = new MatInfo { Name = "礦石", Icon = "🪨", Value = 12 },
-            [Hide] = new MatInfo { Name = "獸皮", Icon = "🐾", Value = 10 },
-            [Herb] = new MatInfo { Name = "藥草", Icon = "🌿", Value = 8 },
-            [Bone] = new MatInfo { Name = "骨頭", Icon = "🦴", Value = 16 },
-            [Crystal] = new MatInfo { Name = "魔晶", Icon = "💎", Value = 45 },
+            [Ore] = new MatInfo { Name = "礦石", Icon = "🪨", Value = 12 * K },
+            [Hide] = new MatInfo { Name = "獸皮", Icon = "🐾", Value = 10 * K },
+            [Herb] = new MatInfo { Name = "藥草", Icon = "🌿", Value = 8 * K },
+            [Bone] = new MatInfo { Name = "骨頭", Icon = "🦴", Value = 16 * K },
+            [Crystal] = new MatInfo { Name = "魔晶", Icon = "💎", Value = 45 * K },
         };
 
         // ── 生產：商店用素材做出商品，冒險者只能買有庫存的 ──

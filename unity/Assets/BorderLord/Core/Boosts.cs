@@ -15,14 +15,14 @@ namespace BorderLord.Core
         public static int Used(Game g, string id) => g.BoostsToday.TryGetValue(id, out var n) ? n : 0;
         public static int Left(Game g, string id) => Math.Max(0, Limit(id) - Used(g, id));
 
-        /// <summary>金幣獎勵：越後期越多（上限 400）</summary>
-        public static int GoldAmount(Game g) => Math.Min(400, 60 + 4 * g.Day);
+        /// <summary>艾格爾獎勵：越後期越多（上限 400 × K）</summary>
+        public static int GoldAmount(Game g) => Math.Min(400, 60 + 4 * g.Day) * Data.K;
 
         public static string Name(Game g, string id)
         {
             switch (id)
             {
-                case Gold: return $"金幣 +{GoldAmount(g)}";
+                case Gold: return $"+{G.Money(GoldAmount(g))}";
                 case Heal: return "鎮上受傷的人恢復一半血量";
                 case Scout: return "偵察兵立刻回來";
                 default: return "施工快一天";
@@ -57,7 +57,7 @@ namespace BorderLord.Core
                 {
                     int n = GoldAmount(g);
                     g.Gold += n;
-                    G.AddLog(g, $"🎁 獎勵：金幣 +{n}。");
+                    G.AddLog(g, $"🎁 獎勵：+{G.Money(n)}。");
                     break;
                 }
                 case Heal:

@@ -124,6 +124,13 @@ namespace BorderLord.Core
         static Quest LordGoblinQuest(Game g) => g.Quests.FirstOrDefault(q => q.From == Quests.LordClient && q.Target == "0");
 
         static bool Has(Game g, string flag) => g.Story.Flags.Contains(flag);
+        const string GoblinClock = "goblin_from:";
+        /// <summary>哥布林期限的起算日（把領主的委託交給團隊那天）；還沒交出去就是 null</summary>
+        public static int? GoblinFrom(Game g)
+        {
+            var f = g.Story.Flags.FirstOrDefault(x => x.StartsWith(GoblinClock));
+            return f != null && int.TryParse(f.Substring(GoblinClock.Length), out int d) ? d : (int?)null;
+        }
         static bool SeenScene(Game g, string id) => g.Story.Seen.Contains(id);
         static bool OwnShopDone(Game g) => g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild && (b.Lv > 1 || b.Building == 0));
         static bool OwnShopStarted(Game g) => g.Buildings.Any(b => b.Owner == Data.OwnerGuild && b.Id != Data.Guild);
@@ -158,7 +165,8 @@ namespace BorderLord.Core
             new StoryScene
             {
                 Id = "kai",
-                When = g => SeenScene(g, "arrive") && g.Day >= 1 && g.Time >= Sim.DaySeconds * 2 / 24 && g.Teams.Any(t => t.Name == "破曉之刃"),
+                // 做到就觸發：領主批准第一塊地之後，櫃台開門（8 點）時提歐上門
+                When = g => SeenScene(g, "first_granted") && g.Time >= Sim.DaySeconds * 8 / 24 && g.Teams.Any(t => t.Name == "破曉之刃"),
                 Lines = new[]
                 {
                     K("你就是新來的公會長？我是提歐，我們是冒險團隊「破曉之刃」！"),
@@ -193,10 +201,11 @@ namespace BorderLord.Core
             new StoryScene
             {
                 Id = "goblin_late",
-                When = g => g.Day > GoblinDeadline && g.Cleared == 0 && SeenScene(g, "arrive"),
+                // 期限從「把領主的委託交給團隊」那天起算七天；教學不佔期限
+                When = g => GoblinFrom(g) is int d && g.Day >= d + GoblinDeadline && g.Cleared == 0,
                 Lines = new[]
                 {
-                    L("七天過了，哥布林還在鎮外晃。"),
+                    L("委託交出去七天了，哥布林還在鎮外晃。"),
                     L("……我再給你一點時間。但別讓我失望太多次。"),
                 },
                 Then = g => Town.AddTrust(g, -5),
@@ -235,7 +244,8 @@ namespace BorderLord.Core
             new StoryScene
             {
                 Id = "byron",
-                When = g => SeenScene(g, "ch1_start") && g.Day >= 2,
+                // 做到就觸發：第一次派偵察兵出城之後
+                When = g => SeenScene(g, "ch1_start") && (g.Scouts.Any(s => s.Region != null) || g.Discovered >= 2),
                 Lines = new[]
                 {
                     B("聽說你當上公會長了。……那天把你從山路上拖回來的就是我，哈爾德，鎮上守兵的隊長。"),
@@ -345,11 +355,11 @@ namespace BorderLord.Core
                     },
                     new StoryChoice
                     {
-                        Label = "私下交易：要奧斯瓦德合作，換取沉默（得到 200 金幣）",
+                        Label = "私下交易：要奧斯瓦德合作，換取沉默（得到 8,000 艾格爾）",
                         Run = g =>
                         {
                             g.Story.Flags.Add("secret_deal");
-                            g.Gold += 200;
+                            g.Gold += 200 * Data.K;
                             var m = MarcoOf(g);
                             if (m != null)
                             {
@@ -362,7 +372,7 @@ namespace BorderLord.Core
                     new StoryChoice
                     {
                         Label = "收購：趁醜聞低價買下商會的店",
-                        Why = g => MarcoOf(g) == null ? "金秤商會已經不在了" : g.Gold < MarcoBuyout(g) ? $"金幣不足（要 {MarcoBuyout(g)}）" : null,
+                        Why = g => MarcoOf(g) == null ? "金秤商會已經不在了" : g.Gold < MarcoBuyout(g) ? $"艾格爾不足（要 {MarcoBuyout(g)}）" : null,
                         Run = g =>
                         {
                             var m = MarcoOf(g);
@@ -371,7 +381,7 @@ namespace BorderLord.Core
                             foreach (var b in Merchants.ShopsOf(g, m)) b.Owner = Data.OwnerGuild;
                             g.Story.Flags.Add("acquired");
                             g.Story.Flags.Add("bought_marco");
-                            Merchants.Leave(g, m, $"你用 {price} 金幣買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。");
+                            Merchants.Leave(g, m, $"你用 {G.Money(price)}買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。");
                         },
                     },
                 },
@@ -401,7 +411,7 @@ namespace BorderLord.Core
                 {
                     B("……守住了。你們的人，比我想的能打。"),
                     B("下次再有突襲，守兵聽你指揮。我們簽個城防協議吧。"),
-                    B("不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（150 金幣）。"),
+                    B("不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（6,000 艾格爾）。"),
                 },
                 Choices = new[]
                 {
@@ -518,12 +528,14 @@ namespace BorderLord.Core
                     Kp("……做得好。對了，這封信是我在山路上救起的人託我轉交的。"),
                     Y("這是……白帆夥伴的字跡！他們還活著，往南方去了……"),
                     L("霜溪鎮欠你一份情。從今天起，公會擁有王國授予的邊境特許狀。"),
+                    L("有了特許狀，你的商會可以跨出國境做生意。……往南方去，找你的夥伴吧。"),
                     B("以後鎮上的安全，就交給守兵和公會一起守吧。"),
                     N("主線完成！公會與城鎮會繼續成長，你可以一直經營下去。"),
                 },
                 Then = g =>
                 {
                     g.Story.Flags.Add("main_done");
+                    g.Story.Flags.Add("charter"); // 邊境特許狀：開放商會等級 5（需求 R-7）
                     Town.AddTrust(g, 20);
                     g.Fame += 20;
                     g.Story.Chapter = Math.Max(g.Story.Chapter, 5);
@@ -580,7 +592,8 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_goblin",
-                Text = g => g.Day <= GoblinDeadline ? $"攻破哥布林洞窟（期限第 {GoblinDeadline} 天，還剩 {GoblinDeadline - g.Day + 1} 天）" : "攻破哥布林洞窟（已經超過期限）",
+                Text = g => GoblinFrom(g) is not int d ? "攻破哥布林洞窟（把委託交給團隊後，七天內完成）"
+                    : g.Day < d + GoblinDeadline ? $"攻破哥布林洞窟（期限第 {d + GoblinDeadline} 天，還剩 {d + GoblinDeadline - g.Day} 天）" : "攻破哥布林洞窟（已經超過期限）",
                 Show = g => Has(g, "prologue"),
                 Done = g => g.Cleared >= 1,
             },
@@ -740,6 +753,8 @@ namespace BorderLord.Core
         /// <summary>檢查目標有沒有完成、有沒有場景要播（隨時可以呼叫）</summary>
         public static void Check(Game g)
         {
+            if (GoblinFrom(g) == null && g.Cleared == 0 && LordGoblinQuest(g)?.Status == Quests.Assigned)
+                g.Story.Flags.Add(GoblinClock + g.Day);
             foreach (var o in Objectives)
                 if (o.Done != null && !g.Story.Done.Contains(o.Id) && o.Show(g) && o.Done(g))
                 {

@@ -1,7 +1,7 @@
 // 魔物突襲（設計見 docs/guild-design.md 第十節）：
 // 第三章起，魔物會在晚上攻進城鎮。偵察兵可能提前發現（預警）；突襲時鎮上的冒險者、公會兵、公會長與守兵一起防守。
 // 緊急委託：領主出一筆獎金，參戰的團隊依貢獻（擊倒數）分配，公會留兩成；戰利品各自拿。守兵不分獎金。
-// 衝到公會門口的魔物會搶走金幣，領主的信任也會下降。城鎮裡的戰鬥在 Sim 裡進行。
+// 衝到公會門口的魔物會搶走艾格爾，領主的信任也會下降。城鎮裡的戰鬥在 Sim 裡進行。
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -37,7 +37,7 @@ namespace BorderLord.Core
         /// <summary>突襲最多打幾小時，時間到剩下的魔物會撤退</summary>
         public const double MaxHours = 8;
         public const double GuildCut = 0.2;
-        public const int PactCost = 150;
+        public const int PactCost = 150 * Data.K;
 
         public static bool On(Game g) => g.Story.Chapter >= 3;
 
@@ -47,7 +47,7 @@ namespace BorderLord.Core
             int frontier = Math.Min(g.Cleared, Data.Dungeons.Length - 1);
             int rank = Math.Max(1, Data.Dungeons[frontier].Rank - 1);
             int count = 5 + g.Cleared + g.Day / 25;
-            g.Raid = new Raid { Day = day, Count = count, Rank = rank, Warned = warned, Mercs = mercs, Pool = count * (15 + 5 * rank) };
+            g.Raid = new Raid { Day = day, Count = count, Rank = rank, Warned = warned, Mercs = mercs, Pool = count * (15 + 5 * rank) * Data.K };
             if (warned) G.AddLog(g, $"⚠️ 突襲預警：大約 {count} 隻{(mercs ? "傭兵" : "魔物")}會在第 {day} 天晚上 {g.Raid.Hour} 點攻來。");
         }
 
@@ -104,14 +104,14 @@ namespace BorderLord.Core
         public static bool Bracing(Game g) => g.Raid != null && g.Raid.Warned && (g.Raid.Day == g.Day || g.Raid.Active);
 
         /// <summary>守兵放箭的傷害：簽了城防協議 ×1.6；完成支線「守兵與傭兵」（旗標 drill）後 ×2</summary>
-        public static int GuardPower(Game g) => (int)Math.Round((6 + 2 * g.Raid.Rank) * (!Pact(g) ? 1 : g.Story.Flags.Contains("drill") ? 2 : 1.6));
+        public static int GuardPower(Game g) => (int)Math.Round((6 + 2 * g.Raid.Rank) * (!Pact(g) ? 1 : g.Story.Flags.Contains("drill") ? 2 : 1.6) * Builders.GuardMul(g));
         public static bool Pact(Game g) => g.Story.Flags.Contains("pact");
 
         public static string WhyNotPact(Game g)
         {
             if (Pact(g)) return "已經簽了";
             if (g.RaidsDefended < 1) return "先一起守住一次突襲";
-            if (g.Trust < 40 && g.Gold < PactCost) return $"信任度不到 40，要付 {PactCost} 金幣的守兵裝備費";
+            if (g.Trust < 40 && g.Gold < PactCost) return $"信任度不到 40，要付 {G.Money(PactCost)}的守兵裝備費";
             return null;
         }
 
@@ -156,7 +156,7 @@ namespace BorderLord.Core
             }
             Town.AddTrust(g, -2 * r.Reached);
             string who = string.Join("、", r.Contrib.Where(kv => G.TeamOf(g, kv.Key) != null).OrderByDescending(kv => kv.Value).Select(kv => $"{G.TeamOf(g, kv.Key).Name} {kv.Value}"));
-            lines.Add((held ? "🛡️ 守住了突襲！" : "💥 突襲造成了損失。") + $"擊倒 {r.Killed} 隻，{r.Reached} 隻衝到公會門口。領主的獎金 {pool} 金幣：" + (who.Length > 0 ? $"依貢獻分給 {who}，" : "") + $"公會留下 {keep}。");
+            lines.Add((held ? "🛡️ 守住了突襲！" : "💥 突襲造成了損失。") + $"擊倒 {r.Killed} 隻，{r.Reached} 隻衝到公會門口。領主的獎金 {G.Money(pool)}：" + (who.Length > 0 ? $"依貢獻分給 {who}，" : "") + $"公會留下 {keep}。");
         }
     }
 }

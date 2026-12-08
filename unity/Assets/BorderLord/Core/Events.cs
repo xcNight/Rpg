@@ -30,13 +30,13 @@ namespace BorderLord.Core
     {
         public const double Chance = 0.3;
 
-        static Func<Game, GameEvent, string> Pay(int n) => (g, e) => g.Gold >= n ? null : "金幣不足";
+        static Func<Game, GameEvent, string> Pay(int n) => (g, e) => g.Gold >= n ? null : "艾格爾不足";
         static string Ok(Game g, GameEvent e) => null;
         static string NameOf(Game g, int id) => G.Member(g, id)?.Name ?? "某人";
         static List<Adventurer> Hired(Game g) => g.Members.Where(m => m.Id != G.MasterId).ToList();
         static string BagStr(Dictionary<string, int> b) => string.Join("、", b.Select(kv => $"{Data.Mats[kv.Key].Icon}{Data.Mats[kv.Key].Name} ×{kv.Value}"));
-        static int StormCost(Game g) => Math.Max(30, 15 * g.Buildings.Count);
-        static int LevyCost(Game g) => Math.Max(50, Math.Min(300, g.Gold / 10));
+        static int StormCost(Game g) => Math.Max(30, 15 * g.Buildings.Count) * Data.K;
+        static int LevyCost(Game g) => Math.Max(50 * Data.K, Math.Min(300 * Data.K, g.Gold / 10));
         static bool Built(Game g, string id) => G.LevelOf(g, id) > 0;
         static Merchant Rival(Game g) => g.Merchants.FirstOrDefault(m => m.Rival && !m.Partner);
         static Merchant Partner(Game g) => g.Merchants.FirstOrDefault(m => m.Partner);
@@ -62,7 +62,7 @@ namespace BorderLord.Core
 
         static Choice Buy(int cost, Dictionary<string, int> bag) => new Choice
         {
-            Label = $"買 {BagStr(bag)}（{cost} 金幣）",
+            Label = $"買 {BagStr(bag)}（{G.Money(cost)}）",
             Why = Pay(cost),
             Run = (g, e) =>
             {
@@ -81,16 +81,16 @@ namespace BorderLord.Core
                 Weight = g => 3,
                 Choices = new[]
                 {
-                    Buy(90, new Dictionary<string, int> { [Data.Ore] = 5 }),
-                    Buy(60, new Dictionary<string, int> { [Data.Herb] = 5 }),
+                    Buy(90 * Data.K, new Dictionary<string, int> { [Data.Ore] = 5 }),
+                    Buy(60 * Data.K, new Dictionary<string, int> { [Data.Herb] = 5 }),
                     new Choice
                     {
-                        Label = "賣 🦴骨頭 ×3（得 60 金幣）",
+                        Label = "賣 🦴骨頭 ×3（得 2,400 艾格爾）",
                         Why = (g, e) => G.Get(g.Items, Data.Bone) >= 3 ? null : "骨頭不夠",
                         Run = (g, e) =>
                         {
                             G.Take(g, new Dictionary<string, int> { [Data.Bone] = 3 });
-                            g.Gold += 60;
+                            g.Gold += 60 * Data.K;
                             return "商人收下了骨頭。";
                         },
                     },
@@ -104,7 +104,7 @@ namespace BorderLord.Core
                 Weight = g => 2,
                 Choices = new[]
                 {
-                    new Choice { Label = "贊助（60 金幣，聲望 +6）", Why = Pay(60), Run = (g, e) => { g.Gold -= 60; g.Fame += 6; return "領地的名聲傳開了。"; } },
+                    new Choice { Label = "贊助（2,400 艾格爾，聲望 +6）", Why = Pay(60 * Data.K), Run = (g, e) => { g.Gold -= 60 * Data.K; g.Fame += 6; return "領地的名聲傳開了。"; } },
                     new Choice { Label = "婉拒", Why = Ok, Run = (g, e) => "吟遊詩人聳聳肩，往下一個城鎮去了。" },
                 },
             },
@@ -117,11 +117,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "請他講課（80 金幣，全員經驗 +40）",
-                        Why = Pay(80),
+                        Label = "請他講課（3,200 艾格爾，全員經驗 +40）",
+                        Why = Pay(80 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 80;
+                            g.Gold -= 80 * Data.K;
                             foreach (var m in g.Members) G.GainXp(m, 40);
                             return "大家聽得很認真。";
                         },
@@ -136,7 +136,7 @@ namespace BorderLord.Core
                 Weight = g => 2,
                 Choices = new[]
                 {
-                    new Choice { Label = "出資開採（120 金幣，礦石 +8）", Why = Pay(120), Run = (g, e) => { g.Gold -= 120; G.Give(g.Items, Data.Ore, 8); return "一車車的礦石運進了倉庫。"; } },
+                    new Choice { Label = "出資開採（4,800 艾格爾，礦石 +8）", Why = Pay(120 * Data.K), Run = (g, e) => { g.Gold -= 120 * Data.K; G.Give(g.Items, Data.Ore, 8); return "一車車的礦石運進了倉庫。"; } },
                     new Choice { Label = "不了", Why = Ok, Run = (g, e) => "礦脈被其他人搶先開採了。" },
                 },
             },
@@ -153,11 +153,11 @@ namespace BorderLord.Core
             ["storm"] = new EventDef
             {
                 Title = "⛈️ 暴風雨",
-                Text = (g, e) => $"昨晚一場暴風雨吹壞了不少屋頂。修繕要 {StormCost(g)} 金幣。",
+                Text = (g, e) => $"昨晚一場暴風雨吹壞了不少屋頂。修繕要 {G.Money(StormCost(g))}。",
                 Weight = g => g.Buildings.Count >= 3 ? 2 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "馬上修繕", Why = (g, e) => g.Gold >= StormCost(g) ? null : "金幣不足", Run = (g, e) => { g.Gold -= StormCost(g); return "工匠們連夜修好了屋頂。"; } },
+                    new Choice { Label = "馬上修繕", Why = (g, e) => g.Gold >= StormCost(g) ? null : "艾格爾不足", Run = (g, e) => { g.Gold -= StormCost(g); return "工匠們連夜修好了屋頂。"; } },
                     new Choice { Label = "先不管（聲望 −4）", Why = Ok, Run = (g, e) => { g.Fame = Math.Max(0, g.Fame - 4); return "鎮民對破舊的街景有些失望。"; } },
                 },
             },
@@ -170,11 +170,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "舉辦（100 金幣，全員回滿血、聲望 +4）",
-                        Why = Pay(100),
+                        Label = "舉辦（4,000 艾格爾，全員回滿血、聲望 +4）",
+                        Why = Pay(100 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 100;
+                            g.Gold -= 100 * Data.K;
                             g.Fame += 4;
                             foreach (var m in g.Members) m.Hp = Math.Max(m.Hp, G.MaxHp(m));
                             return "整晚的歌聲與燈火，大家都恢復了精神。";
@@ -191,7 +191,7 @@ namespace BorderLord.Core
                 People = 2,
                 Choices = new[]
                 {
-                    new Choice { Label = "出面調解（40 金幣）", Why = Pay(40), Run = (g, e) => { g.Gold -= 40; return "兩人握手言和。"; } },
+                    new Choice { Label = "出面調解（1,600 艾格爾）", Why = Pay(40 * Data.K), Run = (g, e) => { g.Gold -= 40 * Data.K; return "兩人握手言和。"; } },
                     new Choice
                     {
                         Label = "讓他們自己解決",
@@ -217,7 +217,7 @@ namespace BorderLord.Core
                 Weight = g => 1.5,
                 Choices = new[]
                 {
-                    new Choice { Label = "收留他（50 金幣，聲望 +3、信任度 +2）", Why = Pay(50), Run = (g, e) => { g.Gold -= 50; g.Fame += 3; Town.AddTrust(g, 2); return "孩子每天都很認真地擦櫃台。"; } },
+                    new Choice { Label = "收留他（2,000 艾格爾，聲望 +3、信任度 +2）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; g.Fame += 3; Town.AddTrust(g, 2); return "孩子每天都很認真地擦櫃台。"; } },
                     No("送他去神殿", "神殿的修女收留了他。"),
                 },
             },
@@ -228,7 +228,7 @@ namespace BorderLord.Core
                 Weight = g => g.Story.Chapter >= 1 ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "帶禮物出席（60 金幣，信任度 +5）", Why = Pay(60), Run = (g, e) => { g.Gold -= 60; Town.AddTrust(g, 5); return "領主很高興你來了。"; } },
+                    new Choice { Label = "帶禮物出席（2,400 艾格爾，信任度 +5）", Why = Pay(60 * Data.K), Run = (g, e) => { g.Gold -= 60 * Data.K; Town.AddTrust(g, 5); return "領主很高興你來了。"; } },
                     new Choice { Label = "空手出席（信任度 +1）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 1); return "你在宴會上認識了幾位地主。"; } },
                     new Choice { Label = "推說公會太忙（信任度 −2）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, -2); return "領主有點失望。"; } },
                 },
@@ -236,26 +236,26 @@ namespace BorderLord.Core
             ["lord_gift"] = new EventDef
             {
                 Title = "🎁 領主的慰勞",
-                Text = (g, e) => "領主派人送來一箱金幣，慰勞公會這陣子守護城鎮的辛勞。",
+                Text = (g, e) => "領主派人送來一箱艾格爾，慰勞公會這陣子守護城鎮的辛勞。",
                 Weight = g => g.Trust >= 50 ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "收下（金幣 +80）", Why = Ok, Run = (g, e) => { g.Gold += 80; return "公會的帳本寬裕了一點。"; } },
+                    new Choice { Label = "收下（+3,200 艾格爾）", Why = Ok, Run = (g, e) => { g.Gold += 80 * Data.K; return "公會的帳本寬裕了一點。"; } },
                     new Choice { Label = "轉送給城牆修繕（信任度 +4）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 4); return "領主對你更有好感了。"; } },
                 },
             },
             ["levy"] = new EventDef
             {
                 Title = "📜 臨時稅",
-                Text = (g, e) => $"領主為了加固城牆，要向公會徵收 {LevyCost(g)} 金幣的臨時稅。",
+                Text = (g, e) => $"領主為了加固城牆，要向公會徵收 {G.Money(LevyCost(g))}的臨時稅。",
                 Weight = g => g.Story.Chapter >= 2 ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "照付（信任度 +6）", Why = (g, e) => g.Gold >= LevyCost(g) ? null : "金幣不足", Run = (g, e) => { g.Gold -= LevyCost(g); Town.AddTrust(g, 6); return "城牆又加高了一層。"; } },
+                    new Choice { Label = "照付（信任度 +6）", Why = (g, e) => g.Gold >= LevyCost(g) ? null : "艾格爾不足", Run = (g, e) => { g.Gold -= LevyCost(g); Town.AddTrust(g, 6); return "城牆又加高了一層。"; } },
                     new Choice
                     {
                         Label = "談判只付一半（信任度 40 以上，信任度 +1）",
-                        Why = (g, e) => g.Trust < 40 ? "信任度不足 40" : g.Gold >= LevyCost(g) / 2 ? null : "金幣不足",
+                        Why = (g, e) => g.Trust < 40 ? "信任度不足 40" : g.Gold >= LevyCost(g) / 2 ? null : "艾格爾不足",
                         Run = (g, e) => { g.Gold -= LevyCost(g) / 2; Town.AddTrust(g, 1); return "領主勉強同意了。"; },
                     },
                     new Choice { Label = "拒絕（信任度 −6）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, -6); return "領主的臉色很難看。"; } },
@@ -268,7 +268,7 @@ namespace BorderLord.Core
                 Weight = g => g.Day >= 15 ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "出錢安置（100 金幣，聲望 +5、信任度 +3）", Why = Pay(100), Run = (g, e) => { g.Gold -= 100; g.Fame += 5; Town.AddTrust(g, 3); return "難民們在城邊搭起了帳篷。"; } },
+                    new Choice { Label = "出錢安置（4,000 艾格爾，聲望 +5、信任度 +3）", Why = Pay(100 * Data.K), Run = (g, e) => { g.Gold -= 100 * Data.K; g.Fame += 5; Town.AddTrust(g, 3); return "難民們在城邊搭起了帳篷。"; } },
                     new Choice { Label = "請他們去別的城鎮（信任度 −3）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, -3); return "鎮民議論紛紛。"; } },
                 },
             },
@@ -279,7 +279,7 @@ namespace BorderLord.Core
                 Weight = g => g.Day >= 6 ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "公會出錢修橋（100 金幣，信任度 +5、聲望 +2）", Why = Pay(100), Run = (g, e) => { g.Gold -= 100; Town.AddTrust(g, 5); g.Fame += 2; return "新橋比舊的還結實。"; } },
+                    new Choice { Label = "公會出錢修橋（4,000 艾格爾，信任度 +5、聲望 +2）", Why = Pay(100 * Data.K), Run = (g, e) => { g.Gold -= 100 * Data.K; Town.AddTrust(g, 5); g.Fame += 2; return "新橋比舊的還結實。"; } },
                     No("交給領主處理", "領主花了好幾天才修好。"),
                 },
             },
@@ -290,7 +290,7 @@ namespace BorderLord.Core
                 Weight = g => g.Day >= 10 ? 1 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "捐錢挖水井（80 金幣，信任度 +4）", Why = Pay(80), Run = (g, e) => { g.Gold -= 80; Town.AddTrust(g, 4); return "新的水井救活了田地。"; } },
+                    new Choice { Label = "捐錢挖水井（3,200 艾格爾，信任度 +4）", Why = Pay(80 * Data.K), Run = (g, e) => { g.Gold -= 80 * Data.K; Town.AddTrust(g, 4); return "新的水井救活了田地。"; } },
                     new Choice { Label = "愛莫能助（聲望 −2）", Why = Ok, Run = (g, e) => { g.Fame = Math.Max(0, g.Fame - 2); return "農民失望地離開了。"; } },
                 },
             },
@@ -301,7 +301,7 @@ namespace BorderLord.Core
                 Weight = g => g.Day >= 12 ? 1 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "向藥師買藥分給大家（80 金幣）", Why = Pay(80), Run = (g, e) => { g.Gold -= 80; Town.AddTrust(g, 2); return "病很快就控制住了。"; } },
+                    new Choice { Label = "向藥師買藥分給大家（3,200 艾格爾）", Why = Pay(80 * Data.K), Run = (g, e) => { g.Gold -= 80 * Data.K; Town.AddTrust(g, 2); return "病很快就控制住了。"; } },
                     new Choice
                     {
                         Label = "用倉庫的藥草熬藥（藥草 ×4）",
@@ -324,10 +324,10 @@ namespace BorderLord.Core
             {
                 Title = "🦹 小偷",
                 Text = (g, e) => "昨晚有人撬開了倉庫的鎖，幸好巡夜的人發現得早，只被偷走一點。",
-                Weight = g => g.Items.Values.Sum() >= 10 ? 1.5 : 0,
+                Weight = g => g.Items.Values.Sum() >= 10 ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "雇人守夜（50 金幣）", Why = Pay(50), Run = (g, e) => { g.Gold -= 50; return "之後再也沒人敢打倉庫的主意。"; } },
+                    new Choice { Label = "雇人守夜（2,000 艾格爾）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; return "之後再也沒人敢打倉庫的主意。"; } },
                     new Choice
                     {
                         Label = "算了，換個鎖（被偷走一些素材）",
@@ -353,11 +353,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "花錢買他的情報（50 金幣，下次突襲晚 2 天）",
-                        Why = Pay(50),
+                        Label = "花錢買他的情報（2,000 艾格爾，下次突襲晚 2 天）",
+                        Why = Pay(50 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 50;
+                            g.Gold -= 50 * Data.K;
                             if (g.NextRaidDay > g.Day) g.NextRaidDay += 2;
                             return "他招出魔物的動向，守兵趕緊做了準備。";
                         },
@@ -399,7 +399,7 @@ namespace BorderLord.Core
                 People = 1,
                 Choices = new[]
                 {
-                    new Choice { Label = "請醫生（40 金幣）", Why = Pay(40), Run = (g, e) => { g.Gold -= 40; var m = Who(g, e, 0); if (m != null) m.Hp = Math.Max(m.Hp, G.MaxHp(m)); return "吃了藥，隔天就生龍活虎。"; } },
+                    new Choice { Label = "請醫生（1,600 艾格爾）", Why = Pay(40 * Data.K), Run = (g, e) => { g.Gold -= 40 * Data.K; var m = Who(g, e, 0); if (m != null) m.Hp = Math.Max(m.Hp, G.MaxHp(m)); return "吃了藥，隔天就生龍活虎。"; } },
                     new Choice { Label = "讓他多休息（血量減半）", Why = Ok, Run = (g, e) => { var m = Who(g, e, 0); if (m != null) m.Hp = Math.Max(1, m.Hp / 2); return "病好得很慢。"; } },
                 },
             },
@@ -413,11 +413,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "在公會辦婚禮（60 金幣，兩人經驗 +60、聲望 +3）",
-                        Why = Pay(60),
+                        Label = "在公會辦婚禮（2,400 艾格爾，兩人經驗 +60、聲望 +3）",
+                        Why = Pay(60 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 60;
+                            g.Gold -= 60 * Data.K;
                             g.Fame += 3;
                             foreach (var id in e.Who) { var m = G.Member(g, id); if (m != null) G.GainXp(m, 60); }
                             return "整個公會都喝醉了。";
@@ -434,7 +434,7 @@ namespace BorderLord.Core
                 People = 1,
                 Choices = new[]
                 {
-                    new Choice { Label = "幫他還（70 金幣）", Why = Pay(70), Run = (g, e) => { g.Gold -= 70; return "他發誓再也不賭了。"; } },
+                    new Choice { Label = "幫他還（2,800 艾格爾）", Why = Pay(70 * Data.K), Run = (g, e) => { g.Gold -= 70 * Data.K; return "他發誓再也不賭了。"; } },
                     new Choice
                     {
                         Label = "讓他自己想辦法",
@@ -457,12 +457,12 @@ namespace BorderLord.Core
             {
                 Title = "🍺 酒館鬧事",
                 Text = (g, e) => $"{NameOf(g, e.Who[0])}喝醉了，在酒館砸壞了好幾張桌子。",
-                Weight = g => Hired(g).Count >= 2 && Built(g, Data.Tavern) ? 1.5 : 0,
+                Weight = g => Hired(g).Count >= 2 && Built(g, Data.Tavern) ? (Built(g, Data.Civic) ? 0.6 : 1.5) : 0,
                 People = 1,
                 Choices = new[]
                 {
-                    new Choice { Label = "公會賠償（40 金幣）", Why = Pay(40), Run = (g, e) => { g.Gold -= 40; return "老闆收下錢，不再追究。"; } },
-                    new Choice { Label = "要他自己賠（聲望 −2）", Why = Ok, Run = (g, e) => { var m = Who(g, e, 0); if (m != null) m.Gold = Math.Max(0, m.Gold - 40); g.Fame = Math.Max(0, g.Fame - 2); return "鎮民說公會的人都是酒鬼。"; } },
+                    new Choice { Label = "公會賠償（1,600 艾格爾）", Why = Pay(40 * Data.K), Run = (g, e) => { g.Gold -= 40 * Data.K; return "老闆收下錢，不再追究。"; } },
+                    new Choice { Label = "要他自己賠（聲望 −2）", Why = Ok, Run = (g, e) => { var m = Who(g, e, 0); if (m != null) m.Gold = Math.Max(0, m.Gold - 40 * Data.K); g.Fame = Math.Max(0, g.Fame - 2); return "鎮民說公會的人都是酒鬼。"; } },
                 },
             },
             ["swordsman"] = new EventDef
@@ -475,15 +475,15 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "請他指導（100 金幣，經驗 +150）",
-                        Why = Pay(100),
-                        Run = (g, e) => { g.Gold -= 100; var m = Who(g, e, 0); if (m != null) G.GainXp(m, 150); return "練了一整天，進步很多。"; },
+                        Label = "請他指導（4,000 艾格爾，經驗 +150）",
+                        Why = Pay(100 * Data.K),
+                        Run = (g, e) => { g.Gold -= 100 * Data.K; var m = Who(g, e, 0); if (m != null) G.GainXp(m, 150); return "練了一整天，進步很多。"; },
                     },
                     new Choice
                     {
-                        Label = "請他幫忙打磨武器（60 金幣，武器 +1）",
-                        Why = (g, e) => Who(g, e, 0) == null ? "這個人已經不在了" : Who(g, e, 0).Weapon >= Data.GearMax ? "武器已經是最好的了" : g.Gold >= 60 ? null : "金幣不足",
-                        Run = (g, e) => { g.Gold -= 60; var m = Who(g, e, 0); m.Weapon = Math.Min(Data.GearMax, m.Weapon + 1); return "劍刃閃閃發亮。"; },
+                        Label = "請他幫忙打磨武器（2,400 艾格爾，武器 +1）",
+                        Why = (g, e) => Who(g, e, 0) == null ? "這個人已經不在了" : Who(g, e, 0).Weapon >= Data.GearMax ? "武器已經是最好的了" : g.Gold >= 60 * Data.K ? null : "艾格爾不足",
+                        Run = (g, e) => { g.Gold -= 60 * Data.K; var m = Who(g, e, 0); m.Weapon = Math.Min(Data.GearMax, m.Weapon + 1); return "劍刃閃閃發亮。"; },
                     },
                     No("謝謝，不用了", "老劍士笑了笑，繼續上路。"),
                 },
@@ -497,7 +497,7 @@ namespace BorderLord.Core
                 Choices = new[]
                 {
                     new Choice { Label = "找回失主（聲望 +3、信任度 +2）", Why = Ok, Run = (g, e) => { g.Fame += 3; Town.AddTrust(g, 2); return "原來是鎮上地主的傳家戒指，他千恩萬謝。"; } },
-                    new Choice { Label = "賣掉（金幣 +70，聲望 −2）", Why = Ok, Run = (g, e) => { g.Gold += 70; g.Fame = Math.Max(0, g.Fame - 2); return "沒多久，鎮上就傳出公會私吞失物的閒話。"; } },
+                    new Choice { Label = "賣掉（+2,800 艾格爾，聲望 −2）", Why = Ok, Run = (g, e) => { g.Gold += 70 * Data.K; g.Fame = Math.Max(0, g.Fame - 2); return "沒多久，鎮上就傳出公會私吞失物的閒話。"; } },
                 },
             },
             ["contest"] = new EventDef
@@ -509,11 +509,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "舉辦（80 金幣，聲望 +5，冠軍經驗 +100）",
-                        Why = Pay(80),
+                        Label = "舉辦（3,200 艾格爾，聲望 +5，冠軍經驗 +100）",
+                        Why = Pay(80 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 80;
+                            g.Gold -= 80 * Data.K;
                             g.Fame += 5;
                             var champ = InTown(g).Where(m => m.Id != G.MasterId).OrderByDescending(m => m.Lv * 10 + m.Weapon + G.Rand(g) * 15).FirstOrDefault();
                             if (champ == null) return "參賽的人太少，只辦了一場表演賽。";
@@ -571,7 +571,7 @@ namespace BorderLord.Core
                             return "狼群被趕回了森林深處。";
                         },
                     },
-                    new Choice { Label = "出錢請獵人（50 金幣，信任度 +2）", Why = Pay(50), Run = (g, e) => { g.Gold -= 50; Town.AddTrust(g, 2); return "獵人們設下陷阱，抓到了狼王。"; } },
+                    new Choice { Label = "出錢請獵人（2,000 艾格爾，信任度 +2）", Why = Pay(50 * Data.K), Run = (g, e) => { g.Gold -= 50 * Data.K; Town.AddTrust(g, 2); return "獵人們設下陷阱，抓到了狼王。"; } },
                     new Choice { Label = "沒空理（信任度 −3）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, -3); return "牧場主人氣沖沖地去找領主了。"; } },
                 },
             },
@@ -583,7 +583,7 @@ namespace BorderLord.Core
                 Choices = new[]
                 {
                     new Choice { Label = "派人去採（藥草 +6）", Why = Ok, Run = (g, e) => { G.Give(g.Items, Data.Herb, 6); return "倉庫裡飄著藥草香。"; } },
-                    new Choice { Label = "把採集權賣給藥商（金幣 +50）", Why = Ok, Run = (g, e) => { g.Gold += 50; return "藥商帶著工人來採。"; } },
+                    new Choice { Label = "把採集權賣給藥商（+2,000 艾格爾）", Why = Ok, Run = (g, e) => { g.Gold += 50 * Data.K; return "藥商帶著工人來採。"; } },
                 },
             },
             ["hunter"] = new EventDef
@@ -593,7 +593,7 @@ namespace BorderLord.Core
                 Weight = g => 1.5,
                 Choices = new[]
                 {
-                    Buy(70, new Dictionary<string, int> { [Data.Hide] = 5, [Data.Bone] = 3 }),
+                    Buy(70 * Data.K, new Dictionary<string, int> { [Data.Hide] = 5, [Data.Bone] = 3 }),
                     No("不需要", "老獵人背著行囊走了。"),
                 },
             },
@@ -615,7 +615,7 @@ namespace BorderLord.Core
                 Weight = g => g.Discovered >= 3 ? 1 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "賣給收藏家（金幣 +150）", Why = Ok, Run = (g, e) => { g.Gold += 150; return "收藏家開心地把石像運走了。"; } },
+                    new Choice { Label = "賣給收藏家（+6,000 艾格爾）", Why = Ok, Run = (g, e) => { g.Gold += 150 * Data.K; return "收藏家開心地把石像運走了。"; } },
                     new Choice { Label = "獻給領主（信任度 +6）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 6); return "艾莉諾說這跟她父親的研究有關。"; } },
                     new Choice { Label = "擺在公會大廳（聲望 +4）", Why = Ok, Run = (g, e) => { g.Fame += 4; return "來訪的冒險者都會停下來看。"; } },
                 },
@@ -629,15 +629,15 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "占卜看看（30 金幣）",
-                        Why = Pay(30),
+                        Label = "占卜看看（1,200 艾格爾）",
+                        Why = Pay(30 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 30;
+                            g.Gold -= 30 * Data.K;
                             if (G.Rand(g) < 0.5)
                             {
-                                g.Gold += 90;
-                                return "照她說的方向去找，真的在舊倉庫裡找到一袋金幣（+90）！";
+                                g.Gold += 90 * Data.K;
+                                return "照她說的方向去找，真的在舊倉庫裡找到一袋錢（+3,600 艾格爾）！";
                             }
                             return "她說了一堆聽不懂的話就走了。";
                         },
@@ -654,11 +654,11 @@ namespace BorderLord.Core
                 {
                     new Choice
                     {
-                        Label = "偷偷買下（100 金幣，魔晶 +2，可能被領主發現）",
-                        Why = Pay(100),
+                        Label = "偷偷買下（4,000 艾格爾，魔晶 +2，可能被領主發現）",
+                        Why = Pay(100 * Data.K),
                         Run = (g, e) =>
                         {
-                            g.Gold -= 100;
+                            g.Gold -= 100 * Data.K;
                             G.Give(g.Items, Data.Crystal, 2);
                             if (G.Rand(g) < 0.3)
                             {
@@ -681,7 +681,7 @@ namespace BorderLord.Core
                 Weight = g => Rival(g) != null ? 1.5 : 0,
                 Choices = new[]
                 {
-                    new Choice { Label = "請吟遊詩人幫忙說好話（60 金幣，聲望 +3）", Why = Pay(60), Run = (g, e) => { g.Gold -= 60; g.Fame += 3; return "新的歌謠很快蓋過了流言。"; } },
+                    new Choice { Label = "請吟遊詩人幫忙說好話（2,400 艾格爾，聲望 +3）", Why = Pay(60 * Data.K), Run = (g, e) => { g.Gold -= 60 * Data.K; g.Fame += 3; return "新的歌謠很快蓋過了流言。"; } },
                     new Choice
                     {
                         Label = "當面找他理論",

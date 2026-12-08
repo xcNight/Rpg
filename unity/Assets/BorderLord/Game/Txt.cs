@@ -8,7 +8,15 @@ namespace BorderLord.App
 {
     public static class Txt
     {
-        /// <summary>有意義的圖示換成文字（素材、金幣），其餘的 emoji 拿掉</summary>
+        /// <summary>HUD 用的短寫法：12,345 → 1.2萬；10 萬以上不寫小數</summary>
+        public static string Short(long n)
+        {
+            if (System.Math.Abs(n) < 10000) return n.ToString("#,0");
+            double w = n / 10000.0;
+            return (System.Math.Abs(w) >= 10 ? w.ToString("0") : w.ToString("0.#")) + "萬";
+        }
+
+        /// <summary>有意義的圖示換成文字（素材、艾格爾），其餘的 emoji 拿掉</summary>
         static readonly Dictionary<string, string> words = new Dictionary<string, string>
         {
             ["💰"] = "金",

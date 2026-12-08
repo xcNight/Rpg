@@ -37,7 +37,7 @@ namespace BorderLord.Core
         public int X, Y, W, H;
         /// <summary>第幾天早上決定</summary>
         public int Day;
-        /// <summary>私下送給領主的禮（金幣）</summary>
+        /// <summary>私下送給領主的禮（艾格爾）</summary>
         public int Bribe;
         /// <summary>和對手談妥了（對手退出）</summary>
         public bool Deal;
@@ -46,7 +46,7 @@ namespace BorderLord.Core
         /// <summary>已經嘗試過的私下行動（每種一次）</summary>
         public List<string> Tried = new List<string>();
         /// <summary>談判時公會的出價（贏了付給領主）</summary>
-        public int Offer = 50;
+        public int Offer = 50 * Data.K;
     }
 
     public static class Merchants
@@ -57,21 +57,23 @@ namespace BorderLord.Core
         public static Merchant ById(Game g, int id) => g.Merchants.FirstOrDefault(x => x.Id == id);
         public static Merchant Of(Game g, string owner) => IsMerchant(owner) && int.TryParse(owner.Substring(Prefix.Length), out int id) ? ById(g, id) : null;
         public static List<Placed> ShopsOf(Game g, Merchant m) => g.Buildings.Where(b => b.Owner == OwnerOf(m)).ToList();
-        public static string OwnerName(Game g, string owner) => owner == Data.OwnerGuild ? "公會" : owner == Data.OwnerLord ? "領主" : Of(g, owner)?.Name ?? "商人";
+        public static string OwnerName(Game g, string owner) => owner == Data.OwnerGuild ? "公會" : owner == Data.OwnerLord ? "領主" : owner == Data.OwnerResidents ? "居民" : Of(g, owner)?.Name ?? "商人";
 
         /// <summary>合夥時公會分到的營收比例</summary>
         public const double PartnerShare = 0.25;
-        public const int PartnerCost = 150;
+        public const int PartnerCost = 150 * Data.K;
         /// <summary>每間店每級每天的開銷</summary>
-        public const int ShopUpkeep = 3;
+        public const int ShopUpkeep = 3 * Data.K;
+        /// <summary>談判前私下送禮、和對手協調的花費</summary>
+        public const int BribeCost = 80 * Data.K, DealCost = 60 * Data.K;
 
         // ── 進駐 ──
         /// <summary>第二章開始時：流浪鐵匠瑪格與金秤商會的奧斯瓦德進駐</summary>
         public static void StoryArrivals(Game g)
         {
             if (g.Merchants.Count > 0) return;
-            var gerda = new Merchant { Id = g.NextId++, Name = "瑪格", Title = "流浪鐵匠", Rel = 20, Gold = 300, PriceMul = 1.0, BuyRate = 0.5 };
-            var marco = new Merchant { Id = g.NextId++, Name = "奧斯瓦德", Title = "金秤商會", Rel = -10, Gold = 900, PriceMul = 0.85, BuyRate = 0.6, Rival = true };
+            var gerda = new Merchant { Id = g.NextId++, Name = "瑪格", Title = "流浪鐵匠", Rel = 20, Gold = 300 * Data.K, PriceMul = 1.0, BuyRate = 0.5 };
+            var marco = new Merchant { Id = g.NextId++, Name = "奧斯瓦德", Title = "金秤商會", Rel = -10, Gold = 900 * Data.K, PriceMul = 0.85, BuyRate = 0.6, Rival = true };
             g.Merchants.Add(gerda);
             g.Merchants.Add(marco);
             OpenShop(g, gerda, Data.Weapon);
@@ -128,12 +130,12 @@ namespace BorderLord.Core
                     m.Gold -= share;
                     g.Gold += share;
                     g.Stats.Income += share;
-                    log.Add($"🤝 和{m.Name}合夥的分紅：{share} 金幣。");
+                    log.Add($"🤝 和{m.Name}合夥的分紅：{G.Money(share)}。");
                 }
                 m.BadDays = m.Sales < cost ? m.BadDays + 1 : 0;
                 m.Sales = 0;
                 // 錢用光就收店離開
-                if (m.Gold < -200 || (shops.Count == 0 && !m.Rival))
+                if (m.Gold < -200 * Data.K || (shops.Count == 0 && !m.Rival))
                 {
                     Leave(g, m, $"{m.Title}{m.Name}經營不下去，收店離開了霜溪鎮。");
                     continue;
@@ -160,11 +162,11 @@ namespace BorderLord.Core
             if (m == null) return "沒有這位商人";
             if (m.Partner) return "已經合夥了";
             if (m.Rel < 30) return "關係還不夠好（需要 30）";
-            if (g.Gold < PartnerCost) return "金幣不足";
+            if (g.Gold < PartnerCost) return "艾格爾不足";
             return null;
         }
 
-        /// <summary>合夥：出資 150 金幣，之後每天分到商人營收的 25%</summary>
+        /// <summary>合夥：出資 PartnerCost 艾格爾，之後每天分到商人營收的 25%</summary>
         public static void Partner(Game g, int id)
         {
             if (WhyNotPartner(g, id) != null) return;
@@ -192,7 +194,7 @@ namespace BorderLord.Core
             if (G.BuildingsOf(g, b.Id).Count(x => x.Owner == Data.OwnerGuild) >= Data.Buildings[b.Id].Limit) return "公會已經有這種店了";
             var m = Of(g, b.Owner);
             if (m != null && m.Rival && m.Rel < 0 && m.BadDays < 3) return "對方不肯賣";
-            if (g.Gold < BuyoutPrice(g, b)) return "金幣不足";
+            if (g.Gold < BuyoutPrice(g, b)) return "艾格爾不足";
             return null;
         }
 
@@ -206,12 +208,12 @@ namespace BorderLord.Core
             if (m != null) m.Gold += price;
             b.Owner = Data.OwnerGuild;
             g.Story.Flags.Add("acquired");
-            G.AddLog(g, $"🏪 用 {price} 金幣收購了{m?.Name}的{Data.Buildings[b.Id].Name}。");
+            G.AddLog(g, $"🏪 用 {G.Money(price)}收購了{m?.Name}的{Data.Buildings[b.Id].Name}。");
         }
 
         // ── 市集用地的三方談判 ──
         public const int TalkDays = 2;
-        public static readonly int[] OfferSteps = { 0, 50, 100, 200, 300 };
+        public static readonly int[] OfferSteps = { 0, 50 * Data.K, 100 * Data.K, 200 * Data.K, 300 * Data.K };
 
         public static void StartTalk(Game g, Merchant rival, List<string> log)
         {
@@ -249,8 +251,8 @@ namespace BorderLord.Core
             var m = ById(g, t.Merchant);
             switch (action)
             {
-                case "bribe": return g.Gold < 80 ? "金幣不足（要 80）" : null;
-                case "deal": return g.Gold < 60 ? "金幣不足（要 60）" : null;
+                case "bribe": return g.Gold < BribeCost ? $"艾格爾不足（要 {G.Money(BribeCost)}）" : null;
+                case "deal": return g.Gold < DealCost ? $"艾格爾不足（要 {G.Money(DealCost)}）" : null;
                 case "sabotage":
                     if (!g.Members.Any(x => x.Soldier && !G.BusyIds(g).Contains(x.Id))) return "需要一位在鎮上的公會兵";
                     return null;
@@ -268,17 +270,17 @@ namespace BorderLord.Core
             switch (action)
             {
                 case "bribe":
-                    g.Gold -= 80;
-                    t.Bribe += 80;
-                    return $"你私下送了 80 金幣的禮給領主。談判時會比較有利……如果沒被發現的話。";
+                    g.Gold -= BribeCost;
+                    t.Bribe += BribeCost;
+                    return $"你私下送了 {G.Money(BribeCost)}的禮給領主。談判時會比較有利……如果沒被發現的話。";
                 case "deal":
                     if (m.Rel >= 10 || G.Rand(g) < 0.3)
                     {
-                        g.Gold -= 60;
-                        m.Gold += 60;
+                        g.Gold -= DealCost;
+                        m.Gold += DealCost;
                         m.Rel = Math.Min(100, m.Rel + 10);
                         t.Deal = true;
-                        return $"你付了 60 金幣，{m.Name}答應退出這塊地的爭奪。";
+                        return $"你付了 {G.Money(DealCost)}，{m.Name}答應退出這塊地的爭奪。";
                     }
                     m.Rel = Math.Max(-100, m.Rel - 5);
                     return $"{m.Name}笑著拒絕了：「這塊地，我要定了。」";
@@ -288,7 +290,7 @@ namespace BorderLord.Core
                     if (G.Rand(g) < 0.45 + 0.1 * soldiers)
                     {
                         t.Sabotaged = true;
-                        m.Gold = Math.Max(0, m.Gold - 80);
+                        m.Gold = Math.Max(0, m.Gold - 80 * Data.K);
                         m.Rel = Math.Max(-100, m.Rel - 25);
                         if (G.Rand(g) < 0.3)
                         {
@@ -311,12 +313,12 @@ namespace BorderLord.Core
         }
 
         /// <summary>雙方的籌碼（給介面看大概）</summary>
-        public static double GuildScore(Game g, Talk t) => t.Offer / 50.0 + g.Trust / 25.0 + t.Bribe / 40.0;
+        public static double GuildScore(Game g, Talk t) => t.Offer / (50.0 * Data.K) + g.Trust / 25.0 + t.Bribe / (40.0 * Data.K);
         public static double RivalScore(Game g, Talk t)
         {
             var m = ById(g, t.Merchant);
             if (m == null) return 0;
-            return Math.Min(4, Math.Max(0, m.Gold) / 200.0) + 1.5 - (t.Sabotaged ? 2 : 0);
+            return Math.Min(4, Math.Max(0, m.Gold) / (200.0 * Data.K)) + 1.5 - (t.Sabotaged ? 2 : 0);
         }
 
         /// <summary>談判當天早上：決定用地給誰</summary>
@@ -342,7 +344,7 @@ namespace BorderLord.Core
                 g.Gold -= pay;
                 g.Plots.Add(new Tile(t.X, t.Y));
                 g.Story.Flags.Add("market_won");
-                log.Add($"📜 三方談判：市集用地交給公會（付給領主 {pay} 金幣）。在這塊地上申請的建築會直接通過。");
+                log.Add($"📜 三方談判：市集用地交給公會（付給領主 {G.Money(pay)}）。在這塊地上申請的建築會直接通過。");
                 if (m != null && !t.Deal) m.Rel = Math.Max(-100, m.Rel - 10);
             }
             else
