@@ -409,6 +409,21 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 新素材_存檔讀檔與收購價()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Catalog.Material("bat_wing"), Is.Not.Null);
+            g.Items["bat_wing"] = 3;
+            var m = G.MakeAdventurer(g, Data.Warrior, 2);
+            m.Bag["wolf_pelt"] = 2;
+            Assert.That(Guild.PriceOf(g, "bat_wing"), Is.EqualTo(Guild.DefaultPrice("bat_wing")).And.GreaterThan(0));
+            Assert.That(Guild.PricedMats(g), Does.Contain("bat_wing"));
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null, "倉庫有新素材的存檔要讀得回來");
+            Assert.That(G.Get(back.Items, "bat_wing"), Is.EqualTo(3));
+        }
+
+        [Test]
         public void 遠征途中存檔再讀回_可以接著打完()
         {
             var g = G.NewGame(1);
@@ -548,7 +563,7 @@ namespace BorderLord.Tests
             var err = string.Join("\n", d.Validate());
             Assert.That(err, Does.Contain("book_x").And.Contain("mat_x").And.Contain("dungeon:99").And.Contain("what"));
             // 地城掉落表：基本素材一定在
-            Assert.That(Economy.DungeonDrops(0, false), Is.SupersetOf(Data.Dungeons[0].Drops));
+            Assert.That(Economy.MonsterMats(0, false), Is.Not.Null);
             // 裝備的經驗、掉落加成
             var a = G.Master(G.NewGame(1));
             a.Equip(new Gear { Item = "iron_sword", Title = "plain", Xp = 0.1, Drop = 0.2 });

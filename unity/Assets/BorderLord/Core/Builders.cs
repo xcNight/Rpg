@@ -134,7 +134,7 @@ namespace BorderLord.Core
         {
             int ranches = Built(g, Data.Ranch);
             if (ranches == 0) return;
-            int price = G.Get(g.BuyPrice, Data.Hide);
+            int price = Guild.PriceOf(g, Data.Hide);
             if (price <= 0) return;
             int n = ranches * (1 + (int)(G.Rand(g) * 2));
             n = Math.Min(n, g.Gold / Math.Max(1, price));

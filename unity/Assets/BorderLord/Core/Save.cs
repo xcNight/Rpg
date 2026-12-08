@@ -122,7 +122,7 @@ namespace BorderLord.Core
             if (g.Day < 1 || !Finite(g.Time) || g.Time < 0 || g.Gold < 0 || g.Fame < 0) return false;
             if (g.Cleared < 0 || g.Cleared > Data.Dungeons.Length) return false;
             if (g.Ledger == null || g.Stats == null || g.Log == null || g.Reports == null || g.Dead == null) return false;
-            if (!ValidBag(g.Items, Data.MatList) || !ValidBag(g.Stock, Data.ItemList)) return false;
+            if (!ValidBag(g.Items, Data.Mats.Keys) || !ValidBag(g.Stock, Data.ItemList)) return false;
             if (g.Crafting == null || !g.Crafting.All(kv => Data.ShopList.Contains(kv.Key) && kv.Value != null && (Data.ItemList.Contains(kv.Value.Item) || Economy.IsGearItem(kv.Value.Item)) && Finite(kv.Value.T))) return false;
             if (g.CraftOff == null || !g.CraftOff.All(s => Data.ShopList.Contains(s))) return false;
             if (!Actions.MasterActions.ContainsKey(g.MasterAction ?? "")) return false;
@@ -173,10 +173,10 @@ namespace BorderLord.Core
             {
                 if (e == null || e.Dungeon < 0 || e.Dungeon >= Data.Dungeons.Length || !phases.Contains(e.Phase) || !results.Contains(e.Result)) return false;
                 if (e.Party == null || e.Left == null || e.Dead == null || e.Ko == null || e.Potions == null || e.Lines == null) return false;
-                if (!Finite(e.T) || !Finite(e.Gold) || !ValidBag(e.Items, Data.MatList)) return false;
+                if (!Finite(e.T) || !Finite(e.Gold) || !ValidBag(e.Items, Data.Mats.Keys)) return false;
             }
             // 委託與事件
-            if (g.Quests == null || !g.Quests.All(q => q != null && questKinds.Contains(q.Kind) && q.Target != null && q.Count >= 1 && ValidBag(q.Reward, Data.MatList))) return false;
+            if (g.Quests == null || !g.Quests.All(q => q != null && questKinds.Contains(q.Kind) && q.Target != null && q.Count >= 1 && ValidBag(q.Reward, Data.Mats.Keys))) return false;
             if (!g.Quests.All(q => questStatus.Contains(q.Status) && q.Bids != null && Finite(q.BidT) && q.Bids.All(b => b != null))) return false;
 
             // 櫃台、團隊、工人
@@ -185,8 +185,8 @@ namespace BorderLord.Core
             if (!g.Teams.All(t => t != null && t.Name != null && t.Members != null)) return false;
             if (!g.Workers.Concat(g.WorkerCands).All(w => w != null && w.Name != null && w.Skill >= 1 && w.Skill <= 3 && (w.Post == null || Guild.AllPosts.Contains(w.Post)))) return false;
             if (!g.Jobs.All(j => j != null && Guild.Posts.Contains(j.Kind) && Finite(j.Wait))) return false;
-            if (!ValidBag(g.BuyPrice, Data.MatList) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
-            if (!g.Members.All(m => ValidBag(m.Bag, Data.MatList) && m.Debt >= 0)) return false;
+            if (!ValidBag(g.BuyPrice, Data.Mats.Keys) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
+            if (!g.Members.All(m => ValidBag(m.Bag, Data.Mats.Keys) && m.Debt >= 0)) return false;
             if (g.Prices == null || !g.Prices.All(kv => Economy.PricedShops.Contains(kv.Key) && Finite(kv.Value) && kv.Value >= Economy.PriceMin - 1e-9 && kv.Value <= Economy.PriceMax + 1e-9)) return false;
             if (g.Scouts == null || g.ScoutCands == null || g.SoldierCands == null || g.ScoutReports == null) return false;
             if (!g.Scouts.Concat(g.ScoutCands).All(x => x != null && x.Name != null && x.Skill >= 1 && x.Skill <= 3 && Finite(x.Left) && (x.Region == null || Data.FieldList.Contains(x.Region)))) return false;
