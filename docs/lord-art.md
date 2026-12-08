@@ -123,11 +123,11 @@ art/
 | 人物 | 檔名 |
 |---|---|
 | 公會長（主角） | `master.png` |
-| 領主莉瑟爾 | `noble.png` |
-| 凱（破曉之刃） | `warrior.png`（沿用戰士） |
-| 守兵隊長拜倫 | `knight.png` |
-| 流浪鐵匠葛妲 | `smith.png` |
-| 金秤商會馬爾科 | `merchant.png` |
+| 領主艾莉諾 | `noble.png` |
+| 提歐（破曉之刃） | `warrior.png`（沿用戰士） |
+| 守兵隊長哈爾德 | `knight.png` |
+| 流浪鐵匠瑪格 | `smith.png` |
+| 金秤商會奧斯瓦德 | `merchant.png` |
 | 灰袍旅人（守門人） | `keeper.png` |
 
 之後的章節加入新人物時，會再補進這張表。

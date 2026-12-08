@@ -64,7 +64,7 @@ namespace BorderLord.Core
             ("艾德溫", "香料商", Data.Tavern, 1.05, 0.45),
             ("露娜", "藥草商", Data.Apothecary, 0.95, 0.55),
             ("布魯諾", "旅店老闆", Data.Inn, 1.0, 0.4),
-            ("薇拉", "裁縫", Data.Armor, 1.1, 0.5),
+            ("茉兒", "裁縫", Data.Armor, 1.1, 0.5),
         };
 
         /// <summary>每天：城鎮規模變大時，有新的商人來開店（第二章之後）；規模變化寫進日誌</summary>
@@ -75,7 +75,7 @@ namespace BorderLord.Core
             int want = Math.Min(World.MaxExpand, g.Stage);
             if (want <= g.Expand) return;
             g.Expand = want;
-            log.Add($"🧱 領主{Town.LordName}下令把城牆往外推，石溪鎮擴建了！可以蓋建築與鋪路的範圍變大。");
+            log.Add($"🧱 領主{Town.LordName}下令把城牆往外推，霜溪鎮擴建了！可以蓋建築與鋪路的範圍變大。");
         }
 
         public static void Daily(Game g, List<string> log)
@@ -83,7 +83,7 @@ namespace BorderLord.Core
             int stage = Stage(g);
             if (stage > g.Stage)
             {
-                log.Add($"🏘️ 石溪鎮的規模成長了：從「{Stages[g.Stage]}」變成「{Stages[stage]}」！領主會蓋更多民宅，也會有更多人來。");
+                log.Add($"🏘️ 霜溪鎮的規模成長了：從「{Stages[g.Stage]}」變成「{Stages[stage]}」！領主會蓋更多民宅，也會有更多人來。");
                 g.Stage = stage;
             }
             Expand(g, log);
@@ -100,7 +100,7 @@ namespace BorderLord.Core
                 g.Merchants.Remove(mer);
                 return;
             }
-            log.Add($"🛒 {pick.title}{pick.name}看石溪鎮越來越熱鬧，來開了一間{Data.Buildings[pick.shop].Name}。");
+            log.Add($"🛒 {pick.title}{pick.name}看霜溪鎮越來越熱鬧，來開了一間{Data.Buildings[pick.shop].Name}。");
         }
     }
 }

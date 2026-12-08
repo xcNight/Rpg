@@ -633,6 +633,39 @@ namespace BorderLord.Tests
     public class 存檔
     {
         [Test]
+        public void 舊存檔的人名換成新名字()
+        {
+            var g = G.NewGame(1);
+            DevTools.JumpTo(g, 3);
+            g.Story.Showing = null;
+            G.Master(g).Name = "諾亞";
+            g.Members.First(m => m.Name == "提歐").Name = "凱";
+            var rock = G.MakeAdventurer(g, Data.Warrior, 8);
+            rock.Name = "洛克";
+            rock.Soldier = true;
+            g.Members.Add(rock);
+            g.Side["rock_last"] = SideQuests.Active;
+            var other = G.MakeAdventurer(g, Data.Archer, 3);
+            other.Name = "洛克";
+            g.Members.Add(other);
+            foreach (var m in g.Merchants)
+            {
+                if (m.Name == "瑪格") m.Name = "葛妲";
+                if (m.Name == "奧斯瓦德") m.Name = "馬爾科";
+            }
+            g.Story.Flags.Add("left:薇拉");
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(G.Master(back).Name, Is.EqualTo("賽恩"));
+            Assert.That(back.Members.Any(m => m.Name == "提歐"), Is.True);
+            Assert.That(back.Members.Single(m => m.Id == rock.Id).Name, Is.EqualTo("格倫"));
+            // 一般冒險者剛好也叫洛克的，不換
+            Assert.That(back.Members.Single(m => m.Id == other.Id).Name, Is.EqualTo("洛克"));
+            Assert.That(back.Merchants.Select(m => m.Name), Does.Contain("瑪格").And.Not.Contain("葛妲").And.Not.Contain("馬爾科"));
+            Assert.That(back.Story.Flags, Does.Contain("left:茉兒"));
+        }
+
+        [Test]
         public void 存檔代碼_匯出再匯入內容相同()
         {
             var g = G.NewGame(9);
@@ -707,7 +740,7 @@ namespace BorderLord.Tests
             });
             Assert.That(Lang.T("倉庫"), Is.EqualTo("Storage"));
             Assert.That(Lang.T("金幣 120"), Is.EqualTo("Gold 120"));
-            Assert.That(Lang.T("凱和洛克吵了起來。"), Is.EqualTo("洛克 and 凱 are fighting."));
+            Assert.That(Lang.T("提歐和格倫吵了起來。"), Is.EqualTo("格倫 and 提歐 are fighting."));
             // 佔位裡的字也會翻
             Assert.That(Lang.T("身上的素材：礦石"), Is.EqualTo("Carrying: Ore"));
             Assert.That(Lang.T("倉庫\n金幣 5"), Is.EqualTo("Storage\nGold 5"));
@@ -1256,7 +1289,7 @@ namespace BorderLord.Tests
         {
             var g = WithMerchants();
             Assert.That(g.Merchants.Count, Is.EqualTo(2));
-            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            var marco = g.Merchants.Single(m => m.Name == "奧斯瓦德");
             Assert.That(Merchants.ShopsOf(g, marco).Count, Is.EqualTo(2));
             Assert.That(G.LevelOf(g, Data.Armor), Is.EqualTo(0));
             // 公會還是可以申請自己的防具店
@@ -1267,7 +1300,7 @@ namespace BorderLord.Tests
         public void 市集用地談判_協調成功就由公會拿下()
         {
             var g = WithMerchants();
-            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            var marco = g.Merchants.Single(m => m.Name == "奧斯瓦德");
             marco.Rel = 50;
             Merchants.StartTalk(g, marco, new List<string>());
             Assert.That(g.Talk, Is.Not.Null);
@@ -1290,7 +1323,7 @@ namespace BorderLord.Tests
         public void 市集用地談判_對手籌碼多時商人拿下並開店()
         {
             var g = WithMerchants();
-            var marco = g.Merchants.Single(m => m.Name == "馬爾科");
+            var marco = g.Merchants.Single(m => m.Name == "奧斯瓦德");
             marco.Gold = 5000;
             g.Trust = 0;
             Merchants.StartTalk(g, marco, new List<string>());
@@ -1305,7 +1338,7 @@ namespace BorderLord.Tests
         public void 合夥每天分紅_收購商人的店()
         {
             var g = WithMerchants();
-            var gerda = g.Merchants.Single(m => m.Name == "葛妲");
+            var gerda = g.Merchants.Single(m => m.Name == "瑪格");
             Assert.That(Merchants.WhyNotPartner(g, gerda.Id), Does.Contain("關係"));
             gerda.Rel = 40;
             Merchants.Partner(g, gerda.Id);
@@ -1334,7 +1367,7 @@ namespace BorderLord.Tests
             Story.Check(g);
             Assert.That(g.Story.Showing, Is.EqualTo("ch2_end"));
             Story.Finish(g, 2);
-            Assert.That(g.Merchants.Any(m => m.Name == "馬爾科"), Is.False);
+            Assert.That(g.Merchants.Any(m => m.Name == "奧斯瓦德"), Is.False);
             Assert.That(g.Buildings.Count(b => b.Owner == Data.OwnerGuild && (b.Id == Data.Armor || b.Id == Data.Tavern)), Is.EqualTo(2));
             Assert.That(g.Story.Chapter, Is.EqualTo(3));
         }
@@ -1556,7 +1589,7 @@ namespace BorderLord.Tests
 
         // ── 支線 ──
         [Test]
-        public void 支線_凱的成長_提出接受完成()
+        public void 支線_提歐的成長_提出接受完成()
         {
             var g = G.NewGame(1);
             Story.Check(g);
@@ -1565,12 +1598,12 @@ namespace BorderLord.Tests
             g.Story.Chapter = 1;
             Story.Check(g);
             Assert.That(SideQuests.Status(g, "kai_first"), Is.EqualTo(SideQuests.Offered));
-            Assert.That(SideQuests.HasOffer(g, "凱"), Is.True);
+            Assert.That(SideQuests.HasOffer(g, "提歐"), Is.True);
             g.Story.Showing = null;
             SideQuests.Accept(g, "kai_first");
             Assert.That(g.Story.Showing, Is.EqualTo("side_offer:kai_first"));
             Story.Finish(g);
-            var kai = g.Members.First(m => m.Name == "凱");
+            var kai = g.Members.First(m => m.Name == "提歐");
             kai.Weapon = 2;
             kai.Armor = 2;
             G.GainXp(kai, 2000);
@@ -1639,7 +1672,7 @@ namespace BorderLord.Tests
             Assert.That(SideQuests.Status(g, "rock_last"), Is.EqualTo(SideQuests.Offered));
             Assert.That(SideQuests.Status(g, "gerda_hammer"), Is.EqualTo(SideQuests.Offered));
             SideQuests.Accept(g, "rock_last");
-            var rock = g.Members.Single(m => m.Name == "洛克");
+            var rock = g.Members.Single(m => m.Name == "格倫");
             Assert.That(rock.Soldier, Is.True);
             SideQuests.OnDungeonClear(g, 3, new List<int> { G.MasterId, rock.Id });
             SideQuests.Accept(g, "gerda_hammer");

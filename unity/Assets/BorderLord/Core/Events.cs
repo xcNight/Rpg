@@ -224,7 +224,7 @@ namespace BorderLord.Core
             ["lord_feast"] = new EventDef
             {
                 Title = "🍷 領主的宴會",
-                Text = (g, e) => "莉瑟爾在宅邸舉辦宴會，邀請鎮上的頭面人物，你也收到了請帖。",
+                Text = (g, e) => "艾莉諾在宅邸舉辦宴會，邀請鎮上的頭面人物，你也收到了請帖。",
                 Weight = g => g.Story.Chapter >= 1 ? 1.5 : 0,
                 Choices = new[]
                 {
@@ -264,7 +264,7 @@ namespace BorderLord.Core
             ["refugees"] = new EventDef
             {
                 Title = "🏚️ 難民",
-                Text = (g, e) => "一群逃離魔物的村民來到城門口，希望在石溪鎮落腳。",
+                Text = (g, e) => "一群逃離魔物的村民來到城門口，希望在霜溪鎮落腳。",
                 Weight = g => g.Day >= 15 ? 1.5 : 0,
                 Choices = new[]
                 {
@@ -362,7 +362,7 @@ namespace BorderLord.Core
                             return "他招出魔物的動向，守兵趕緊做了準備。";
                         },
                     },
-                    new Choice { Label = "交給拜倫隊長（信任度 +3）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 3); return "拜倫把他關進了地牢。"; } },
+                    new Choice { Label = "交給哈爾德隊長（信任度 +3）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 3); return "哈爾德把他關進了地牢。"; } },
                 },
             },
 
@@ -444,7 +444,7 @@ namespace BorderLord.Core
                             if (G.Rand(g) < 0.4)
                             {
                                 string n = Leave(g, e.Who[0]);
-                                if (n != null) return $"{n}連夜逃出了石溪鎮。";
+                                if (n != null) return $"{n}連夜逃出了霜溪鎮。";
                             }
                             var m = Who(g, e, 0);
                             if (m != null) m.Gold = 0;
@@ -616,7 +616,7 @@ namespace BorderLord.Core
                 Choices = new[]
                 {
                     new Choice { Label = "賣給收藏家（金幣 +150）", Why = Ok, Run = (g, e) => { g.Gold += 150; return "收藏家開心地把石像運走了。"; } },
-                    new Choice { Label = "獻給領主（信任度 +6）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 6); return "莉瑟爾說這跟她父親的研究有關。"; } },
+                    new Choice { Label = "獻給領主（信任度 +6）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 6); return "艾莉諾說這跟她父親的研究有關。"; } },
                     new Choice { Label = "擺在公會大廳（聲望 +4）", Why = Ok, Run = (g, e) => { g.Fame += 4; return "來訪的冒險者都會停下來看。"; } },
                 },
             },
@@ -668,7 +668,7 @@ namespace BorderLord.Core
                             return "買到了兩顆魔晶，沒人發現。";
                         },
                     },
-                    new Choice { Label = "向守兵檢舉（信任度 +4）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 4); return "走私商人被趕出了石溪鎮。"; } },
+                    new Choice { Label = "向守兵檢舉（信任度 +4）", Why = Ok, Run = (g, e) => { Town.AddTrust(g, 4); return "走私商人被趕出了霜溪鎮。"; } },
                     No("當作沒看到", "他摸摸鼻子走了。"),
                 },
             },

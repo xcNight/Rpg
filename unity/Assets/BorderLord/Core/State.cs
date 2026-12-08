@@ -457,12 +457,12 @@ namespace BorderLord.Core
                 Trust = Town.StartTrust,
             };
             g.NextUid = 3;
-            var lordA = new Adventurer { Id = MasterId, Name = "諾亞", Cls = Data.Master, Lv = 1, Joined = 1 };
+            var lordA = new Adventurer { Id = MasterId, Name = "賽恩", Cls = Data.Master, Lv = 1, Joined = 1 };
             lordA.Hp = MaxHp(lordA);
             g.Members.Add(lordA);
-            // 開局兩位：一位戰士（凱）與一位隨機職業，組成第一支冒險團隊「破曉之刃」
+            // 開局兩位：一位戰士（提歐）與一位隨機職業，組成第一支冒險團隊「破曉之刃」
             var kai = MakeAdventurer(g, Data.Warrior, 1);
-            kai.Name = "凱";
+            kai.Name = "提歐";
             g.Members.Add(kai);
             g.Members.Add(MakeAdventurer(g, Pick(g, Data.HireClasses.Where(c => c != Data.Warrior).ToList()), 1));
             var team = new Team { Id = g.NextId++, Name = "破曉之刃", Members = new List<int> { g.Members[1].Id, g.Members[2].Id } };
@@ -476,7 +476,7 @@ namespace BorderLord.Core
             var log = new List<string>();
             Quests.LordQuest(g, log);
             foreach (var line in log) AddLog(g, line);
-            AddLog(g, "你在石溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
+            AddLog(g, "你在霜溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。");
             return g;
         }
 

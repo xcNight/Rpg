@@ -66,18 +66,18 @@ namespace BorderLord.Core
         public const int ShopUpkeep = 3;
 
         // ── 進駐 ──
-        /// <summary>第二章開始時：流浪鐵匠葛妲與金秤商會的馬爾科進駐</summary>
+        /// <summary>第二章開始時：流浪鐵匠瑪格與金秤商會的奧斯瓦德進駐</summary>
         public static void StoryArrivals(Game g)
         {
             if (g.Merchants.Count > 0) return;
-            var gerda = new Merchant { Id = g.NextId++, Name = "葛妲", Title = "流浪鐵匠", Rel = 20, Gold = 300, PriceMul = 1.0, BuyRate = 0.5 };
-            var marco = new Merchant { Id = g.NextId++, Name = "馬爾科", Title = "金秤商會", Rel = -10, Gold = 900, PriceMul = 0.85, BuyRate = 0.6, Rival = true };
+            var gerda = new Merchant { Id = g.NextId++, Name = "瑪格", Title = "流浪鐵匠", Rel = 20, Gold = 300, PriceMul = 1.0, BuyRate = 0.5 };
+            var marco = new Merchant { Id = g.NextId++, Name = "奧斯瓦德", Title = "金秤商會", Rel = -10, Gold = 900, PriceMul = 0.85, BuyRate = 0.6, Rival = true };
             g.Merchants.Add(gerda);
             g.Merchants.Add(marco);
             OpenShop(g, gerda, Data.Weapon);
             OpenShop(g, marco, Data.Armor);
             OpenShop(g, marco, Data.Tavern);
-            G.AddLog(g, "🛒 流浪鐵匠葛妲與金秤商會的馬爾科來到石溪鎮開店。");
+            G.AddLog(g, "🛒 流浪鐵匠瑪格與金秤商會的奧斯瓦德來到霜溪鎮開店。");
         }
 
         /// <summary>商人開店（領主直接批准；位置靠城鎮邊緣）</summary>
@@ -135,7 +135,7 @@ namespace BorderLord.Core
                 // 錢用光就收店離開
                 if (m.Gold < -200 || (shops.Count == 0 && !m.Rival))
                 {
-                    Leave(g, m, $"{m.Title}{m.Name}經營不下去，收店離開了石溪鎮。");
+                    Leave(g, m, $"{m.Title}{m.Name}經營不下去，收店離開了霜溪鎮。");
                     continue;
                 }
             }

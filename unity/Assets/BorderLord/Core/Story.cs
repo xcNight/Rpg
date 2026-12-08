@@ -95,12 +95,12 @@ namespace BorderLord.Core
             {
                 case You: return new Speaker { Name = G.Master(g).Name, Look = Data.Master };
                 case Lord: return new Speaker { Name = "領主 " + Town.LordName, Look = "noble" };
-                case Kai: return new Speaker { Name = "凱（破曉之刃）", Look = Data.Warrior };
-                case Byron: return new Speaker { Name = "守兵隊長 拜倫", Look = "knight" };
-                case Gerda: return new Speaker { Name = "流浪鐵匠 葛妲", Look = "smith" };
-                case Marco: return new Speaker { Name = "金秤商會 馬爾科", Look = "merchant" };
+                case Kai: return new Speaker { Name = "提歐（破曉之刃）", Look = Data.Warrior };
+                case Byron: return new Speaker { Name = "守兵隊長 哈爾德", Look = "knight" };
+                case Gerda: return new Speaker { Name = "流浪鐵匠 瑪格", Look = "smith" };
+                case Marco: return new Speaker { Name = "金秤商會 奧斯瓦德", Look = "merchant" };
                 case Keeper: return new Speaker { Name = "灰袍旅人", Look = "keeper" };
-                case Rock: return new Speaker { Name = "老冒險者 洛克", Look = "veteran" };
+                case Rock: return new Speaker { Name = "老冒險者 格倫", Look = "veteran" };
                 default: return new Speaker { Name = null, Look = null };
             }
         }
@@ -113,7 +113,7 @@ namespace BorderLord.Core
         static StoryLine Gd(string t) => new StoryLine(Gerda, t);
         static StoryLine Mc(string t) => new StoryLine(Marco, t);
         static StoryLine Kp(string t) => new StoryLine(Keeper, t);
-        static Merchant MarcoOf(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "馬爾科");
+        static Merchant MarcoOf(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "奧斯瓦德");
         /// <summary>趁醜聞收購金秤商會所有的店：半價</summary>
         public static int MarcoBuyout(Game g)
         {
@@ -137,15 +137,15 @@ namespace BorderLord.Core
                 When = g => true,
                 Lines = new[]
                 {
-                    N("半個月前，魔物大軍從北方的山裡湧出，一路打到邊境的石溪鎮。王都的人都說：北境戰爭開打了。"),
+                    N("半個月前，魔物大軍從北方的山裡湧出，一路打到邊境的霜溪鎮。王都的人都說：北境戰爭開打了。"),
                     N("你的白帆商會剛被大商會擠出王都，只剩最後幾車貨。打仗的地方，糧食和藥水最好賣，你決定賭一把，往北走。"),
                     N("……然後在山路上，撞見了魔物的隊伍。"),
                     Y("貨車不要了！大家分開跑！"),
                     N("等你回過神來，貨沒了，身邊的夥伴一個也不剩。"),
                     B("那邊還有一個活的！快，把人拖進來！"),
-                    N("你被石溪鎮的守兵救進鎮裡。城牆塌了一半，房子燒得只剩骨架。"),
+                    N("你被霜溪鎮的守兵救進鎮裡。城牆塌了一半，房子燒得只剩骨架。"),
                     N("廢墟中央，一位年輕的領主正帶著所剩無幾的鎮民清理瓦礫。她的父親在守城時戰死了。"),
-                    L("行商？石溪鎮已經沒有東西可以賣你了。"),
+                    L("行商？霜溪鎮已經沒有東西可以賣你了。"),
                     Y("……我也沒有東西可以賣了。不過做生意的本事還在。"),
                     Y("鎮外到處都是魔物，卻沒有冒險者落腳的地方。讓我在這裡成立冒險者公會吧。"),
                     L("……公會？前幾年也有人這麼說，收了錢就跑了。"),
@@ -161,7 +161,7 @@ namespace BorderLord.Core
                 When = g => SeenScene(g, "arrive") && g.Day >= 1 && g.Time >= Sim.DaySeconds * 2 / 24 && g.Teams.Any(t => t.Name == "破曉之刃"),
                 Lines = new[]
                 {
-                    K("你就是新來的公會長？我是凱，我們是冒險團隊「破曉之刃」！"),
+                    K("你就是新來的公會長？我是提歐，我們是冒險團隊「破曉之刃」！"),
                     K("聽說公會要開張了。有工作就交給我們吧，什麼魔物都不怕！"),
                     Y("很好。領主有一件委託：清除鎮外的哥布林。我會在櫃台公告招標。"),
                     N("委託要先「受理」，櫃台開標後，冒險團隊會依自己的把握開價投標。把委託交給團隊後，委託金扣掉團隊的標價，就是公會的收入。"),
@@ -187,7 +187,7 @@ namespace BorderLord.Core
                 Lines = new[]
                 {
                     L("那塊地就交給你了。別讓我後悔。"),
-                    Y("謝謝領主大人。等著看吧，石溪鎮會熱鬧起來的。"),
+                    Y("謝謝領主大人。等著看吧，霜溪鎮會熱鬧起來的。"),
                 },
             },
             new StoryScene
@@ -238,7 +238,7 @@ namespace BorderLord.Core
                 When = g => SeenScene(g, "ch1_start") && g.Day >= 2,
                 Lines = new[]
                 {
-                    B("聽說你當上公會長了。……那天把你從山路上拖回來的就是我，拜倫，鎮上守兵的隊長。"),
+                    B("聽說你當上公會長了。……那天把你從山路上拖回來的就是我，哈爾德，鎮上守兵的隊長。"),
                     B("救你是我的職責，不代表我信任冒險者。拿錢辦事的傭兵，出了事第一個逃跑。我不會把鎮上的安全交給他們。"),
                     Y("那公會就自己養一批靠得住的人。"),
                     B("……說得好聽。我等著看。"),
@@ -281,9 +281,9 @@ namespace BorderLord.Core
                 Lines = new[]
                 {
                     N("第二章　金秤商會"),
-                    N("商路暢通之後，石溪鎮來了兩位外地的商人。"),
-                    Gd("我是葛妲，打鐵的。這一帶的礦石不錯，我就在這裡落腳了。有好貨記得賣給我。"),
-                    Mc("在下馬爾科，金秤商會在邊境的代表。公會長，以後還請多多指教。"),
+                    N("商路暢通之後，霜溪鎮來了兩位外地的商人。"),
+                    Gd("我是瑪格，打鐵的。這一帶的礦石不錯，我就在這裡落腳了。有好貨記得賣給我。"),
+                    Mc("在下奧斯瓦德，金秤商會在邊境的代表。公會長，以後還請多多指教。"),
                     N("外來商人會開店跟公會搶客人，也會向冒險者收購素材。出價比公會高，冒險者就會賣給他們。"),
                     L("市集旁邊那塊地，公會和金秤商會都想要？……那就兩天後，三方一起談。"),
                     N("談判前可以私下行動：送禮給領主、和對手協調，或派公會兵去搗亂。每一種都有風險。到「建設」面板查看談判。"),
@@ -340,12 +340,12 @@ namespace BorderLord.Core
                             Town.AddTrust(g, 10);
                             g.Story.Flags.Add("exposed");
                             var m = MarcoOf(g);
-                            if (m != null) Merchants.Leave(g, m, "金秤商會偷挖礦坑的事被揭發，馬爾科被趕出了石溪鎮，商會的店被領主查封。");
+                            if (m != null) Merchants.Leave(g, m, "金秤商會偷挖礦坑的事被揭發，奧斯瓦德被趕出了霜溪鎮，商會的店被領主查封。");
                         },
                     },
                     new StoryChoice
                     {
-                        Label = "私下交易：要馬爾科合作，換取沉默（得到 200 金幣）",
+                        Label = "私下交易：要奧斯瓦德合作，換取沉默（得到 200 金幣）",
                         Run = g =>
                         {
                             g.Story.Flags.Add("secret_deal");
@@ -356,7 +356,7 @@ namespace BorderLord.Core
                                 m.Partner = true;
                                 m.Rel = 60;
                             }
-                            G.AddLog(g, "🤝 你和馬爾科私下達成了協議。這件事最好別讓領主知道……");
+                            G.AddLog(g, "🤝 你和奧斯瓦德私下達成了協議。這件事最好別讓領主知道……");
                         },
                     },
                     new StoryChoice
@@ -371,7 +371,7 @@ namespace BorderLord.Core
                             foreach (var b in Merchants.ShopsOf(g, m)) b.Owner = Data.OwnerGuild;
                             g.Story.Flags.Add("acquired");
                             g.Story.Flags.Add("bought_marco");
-                            Merchants.Leave(g, m, $"你用 {price} 金幣買下了金秤商會在石溪鎮的店。馬爾科不甘心地離開了。");
+                            Merchants.Leave(g, m, $"你用 {price} 金幣買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。");
                         },
                     },
                 },
@@ -387,7 +387,7 @@ namespace BorderLord.Core
                     N("第三章　邊境的威脅"),
                     N("最近，偵察兵在荒地與森林都看到成群的魔物往南移動。"),
                     B("不對勁。魔物不會無緣無故成群行動……牠們是被什麼東西趕出來的。"),
-                    B("偵察兵說，三天後的晚上，牠們會到石溪鎮。"),
+                    B("偵察兵說，三天後的晚上，牠們會到霜溪鎮。"),
                     N("突襲：魔物會在晚上攻進城鎮。鎮上的冒險者、公會兵、公會長和守兵會一起防守；參戰的團隊依擊倒數分到領主的獎金，戰利品各自拿。"),
                     N("偵察兵出外探查時，可能提前發現下一次突襲。有預警的話，冒險者會留在鎮上準備。"),
                 },
@@ -457,7 +457,7 @@ namespace BorderLord.Core
                 When = g => SeenScene(g, "ch4_start") && Has(g, "exposed"),
                 Lines = new[]
                 {
-                    N("另一方面，被趕出石溪鎮的馬爾科，帶著一群傭兵回來了。"),
+                    N("另一方面，被趕出霜溪鎮的奧斯瓦德，帶著一群傭兵回來了。"),
                     Mc("公會長，你毀了我在邊境的生意。這筆帳，今天一起算！"),
                     B("傭兵兩天後的晚上會攻過來。準備迎戰！"),
                 },
@@ -517,7 +517,7 @@ namespace BorderLord.Core
                     N("深淵之主倒下，守門人用魔晶重新封住了深淵之門。"),
                     Kp("……做得好。對了，這封信是我在山路上救起的人託我轉交的。"),
                     Y("這是……白帆夥伴的字跡！他們還活著，往南方去了……"),
-                    L("石溪鎮欠你一份情。從今天起，公會擁有王國授予的邊境特許狀。"),
+                    L("霜溪鎮欠你一份情。從今天起，公會擁有王國授予的邊境特許狀。"),
                     B("以後鎮上的安全，就交給守兵和公會一起守吧。"),
                     N("主線完成！公會與城鎮會繼續成長，你可以一直經營下去。"),
                 },
@@ -657,7 +657,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_pact",
-                Text = g => "和拜倫簽訂城防協議",
+                Text = g => "和哈爾德簽訂城防協議",
                 Show = g => SeenScene(g, "first_raid_done"),
                 Done = g => Has(g, "pact"),
             },
@@ -699,7 +699,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_free",
-                Text = g => "自由經營：讓公會與石溪鎮繼續成長",
+                Text = g => "自由經營：讓公會與霜溪鎮繼續成長",
                 Show = g => Has(g, "main_done"),
                 Done = null,
             },

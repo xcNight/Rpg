@@ -52,6 +52,28 @@ namespace BorderLord.Core
             }
         }
 
+        /// <summary>人名、地名定稿前的存檔：把舊名字換成新名字（支線用名字找人，不換的話進行中的支線會失敗）</summary>
+        static void RenameOld(Game g)
+        {
+            if (g.Members != null)
+                foreach (var m in g.Members)
+                {
+                    if (m == null) continue;
+                    if (m.Id == G.MasterId && m.Name == "諾亞") m.Name = "賽恩";
+                    else if (m.Name == "凱" && !m.Soldier) m.Name = "提歐";
+                    // 隨機名字表裡也有「洛克」：只換支線「老兵的最後一戰」加入的那位公會兵
+                    else if (m.Name == "洛克" && m.Soldier && g.Side != null && g.Side.ContainsKey("rock_last")) m.Name = "格倫";
+                }
+            var merchants = new Dictionary<string, string> { ["葛妲"] = "瑪格", ["馬爾科"] = "奧斯瓦德", ["薇拉"] = "茉兒" };
+            if (g.Merchants != null)
+                foreach (var m in g.Merchants)
+                    if (m != null && m.Name != null && merchants.TryGetValue(m.Name, out var nn)) m.Name = nn;
+            if (g.Story?.Flags != null)
+                for (int i = 0; i < g.Story.Flags.Count; i++)
+                    foreach (var kv in merchants)
+                        if (g.Story.Flags[i] == "left:" + kv.Key) g.Story.Flags[i] = "left:" + kv.Value;
+        }
+
         public static Game Deserialize(string text)
         {
             Game g;
@@ -65,6 +87,7 @@ namespace BorderLord.Core
             }
             try
             {
+                if (g != null) RenameOld(g);
                 return Valid(g) ? g : null;
             }
             catch (Exception)

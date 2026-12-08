@@ -241,7 +241,7 @@ namespace BorderLord.Core
             G.AddLog(g, $"婉拒了{v.Name}的登記。");
         }
 
-        static readonly string[] teamNames = { "銀狼團", "鐵砧兄弟", "星火小隊", "灰鴉", "霧行者", "石溪守望", "赤楓", "風語者", "白橡", "黃昏旅團", "北境獵人", "藍燕", "琥珀之心", "荒原之歌" };
+        static readonly string[] teamNames = { "銀狼團", "鐵砧兄弟", "星火小隊", "灰鴉", "霧行者", "霜溪守望", "赤楓", "風語者", "白橡", "黃昏旅團", "北境獵人", "藍燕", "琥珀之心", "荒原之歌" };
 
         public static string NewTeamName(Game g)
         {

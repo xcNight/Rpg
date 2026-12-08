@@ -15,7 +15,7 @@ namespace BorderLord.Core
         public int Count, Rank;
         /// <summary>有沒有被偵察兵提前發現</summary>
         public bool Warned;
-        /// <summary>被趕走的馬爾科帶來的傭兵（第四章）</summary>
+        /// <summary>被趕走的奧斯瓦德帶來的傭兵（第四章）</summary>
         public bool Mercs;
         public bool Active;
         /// <summary>已經出現的魔物數量</summary>
@@ -66,7 +66,7 @@ namespace BorderLord.Core
             if (r == null || r.Warned || r.Active || r.Day - g.Day > 3) return null;
             if (G.Rand(g) >= 0.4 + 0.15 * s.Skill) return null;
             r.Warned = true;
-            return $"發現大約 {r.Count} 隻魔物正往石溪鎮移動，第 {r.Day} 天晚上 {r.Hour} 點會攻來！";
+            return $"發現大約 {r.Count} 隻魔物正往霜溪鎮移動，第 {r.Day} 天晚上 {r.Hour} 點會攻來！";
         }
 
         /// <summary>今天會有預警過的突襲：冒險者留在鎮上準備</summary>
@@ -78,7 +78,7 @@ namespace BorderLord.Core
         {
             var r = g.Raid;
             r.Active = true;
-            string who = r.Mercs ? "馬爾科帶著傭兵攻進石溪鎮！" : "魔物攻進石溪鎮！";
+            string who = r.Mercs ? "奧斯瓦德帶著傭兵攻進霜溪鎮！" : "魔物攻進霜溪鎮！";
             if (Guild.IsOpen(g) || Guild.NightWatch(g))
             {
                 G.AddLog(g, $"⚔️ {who}" + (Guild.IsOpen(g) ? "" : "值夜的工人立刻敲鐘，") + "公會發布緊急委託，鎮上的人一起迎戰！");
@@ -121,7 +121,7 @@ namespace BorderLord.Core
             if (WhyNotPact(g) != null) return;
             if (g.Trust < 40) g.Gold -= PactCost;
             g.Story.Flags.Add("pact");
-            G.AddLog(g, "🛡️ 和守兵隊長拜倫簽訂了城防協議：突襲時守兵聽公會長指揮，戰力提高。");
+            G.AddLog(g, "🛡️ 和守兵隊長哈爾德簽訂了城防協議：突襲時守兵聽公會長指揮，戰力提高。");
         }
 
         /// <summary>突襲結束：發獎金、算信任與聲望</summary>

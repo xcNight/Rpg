@@ -8,7 +8,7 @@ namespace BorderLord.Core
 {
     public static class Town
     {
-        public const string LordName = "莉瑟爾";
+        public const string LordName = "艾莉諾";
         public const double StartTrust = 20;
         public const string Pending = "pending", Conditional = "conditional";
         /// <summary>同時最多幾件申請</summary>

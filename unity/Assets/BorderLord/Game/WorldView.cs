@@ -292,8 +292,8 @@ namespace BorderLord.App
                 {
                     int queue = g.Jobs.Count;
                     string text = !Guild.IsOpen(g) ? "打烊中" : queue > 0 ? $"櫃台排隊 {queue}" : null;
-                    // 拜倫、灰袍旅人不是城裡的單位：有支線可接時標在公會門口
-                    var visitors = new[] { "拜倫", "灰袍旅人" }.Where(n => SideQuests.HasOffer(g, n)).ToList();
+                    // 哈爾德、灰袍旅人不是城裡的單位：有支線可接時標在公會門口
+                    var visitors = new[] { "哈爾德", "灰袍旅人" }.Where(n => SideQuests.HasOffer(g, n)).ToList();
                     if (visitors.Count > 0) text = $"！{string.Join("、", visitors)}在門口等你" + (text != null ? "・" + text : "");
                     if (text != null) Labels.Add(new WorldLabel { Pos = new Vector3(b.X + s.W / 2f, -b.Y + 1.2f, 0), Text = text, Color = new Color(1, 0.93f, 0.75f), Size = 20, Alpha = 1 });
                 }

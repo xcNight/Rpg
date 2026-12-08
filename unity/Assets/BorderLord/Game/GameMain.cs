@@ -309,7 +309,7 @@ namespace BorderLord.App
         string lastLog;
         static readonly (string prefix, string sfx)[] logSfx =
         {
-            ("⬆️", "levelup"), ("📋 委託完成", "quest"), ("⚔️ 魔物攻進", "alarm"), ("⚔️ 馬爾科", "alarm"), ("💥", "alarm"),
+            ("⬆️", "levelup"), ("📋 委託完成", "quest"), ("⚔️ 魔物攻進", "alarm"), ("⚔️ 奧斯瓦德", "alarm"), ("💥", "alarm"),
             ("💀", "death"), ("🛒", "coin"), ("🔨", "build"), ("✅", "build"), ("📝", "hire"), ("👷", "hire"), ("🛡️ 守住", "victory"), ("🎉", "victory"),
         };
 

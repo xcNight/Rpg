@@ -2020,7 +2020,7 @@ namespace BorderLord.App
             items.Add(new Item
             {
                 Kind = Item.Card,
-                Title = $"石溪{Growth.Stages[stage]}",
+                Title = $"霜溪{Growth.Stages[stage]}",
                 Right = $"繁榮度 {Growth.Prosperity(g)}",
                 Sub = $"民宅、店家、聲望與守住的突襲會讓城鎮繁榮（60 變成鎮、150 變成城）。\n領主最多蓋 {Growth.HouseLimit(g)} 間民宅・冒險者來訪 +{Growth.VisitorBonus(g):P0}" + (stage > 0 ? "・會有新的商人進駐" : ""),
                 Bars = new List<(float, Color)> { (Mathf.Clamp01(Growth.Prosperity(g) / 150f), Theme.Good) },
@@ -2094,7 +2094,7 @@ namespace BorderLord.App
         void MasterSettings(List<Item> items)
         {
             items.Add(Item.H("怎麼玩？"));
-            items.Add(Item.N("・你是石溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。\n" +
+            items.Add(Item.N("・你是霜溪鎮冒險者公會的公會長。土地屬於領主，想蓋或升級建築都要先申請。\n" +
                              "・主線：跟著畫面上方的目標走，追查邊境魔物增加的原因。主線完成後可以一直經營下去。\n" +
                              "・突襲：第三章起魔物會在晚上攻進城鎮；偵察兵可能提前發現。參戰的團隊依貢獻分到領主的獎金。\n" +
                              "・地圖：單指拖曳移動、雙指縮放（電腦用滑鼠拖曳與滾輪）。上方的標籤可以切換到練怪區或正在打的地城。\n" +

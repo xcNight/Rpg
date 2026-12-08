@@ -42,9 +42,9 @@ namespace BorderLord.Core
         static StoryLine B(string t) => new StoryLine(Story.Byron, t);
         static StoryLine Kp(string t) => new StoryLine(Story.Keeper, t);
 
-        static Adventurer Kai(Game g) => g.Members.FirstOrDefault(m => m.Name == "凱" && !m.Soldier);
-        static Adventurer Rock(Game g) => g.Members.FirstOrDefault(m => m.Name == "洛克" && m.Soldier);
-        static Merchant Gerda(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "葛妲");
+        static Adventurer Kai(Game g) => g.Members.FirstOrDefault(m => m.Name == "提歐" && !m.Soldier);
+        static Adventurer Rock(Game g) => g.Members.FirstOrDefault(m => m.Name == "格倫" && m.Soldier);
+        static Merchant Gerda(Game g) => g.Merchants.FirstOrDefault(m => m.Name == "瑪格");
         static int Count(Game g, string key) => g.SideCount.TryGetValue(key, out var n) ? n : 0;
         static bool Seen(Game g, string scene) => g.Story.Seen.Contains(scene);
 
@@ -61,7 +61,7 @@ namespace BorderLord.Core
         {
             new SideDef
             {
-                Id = "kai_first", Title = "菜鳥的第一步", Giver = "凱",
+                Id = "kai_first", Title = "菜鳥的第一步", Giver = "提歐",
                 When = g => g.Story.Chapter >= 1 && Kai(g) != null,
                 Fail = g => Kai(g) == null,
                 Offer = new[]
@@ -69,12 +69,12 @@ namespace BorderLord.Core
                     K("公會長……可以聊一下嗎？"),
                     K("上次打哥布林，我的劍都捲刃了，盔甲也破了一個洞。我想變得更強，強到能保護大家。"),
                     K("你可以幫我準備一套像樣的裝備嗎？我也會努力練功的！"),
-                    N("讓凱的武器與防具都到 +2、升到 5 級。可以調低武器店與防具店的價格，或開放貸款，讓他買得起。"),
+                    N("讓提歐的武器與防具都到 +2、升到 5 級。可以調低武器店與防具店的價格，或開放貸款，讓他買得起。"),
                 },
                 Steps = new[]
                 {
-                    new SideStep { Text = g => $"凱的武器 +2、防具 +2（現在 +{Kai(g)?.Weapon ?? 0}、+{Kai(g)?.Armor ?? 0}）", Done = g => Kai(g) != null && Kai(g).Weapon >= 2 && Kai(g).Armor >= 2 },
-                    new SideStep { Text = g => $"凱升到 5 級（現在 {Kai(g)?.Lv ?? 0} 級）", Done = g => Kai(g) != null && Kai(g).Lv >= 5 },
+                    new SideStep { Text = g => $"提歐的武器 +2、防具 +2（現在 +{Kai(g)?.Weapon ?? 0}、+{Kai(g)?.Armor ?? 0}）", Done = g => Kai(g) != null && Kai(g).Weapon >= 2 && Kai(g).Armor >= 2 },
+                    new SideStep { Text = g => $"提歐升到 5 級（現在 {Kai(g)?.Lv ?? 0} 級）", Done = g => Kai(g) != null && Kai(g).Lv >= 5 },
                 },
                 Finish = new[]
                 {
@@ -92,31 +92,31 @@ namespace BorderLord.Core
             },
             new SideDef
             {
-                Id = "rock_last", Title = "老兵的最後一戰", Giver = "洛克",
+                Id = "rock_last", Title = "老兵的最後一戰", Giver = "格倫",
                 When = g => g.Story.Chapter >= 3 && g.Discovered >= 4,
                 Fail = g => Status(g, "rock_last") == Active && Rock(g) == null,
                 Offer = new[]
                 {
-                    R("你就是這裡的公會長？我叫洛克，年輕時在這一帶闖蕩過。"),
+                    R("你就是這裡的公會長？我叫格倫，年輕時在這一帶闖蕩過。"),
                     R("二十年前，我和三個同伴進了亡者墓穴，只有我活著出來。他們的遺物還留在裡面。"),
                     R("我老了，沒有團隊願意帶我。……讓我當你的公會兵吧，不用付我太多錢。我只想再進去一次。"),
-                    N("接受後，洛克會成為公會兵（不用雇用費）。帶著他的公會長遠征隊攻破亡者墓穴。"),
+                    N("接受後，格倫會成為公會兵（不用雇用費）。帶著他的公會長遠征隊攻破亡者墓穴。"),
                 },
                 OnAccept = g =>
                 {
                     if (Rock(g) != null) return;
                     var a = G.MakeAdventurer(g, Data.Warrior, Math.Max(8, G.Master(g).Lv));
-                    a.Name = "洛克";
+                    a.Name = "格倫";
                     a.Soldier = true;
                     a.Weapon = Math.Max(a.Weapon, 3);
                     a.Armor = Math.Max(a.Armor, 3);
                     a.Hp = G.MaxHp(a);
                     g.Members.Add(a);
-                    G.AddLog(g, "🛡️ 老冒險者洛克成為公會兵。");
+                    G.AddLog(g, "🛡️ 老冒險者格倫成為公會兵。");
                 },
                 Steps = new[]
                 {
-                    new SideStep { Text = g => "公會長帶著洛克攻破亡者墓穴", Done = g => Count(g, "rock_tomb") > 0 },
+                    new SideStep { Text = g => "公會長帶著格倫攻破亡者墓穴", Done = g => Count(g, "rock_tomb") > 0 },
                 },
                 Finish = new[]
                 {
@@ -133,13 +133,13 @@ namespace BorderLord.Core
             },
             new SideDef
             {
-                Id = "gerda_hammer", Title = "鐵匠的傳家錘", Giver = "葛妲",
+                Id = "gerda_hammer", Title = "鐵匠的傳家錘", Giver = "瑪格",
                 When = g => Gerda(g) != null && g.Fame >= Data.Fields[Data.Forest].Fame,
                 Fail = g => Status(g, "gerda_hammer") == Active && Gerda(g) == null,
                 Offer = new[]
                 {
                     Gd("公會長，我有件事想拜託你……"),
-                    Gd("我家傳的鐵錘，在來石溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。"),
+                    Gd("我家傳的鐵錘，在來霜溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。"),
                     Gd("你們公會的人常去森林打怪吧？幫我把那群傢伙清一清，錘子應該就在他們身上。"),
                     N("在北方森林打倒 15 隻魔物（公會的任何人都算）。"),
                 },
@@ -152,7 +152,7 @@ namespace BorderLord.Core
                     Gd("就是它！……謝謝你，真的謝謝。"),
                     Gd("以後公會的冒險者來我的店，我都打折。這是我的一點心意。"),
                 },
-                RewardText = "和葛妲的關係 +30、她的店價格 ×0.9、聲望 +5",
+                RewardText = "和瑪格的關係 +30、她的店價格 ×0.9、聲望 +5",
                 Reward = g =>
                 {
                     var m = Gerda(g);
@@ -200,7 +200,7 @@ namespace BorderLord.Core
             },
             new SideDef
             {
-                Id = "byron_drill", Title = "守兵與傭兵", Giver = "拜倫",
+                Id = "byron_drill", Title = "守兵與傭兵", Giver = "哈爾德",
                 When = g => g.Story.Flags.Contains("pact"),
                 Offer = new[]
                 {

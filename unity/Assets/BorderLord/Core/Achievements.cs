@@ -45,15 +45,15 @@ namespace BorderLord.Core
             A("rank_c", "小有名氣", "公會等級到 C", g => Growth.RankIndex(g) >= 2),
             A("rank_a", "遠近馳名", "公會等級到 A", g => Growth.RankIndex(g) >= 4),
             A("rank_s", "傳說中的公會", "公會等級到 S", g => Growth.RankIndex(g) >= 5),
-            A("town", "村變成鎮", "石溪鎮的規模成長為「鎮」", g => Growth.Stage(g) >= 1),
-            A("city", "邊境之城", "石溪鎮的規模成長為「城」", g => Growth.Stage(g) >= 2),
+            A("town", "村變成鎮", "霜溪鎮的規模成長為「鎮」", g => Growth.Stage(g) >= 1),
+            A("city", "邊境之城", "霜溪鎮的規模成長為「城」", g => Growth.Stage(g) >= 2),
             A("trust100", "領主的心腹", "領主的信任度到 100", g => g.Trust >= 99.999),
             A("rich", "金庫滿滿", "同時擁有 50000 金幣", g => g.Gold >= 50000),
             A("year2", "第二個春天", "經營到第二年", g => g.Day > Data.YearDays),
 
             // ── 戰鬥 ──
             A("raid1", "守住了！", "第一次守住突襲", g => g.RaidsDefended >= 1),
-            A("raid10", "石溪鎮的城牆", "守住 10 次突襲", g => g.RaidsDefended >= 10),
+            A("raid10", "霜溪鎮的城牆", "守住 10 次突襲", g => g.RaidsDefended >= 10),
             A("pact", "並肩作戰", "和守兵隊長簽訂城防協議", g => Flag(g, "pact")),
             A("kills1000", "魔物剋星", "公會總共打倒 1000 隻魔物", g => g.Stats.Kills >= 1000),
             A("master20", "公會長親自出馬", "公會長升到 20 級", g => G.Master(g).Lv >= 20),
