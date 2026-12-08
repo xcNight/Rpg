@@ -396,7 +396,7 @@ namespace BorderLord.Core
             if (m.Bag.Values.Sum() > 0)
             {
                 var bag = m.Bag.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
-                int guildPays = bag.Sum(kv => G.Get(g.BuyPrice, kv.Key) * kv.Value);
+                int guildPays = bag.Sum(kv => Guild.PriceOf(g, kv.Key) * kv.Value);
                 var buyer = g.Merchants.Where(x => Merchants.ShopsOf(g, x).Count > 0 && x.Gold > 0).OrderByDescending(x => Merchants.Offer(x, bag)).FirstOrDefault();
                 if (buyer != null && Merchants.Offer(buyer, bag) > guildPays && GoTo(Merchants.ShopsOf(g, buyer).OrderBy(b => Math.Abs(World.DoorOf(b).X - u.X / TS) + Math.Abs(World.DoorOf(b).Y - u.Y / TS)).First())) return;
                 if (!g.Jobs.Any(j => j.Kind == Guild.PostBuy && j.Who == m.Id) && Guild.IsOpen(g) && Go(Data.Guild)) return;

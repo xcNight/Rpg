@@ -155,6 +155,10 @@ namespace BorderLord.Core
         // ── 素材收購 ──
         /// <summary>預設收購價：素材價值的一半</summary>
         public static int DefaultPrice(string mat) => Math.Max(1, Data.Mats[mat].Value / 2);
+        /// <summary>公會的收購價：沒設定過的素材（例如地城的新素材）用預設價</summary>
+        public static int PriceOf(Game g, string mat) => g.BuyPrice.TryGetValue(mat, out var p) ? p : Data.Mats.ContainsKey(mat) ? DefaultPrice(mat) : 0;
+        /// <summary>收購價列表要顯示的素材：基本五種，加上倉庫裡有過的其他素材</summary>
+        public static IEnumerable<string> PricedMats(Game g) => Data.MatList.Concat(g.Items.Keys.Concat(g.BuyPrice.Keys).Where(k => Data.Mats.ContainsKey(k) && !Data.MatList.Contains(k)).Distinct().OrderBy(k => k));
 
         public static void SetPrice(Game g, string mat, int price)
         {
@@ -180,10 +184,10 @@ namespace BorderLord.Core
             if (m == null || m.Bag.Values.Sum() <= 0) return true;
             Quests.DeliverFromBag(g, m);
             int paid = 0, count = 0;
-            foreach (var k in Data.MatList)
+            foreach (var k in m.Bag.Keys.Where(k => Data.Mats.ContainsKey(k)).ToList())
             {
                 int n = G.Get(m.Bag, k);
-                int price = G.Get(g.BuyPrice, k);
+                int price = PriceOf(g, k);
                 while (n > 0 && g.Gold >= price)
                 {
                     g.Gold -= price;

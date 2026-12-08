@@ -1806,10 +1806,10 @@ namespace BorderLord.App
                 Item.H("素材與收購價"),
             });
             items.Add(Item.N("收購價太低，冒險者賺不到錢、買不起裝備；太高，公會自己划不來。"));
-            foreach (var k in Data.MatList)
+            foreach (var k in Guild.PricedMats(g).ToList())
             {
                 string mat = k;
-                int price = Core.G.Get(g.BuyPrice, k);
+                int price = Guild.PriceOf(g, k);
                 items.Add(new Item
                 {
                     Kind = Item.Card,
