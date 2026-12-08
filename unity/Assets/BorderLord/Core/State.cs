@@ -50,6 +50,10 @@ namespace BorderLord.Core
             else if (kind == "accessory") Trinket = x;
         }
         public IEnumerable<Gear> Gears() => new[] { WeaponGear, ArmorGear, Trinket }.Where(x => x != null);
+        /// <summary>在訓練場受訓後，到第幾天為止經驗加成</summary>
+        public int TrainedUntil;
+        /// <summary>身上裝備的技能效果加總（例如 "xp"、"drop"、"atk"）</summary>
+        public double SkillSum(string stat) => Gears().SelectMany(x => x.Skills).Sum(id => Catalog.Loaded && Catalog.Skill(id) is SkillDef s && s.Effect.TryGetValue(stat, out var v) ? v : 0);
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
         {
@@ -440,12 +444,12 @@ namespace BorderLord.Core
         public static int Atk(Adventurer a)
         {
             var c = Data.Classes[a.Cls];
-            return M.Round(c.Atk + c.GAtk * (a.Lv - 1) + Math.Max(Data.WeaponAtk * a.Weapon, a.WeaponGear?.Atk ?? 0) + (a.Trinket?.Atk ?? 0) + (a.ArmorGear?.Atk ?? 0));
+            return M.Round(c.Atk + c.GAtk * (a.Lv - 1) + Math.Max(Data.WeaponAtk * a.Weapon, a.WeaponGear?.Atk ?? 0) + (a.Trinket?.Atk ?? 0) + (a.ArmorGear?.Atk ?? 0) + a.SkillSum("atk"));
         }
         public static int Def(Adventurer a)
         {
             var c = Data.Classes[a.Cls];
-            return M.Round(c.Def + c.GDef * (a.Lv - 1) + Math.Max(Data.ArmorDef * a.Armor, a.ArmorGear?.Def ?? 0) + (a.Trinket?.Def ?? 0) + (a.WeaponGear?.Def ?? 0));
+            return M.Round(c.Def + c.GDef * (a.Lv - 1) + Math.Max(Data.ArmorDef * a.Armor, a.ArmorGear?.Def ?? 0) + (a.Trinket?.Def ?? 0) + (a.WeaponGear?.Def ?? 0) + a.SkillSum("def"));
         }
         /// <summary>粗略的戰力，給介面與機器人參考</summary>
         public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Master ? 1.1 : 1));

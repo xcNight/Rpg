@@ -113,7 +113,8 @@ namespace BorderLord.Core
         public const int MaxLevel = 30;
 
         /// <summary>從 lv 升到 lv+1 需要的經驗</summary>
-        public static int XpToNext(int lv) => M.Round(15 * Math.Pow(lv, 1.6));
+        /// <summary>升到下一級要的經驗（第二版：比原本難約 1.5～1.8 倍）</summary>
+        public static int XpToNext(int lv) => M.Round(22 * Math.Pow(lv, 1.65));
 
         // ── 裝備 ──
         public const int GearMax = 6;
