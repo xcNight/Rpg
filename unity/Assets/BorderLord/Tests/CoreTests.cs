@@ -572,6 +572,11 @@ namespace BorderLord.Tests
             Assert.That(Hands.Of(g, Data.Weapon, Hands.Craft).Name, Is.EqualTo("測試工匠"));
             Assert.That(Economy.CraftTime(g, Data.Weapon, "steel_sword", 2), Is.LessThan(t0));
             var (skill, lv) = Hands.Crafter(g, Data.Weapon, "smithing");
+            Assert.That(lv, Is.EqualTo(3));
+            Assert.That(Hands.Crafter(g, Data.Weapon, "woodworking").skillLv, Is.EqualTo(1), "不是本行：一半");
+            Hands.Of(g, Data.Weapon, Hands.Craft).Extra = "woodworking";
+            Hands.Of(g, Data.Weapon, Hands.Craft).ExtraLv = 2;
+            Assert.That(Hands.Crafter(g, Data.Weapon, "woodworking").skillLv, Is.EqualTo(2), "第二專長");
             int good0 = 0, good3 = 0;
             for (int i = 0; i < 3000; i++)
             {

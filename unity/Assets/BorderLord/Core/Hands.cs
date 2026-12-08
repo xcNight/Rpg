@@ -18,6 +18,9 @@ namespace BorderLord.Core
         public int Skill;
         /// <summary>專長技能的等級（工匠：鍛造、縫製、鍊金；店長：議價）</summary>
         public int SkillLv;
+        /// <summary>工匠的第二專長（例如木工）與等級；沒有是 null</summary>
+        public string Extra;
+        public int ExtraLv;
         public int Wage, Fee;
     }
 
@@ -25,6 +28,8 @@ namespace BorderLord.Core
     {
         public const string Craft = "craft", Manage = "manage";
         static readonly string[] craftNames = { "老鐵匠巴頓", "布倫", "縫紉師艾達", "鍊金師維克", "學徒湯姆", "鍛工歐文", "製革師萊拉", "雕工杜克" };
+        /// <summary>工匠可能帶的第二專長</summary>
+        public static readonly string[] CraftSkills = { "smithing", "tailoring", "woodworking", "alchemy" };
         static readonly string[] manageNames = { "精明的蘿絲", "老掌櫃賀伯", "笑臉妮可", "算盤手卡爾", "前商隊員莎拉", "口才好的路易" };
 
         public static string RoleName(string role) => role == Craft ? "工匠" : "店長";
@@ -42,11 +47,18 @@ namespace BorderLord.Core
                 var used = new HashSet<string>(g.Hands.Concat(g.HandCands).Select(h => h.Name));
                 var free = names.Where(n => !used.Contains(n)).ToList();
                 string name = free.Count > 0 ? G.Pick(g, free) : G.Pick(g, names) + "二世";
-                g.HandCands.Add(new ShopHand
+                var h = new ShopHand
                 {
                     Id = g.NextId++, Name = name, Role = role, Skill = skill, SkillLv = skill - 1 + (int)(G.Rand(g) * 2),
                     Wage = (role == Craft ? 500 : 600) + 250 * (skill - 1), Fee = (20 + 15 * skill) * Data.K,
-                });
+                };
+                // 一半的工匠會第二種手藝（等級比本行低一點）
+                if (role == Craft && G.Rand(g) < 0.5)
+                {
+                    h.Extra = G.Pick(g, CraftSkills.ToList());
+                    h.ExtraLv = Math.Max(1, h.SkillLv - 1 + (int)(G.Rand(g) * 2));
+                }
+                g.HandCands.Add(h);
             }
         }
 
@@ -104,12 +116,15 @@ namespace BorderLord.Core
             return paid;
         }
 
-        /// <summary>工匠：能力、專長等級（專長對得上配方要的技能才算；沒工匠是 0）</summary>
+        /// <summary>工匠：能力、手藝等級（本行對得上配方的技能算全部；第二專長對得上算第二專長的等級；其他算本行的一半；沒工匠是 0）</summary>
         public static (int skill, int skillLv) Crafter(Game g, string shop, string needSkill)
         {
             var h = Of(g, shop, Craft);
             if (h == null) return (0, 0);
-            return (h.Skill, needSkill == null || ShopSkill(shop) == needSkill ? h.SkillLv : 0);
+            if (needSkill == null || ShopSkill(shop) == needSkill) return (h.Skill, h.SkillLv);
+            int lv = h.SkillLv / 2; // 不是本行的手藝：本行等級的一半（手巧的人什麼都會一點）
+            if (h.Extra == needSkill) lv = Math.Max(lv, h.ExtraLv);
+            return (h.Skill, lv);
         }
 
         /// <summary>這間店工匠的專長：武器店鍛造、防具店縫製（金屬防具也算鍛造）、藥鋪鍊金</summary>

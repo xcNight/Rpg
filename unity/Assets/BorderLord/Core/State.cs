@@ -436,7 +436,7 @@ namespace BorderLord.Core
         public static T Pick<T>(Game g, IList<T> arr) => arr[(int)Math.Floor(Rand(g) * arr.Count)];
 
         // ── 冒險者數值 ──
-        public static int MaxHp(Adventurer a) => MaxHp(a.Cls, a.Lv) + M.Round(a.Gears().Sum(x => x.Hp));
+        public static int MaxHp(Adventurer a) => MaxHp(a.Cls, a.Lv) + M.Round(a.Gears().Sum(x => x.Hp) + a.SkillSum("hp"));
         public static int MaxHp(string cls, int lv)
         {
             var c = Data.Classes[cls];
