@@ -50,8 +50,8 @@
       "name": "守望荒原",
       "map": "world",
       "kind": "region",
-      "x": 0.555,
-      "y": 0.19
+      "x": 0.533,
+      "y": 0.205
     },
     {
       "id": "ista",
@@ -74,8 +74,8 @@
       "name": "寒脊山脈",
       "map": "world",
       "kind": "landmark",
-      "x": 0.555,
-      "y": 0.105
+      "x": 0.572,
+      "y": 0.152
     },
     {
       "id": "greystone_mts",
