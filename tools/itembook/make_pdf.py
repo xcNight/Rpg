@@ -7,7 +7,7 @@
     python3 tools/itembook/make_pdf.py [輸出檔]
 
 需要：reportlab、中文字型（預設找文泉驛正黑）。
-「現在拿得到」的判斷寫在下面的 NOW_*；之後開放新的取得方式（例如第五階段跑商）時一起改。
+「現在拿得到」的判斷寫在下面的 BASIC、SOON；跑商的城鎮與商會等級從 regions.json 讀。
 """
 import datetime
 import json
@@ -26,6 +26,7 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "unity/Assets/BorderLord/Resources/Data/items.json")
+REGIONS = os.path.join(ROOT, "unity/Assets/BorderLord/Resources/Data/regions.json")
 CORE = os.path.join(ROOT, "unity/Assets/BorderLord/Core/Data.cs")
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "docs/生產配方與素材取得.pdf")
 
@@ -72,6 +73,7 @@ core = open(CORE, encoding="utf-8").read()
 DUNGEONS = re.findall(r'new DungeonInfo \{ Name = "([^"]+)"', core)
 FIELDS = re.findall(r'new FieldInfo \{ Name = "([^"]+)"', core)
 MATS = {m["id"]: m for m in d["materials"]}
+TOWNS = json.load(open(REGIONS, encoding="utf-8"))["towns"]
 SKILLS = {s["id"]: s for s in d["skills"]}
 RECIPES = {r["item"]: r for r in d["recipes"]}
 CLASS = {"warrior": "戰士", "archer": "弓手", "mage": "法師", "priest": "牧師", "rogue": "盜賊"}
@@ -83,6 +85,24 @@ STAT = {"atk": "攻擊", "def": "防禦", "spd": "速度", "hp": "生命", "heal
 BASIC = ["ore", "hide", "herb", "bone", "crystal"]
 SOON = {"wheat": "居民的農地賣給公會（公會有酒館在做乾糧時，每天 1～2 份）", "meat": "居民的畜牧場賣給公會（公會有酒館在做乾糧時，每天 1 份）"}
 NOW, LATER = "現在拿得到", "第五階段"
+
+
+def trade(lv):
+    return f"跑商（商會 {lv} 級）"
+
+
+def market(m):
+    """跑商買得到的城鎮：素材的產地；各地都有的素材每個市場都有。回傳（最低商會等級, 說明）"""
+    if m["regions"]:
+        towns = [t for t in TOWNS if t["region"] in m["regions"] and t["days"] > 0]
+    else:
+        towns = [t for t in TOWNS if t["days"] > 0]
+    if not towns:
+        return None, ""
+    towns.sort(key=lambda t: (t["commerceLv"], t["days"]))
+    if not m["regions"]:
+        return towns[0]["commerceLv"], "各地市場都買得到"
+    return towns[0]["commerceLv"], "跑商：" + "、".join(f"{t['name']}（{t['days']} 天，商會 {t['commerceLv']} 級）" for t in towns)
 
 
 def basic_source(mid):
@@ -100,19 +120,19 @@ def basic_source(mid):
 
 
 def mat_status(m):
+    lv, mk = market(m) if "dungeon" not in m else (None, "")
     if m["id"] in BASIC:
-        return NOW, basic_source(m["id"])
+        return NOW, basic_source(m["id"]) + (f"；{mk}" if mk else "")
     if "dungeon" in m:
         name = DUNGEONS[m["dungeon"]]
         if m.get("boss"):
             return NOW, f"{name}的首領（必掉一份）"
         return NOW, f"{name}的魔物（每隻 30%）"
     if m["id"] in SOON:
-        return NOW, SOON[m["id"]]
-    region = "、".join(m["regions"]) or "各地"
-    if any(r in ("三冠共和國", "梅瑞亞自由聯邦") for r in m["regions"]):
-        return LATER, f"{region}的特產：跑商（商會等級 5 才開放）"
-    return LATER, f"{region}的特產：跑商"
+        return NOW, SOON[m["id"]] + (f"；{mk}" if mk else "")
+    if lv is None:
+        return LATER, "、".join(m["regions"]) + "的特產（還沒有城鎮賣）"
+    return trade(lv), mk
 
 
 MAT_STATUS = {m["id"]: mat_status(m) for m in d["materials"]}
@@ -122,9 +142,9 @@ def recipe_status(r):
     st_ = [MAT_STATUS[m][0] for m in r["mats"]]
     if all(s == NOW for s in st_):
         return NOW
-    if all(s in (NOW, "即將") for s in st_):
-        return "即將"
-    return LATER
+    if LATER in st_:
+        return LATER
+    return trade(max(int(re.search(r"\d+", s).group()) for s in st_ if s != NOW))
 
 
 def P(text, style="cell"):
@@ -143,7 +163,7 @@ def table(rows, widths, status_col=None):
     ]
     if status_col is not None:
         for i, r in enumerate(rows[1:], start=1):
-            bg = NOW_BG if r[status_col] == NOW else SOON_BG if r[status_col] == "即將" else LATER_BG
+            bg = NOW_BG if r[status_col] == NOW else SOON_BG if r[status_col].startswith("跑商") else LATER_BG
             style.append(("BACKGROUND", (status_col, i), (status_col, i), bg))
     t.setStyle(TableStyle(style))
     return t
@@ -168,7 +188,7 @@ today = datetime.date.today().isoformat()
 story += [Spacer(1, 45 * mm), P("《邊境公會》", "title"), P("生產物的配方與素材取得", "sub"), Spacer(1, 12 * mm),
           P(f"資料來源：Resources/Data/items.json　產生日期：{today}", "note"), Spacer(1, 4 * mm),
           P("狀態說明：<b>現在拿得到</b>＝目前遊戲裡就能取得或製作；"
-            "<b>第五階段</b>＝要等跑商等第五階段的功能。", "note"), Spacer(1, 3 * mm),
+            "<b>跑商（商會 N 級）</b>＝商會到 N 級後，派商隊到產地買回來；<b>第五階段</b>＝還沒做（例如圖書館）。", "note"), Spacer(1, 3 * mm),
           P("價格是一般品質、平凡稱號的基本售價（艾格爾）。品質越好越貴：優良 ×3、上級 ×10、傳奇 ×60。", "note"),
           PageBreak()]
 
@@ -176,7 +196,7 @@ story += [Spacer(1, 45 * mm), P("《邊境公會》", "title"), P("生產物的�
 story.append(P("一、素材的取得方式", "h1"))
 story.append(P("基本五種（鐵礦、獸皮、藥草、骨頭、魔晶）從地城、練怪區取得，也可以向冒險者收購。"
                "魔物素材在指定的地城掉落：一般魔物每隻 30% 掉一份，首領必掉一份首領素材，不會擠掉基本素材。"
-               "其他特產要到產地跑商，第五階段才開放。", "body"))
+               "其他特產要派商隊到產地買，城鎮要的商會等級見取得方式；國外城鎮還要邊境特許狀。", "body"))
 groups = [
     ("基本素材", [m for m in d["materials"] if m["id"] in BASIC]),
     ("地城的魔物素材（由淺到深）", sorted([m for m in d["materials"] if "dungeon" in m], key=lambda m: (m["dungeon"], m.get("boss", False)))),
@@ -221,7 +241,7 @@ books = [i for i in d["items"] if i["kind"] == "book"]
 story.append(P("三、書籍", "h1"))
 story.append(P("戰鬥書給冒險者讀，生產、經營書給工匠和店長讀。每天結帳讀一次，進度加 15～35，讀完學會技能 1 級；"
                "之後重讀累積技能經驗（越讀越少），練到這本書的上限為止，再往上要讀更高階的書。"
-               "王都的書店、圖書館在第五階段開放；外地商人、隨機事件「旅行學者」、攻破地城（35%）現在就能拿到書。", "body"))
+               "外地商人、隨機事件「旅行學者」、攻破地城（35%）現在就能拿到書；王都書店的書用商隊買回來（商會 3 級）；圖書館還沒開放。", "body"))
 FOUND = {"bookstore": "王都書店", "library": "王都圖書館", "merchant": "外地商人", "event": "隨機事件"}
 TIER = {1: "入門", 2: "進階", 3: "專精"}
 rows = [["書名", "教的技能", "等級", "要先讀", "價格", "讀完要的進度", "技能上限", "取得方式", "狀態"]]
@@ -229,10 +249,12 @@ byid = {b["id"]: b for b in books}
 for b in sorted(books, key=lambda x: (SKILLS[x["teaches"]]["kind"] != "craft", SKILLS[x["teaches"]]["kind"] != "trade", x["teaches"], x["tier"])):
     found = "、".join(FOUND.get(f, f) if not f.startswith("dungeon:") else DUNGEONS[int(f[8:])] for f in b["found"])
     now = any(f in ("merchant", "event") or f.startswith("dungeon:") for f in b["found"])
+    sola = next(t for t in TOWNS if t["id"] == "sola")
+    stat = NOW if now else trade(sola["commerceLv"]) if "bookstore" in b["found"] else LATER
     sk = SKILLS[b["teaches"]]
     rows.append([b["name"], f"{sk['name']}（{ {'combat': '戰鬥', 'craft': '生產', 'trade': '經營'}[sk['kind']] }）", TIER[b["tier"]],
                  byid[b["prereq"]]["name"] if b.get("prereq") else "—", money(b["price"]), b["readCost"],
-                 b["skillCap"] or f"最高（{sk['maxLv']}）", found, NOW if now else LATER])
+                 b["skillCap"] or f"最高（{sk['maxLv']}）", found, stat])
 story.append(table(rows, [32, 30, 12, 26, 15, 18, 18, 75, 20], status_col=8))
 
 
