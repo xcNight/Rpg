@@ -143,7 +143,7 @@ namespace BorderLord.Core
             [Weapon] = new BuildingInfo { Shape = new[] { "##", "##", ".D" }, Name = "武器店", Icon = "⚔️", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買武器，最高 +{GearCap(l)}" },
             [Armor] = new BuildingInfo { Shape = new[] { "##", "##", "D." }, Name = "防具店", Icon = "🥋", Gold = 220, Mats = 2, Days = 2, Upkeep = 3, Limit = 1, Trust = 25, Desc = l => $"冒險者自掏腰包買防具，最高 +{GearCap(l)}" },
             [Apothecary] = new BuildingInfo { Shape = new[] { "#", "#", "D" }, Name = "藥鋪", Icon = "⚗️", Gold = 160, Mats = 1, Days = 2, Upkeep = 2, Limit = 1, Trust = 35, Desc = l => $"出征時每人自動買 {l} 瓶藥水（每瓶 {G.Money(PotionPrice)}）" },
-            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 150, Mats = 4, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => $"城防軍的訓練場。守兵隊長認可之後，冒險者可以付費進來訓練（每次 {4 * l} 點經驗）" },
+            [Training] = new BuildingInfo { Shape = new[] { "###", "##.", "D.." }, Name = "訓練場", Icon = "🎯", Gold = 150, Mats = 4, Days = 3, Upkeep = 0, Limit = 1, Trust = 0, Owner = OwnerLord, Desc = l => $"城防軍的訓練場。守兵隊長認可之後，冒險者可以付費進來受訓半天（{4 * l} 點經驗），之後一天半打怪的經驗 +30%" },
             [Temple] = new BuildingInfo { Shape = new[] { ".#.", "###", "###", ".D." }, Name = "神殿", Icon = "⛪", Gold = 380, Mats = 8, Days = 4, Upkeep = 5, Limit = 1, Trust = 60, Desc = l => $"鎮上回血 +{10 * l}%／天；地城中倒下的人死亡率 −{7 * l}%" },
             // ── 領主的城鎮建設（領主用建設資金蓋，玩家可以捐款、提案） ──
             [Tower] = new BuildingInfo { Shape = new[] { "#", "D" }, Name = "城防塔樓", Icon = "🗼", Gold = 150, Days = 3, Limit = 3, Owner = OwnerLord, Desc = l => "突襲時守兵的戰力 +30%（每座）" },

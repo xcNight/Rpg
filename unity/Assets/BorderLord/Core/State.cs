@@ -50,8 +50,8 @@ namespace BorderLord.Core
             else if (kind == "accessory") Trinket = x;
         }
         public IEnumerable<Gear> Gears() => new[] { WeaponGear, ArmorGear, Trinket }.Where(x => x != null);
-        /// <summary>在訓練場受訓後，到第幾天為止經驗加成</summary>
-        public int TrainedUntil;
+        /// <summary>在訓練場受訓後，經驗加成到什麼時候（遊戲日，含小數：12.5 是第 12 天的一半）</summary>
+        public double TrainedUntil;
         /// <summary>讀書學到的技能與閱讀進度</summary>
         public Learning Study = new Learning();
         /// <summary>身上裝備的技能效果加總（例如 "xp"、"drop"、"atk"）</summary>

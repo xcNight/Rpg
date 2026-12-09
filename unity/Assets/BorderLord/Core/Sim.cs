@@ -107,6 +107,8 @@ namespace BorderLord.Core
         public const double FastStep = 0.25;
         /// <summary>遊戲裡的 h 小時是幾秒</summary>
         public static double HoursToSeconds(double h) => h * DaySeconds / 24;
+        /// <summary>現在的遊戲時間（日，含小數）</summary>
+        public static double Now(Game g) => g.Day + g.Time / DaySeconds;
 
         /// <summary>公會抽成：地城戰利品艾格爾有多少交給公會，其餘由存活的隊員平分</summary>
         public const double GuildCut = 0.5;
@@ -416,7 +418,7 @@ namespace BorderLord.Core
             {
                 (ToFieldFn, hpRatio > 0.65 ? 4 : 0),
                 (() => Go(Data.Tavern), m.Gold > 0 ? 2 * Economy.Appeal(g, Data.Tavern) : 0),
-                (() => Go(Data.Training), m.Gold >= Economy.TrainingCost(g, Math.Max(1, G.LevelOf(g, Data.Training))) && TrainingFree(g, live) ? 2 : 0),
+                (() => Go(Data.Training), m.Gold >= Economy.TrainingCost(g, Math.Max(1, G.LevelOf(g, Data.Training))) && TrainingFree(g, live) && m.TrainedUntil <= Now(g) ? 2 : 0),
                 (() => Go(Data.Temple), hpRatio < 0.9 ? 1 : 0),
                 (() => Wander(g, live, u), 1),
             };
@@ -552,7 +554,9 @@ namespace BorderLord.Core
                 u.Goal = Goal.Of(Goal.Idle);
                 return;
             }
-            u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = InsideTime.TryGetValue(b.Id, out var it) ? it : 3, Door = door };
+            // 訓練場一待就是半天（受訓），其他建築照 InsideTime
+            double stay = b.Id == Data.Training ? HoursToSeconds(Builders.TrainHours) : InsideTime.TryGetValue(b.Id, out var it) ? it : 3;
+            u.Goal = new Goal { Type = Goal.Inside, Uid = b.Uid, T = stay, Door = door };
             var at = Center(door);
             double patrol = G.MasterAvailable(g) && g.MasterAction == "patrol" ? 1.5 : 1;
             if (b.Owner == Data.OwnerGuild && b.Id != Data.Guild && m.Id != G.MasterId) Books.Customer(g, b.Id);
@@ -611,9 +615,9 @@ namespace BorderLord.Core
                     int fee = Economy.TrainingCost(g, lv);
                     if (m.Gold < fee || !Builders.TrainingOpen(g)) break;
                     m.Gold -= fee;
-                    // 受訓：拿一點經驗，之後 2 天打怪的經驗 +30%
+                    // 受訓半天：拿一點經驗；受訓結束後一天半，打怪的經驗 +30%
                     GiveXp(g, live, Town, m, 4 * lv * Builders.TrainingMul(g), at.X, at.Y);
-                    m.TrainedUntil = g.Day + 2;
+                    m.TrainedUntil = Now(g) + Builders.TrainHours / 24 + Builders.TrainedDays;
                     break;
                 }
                 case Data.Guild:
@@ -676,7 +680,7 @@ namespace BorderLord.Core
         }
 
         /// <summary>經驗倍率：裝備的經驗技能，加上訓練場受訓期間 +30%</summary>
-        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil >= g.Day ? 1 + Builders.TrainedBonus(g) : 1);
+        public static double XpMul(Game g, Adventurer m) => (1 + m.SkillSum("xp")) * (m.TrainedUntil > Now(g) ? 1 + Builders.TrainedBonus(g) : 1);
 
         static void GiveXp(Game g, Live live, string scene, Adventurer m, double amount, double x, double y)
         {
