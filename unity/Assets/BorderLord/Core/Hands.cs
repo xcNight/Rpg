@@ -21,6 +21,8 @@ namespace BorderLord.Core
         /// <summary>工匠的第二專長（例如木工）與等級；沒有是 null</summary>
         public string Extra;
         public int ExtraLv;
+        /// <summary>讀書學到的生產、經營技能</summary>
+        public Learning Study = new Learning();
         public int Wage, Fee;
     }
 
@@ -121,23 +123,24 @@ namespace BorderLord.Core
         {
             var h = Of(g, shop, Craft);
             if (h == null) return (0, 0);
-            if (needSkill == null || ShopSkill(shop) == needSkill) return (h.Skill, h.SkillLv);
+            int book = h.Study?.LevelOf(needSkill ?? ShopSkill(shop)) ?? 0; // 讀書學到的等級
+            if (needSkill == null || ShopSkill(shop) == needSkill) return (h.Skill, Math.Max(h.SkillLv, book));
             int lv = h.SkillLv / 2; // 不是本行的手藝：本行等級的一半（手巧的人什麼都會一點）
             if (h.Extra == needSkill) lv = Math.Max(lv, h.ExtraLv);
-            return (h.Skill, lv);
+            return (h.Skill, Math.Max(lv, book));
         }
 
         /// <summary>這間店工匠的專長：武器店鍛造、防具店縫製（金屬防具也算鍛造）、藥鋪鍊金</summary>
         public static string ShopSkill(string shop) => shop == Data.Weapon ? "smithing" : shop == Data.Armor ? "tailoring" : shop == Data.Apothecary ? "alchemy" : null;
 
         /// <summary>工匠讓生產變快：每顆星快 10%</summary>
-        public static double CraftSpeed(Game g, string shop) => 1 + 0.1 * (Of(g, shop, Craft)?.Skill ?? 0);
+        public static double CraftSpeed(Game g, string shop) => 1 + 0.1 * (Of(g, shop, Craft)?.Skill ?? 0) + 0.05 * (Of(g, shop, Manage)?.Study?.LevelOf("management") ?? 0);
 
         /// <summary>店長讓客人願意多付：每顆星 +5%，議價每級再 +2%</summary>
         public static double PriceBonus(Game g, string shop)
         {
             var h = Of(g, shop, Manage);
-            return h == null ? 1 : 1 + 0.05 * h.Skill + 0.02 * h.SkillLv;
+            return h == null ? 1 : 1 + 0.05 * h.Skill + 0.02 * Math.Max(h.SkillLv, h.Study?.LevelOf("haggling") ?? 0);
         }
     }
 }

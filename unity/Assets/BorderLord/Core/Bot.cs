@@ -26,6 +26,11 @@ namespace BorderLord.Core
         /// <summary>早上做完決定，然後讓城鎮即時跑完一天</summary>
         public static void PlayDay(Game g, Live live)
         {
+            // 書：買得起就向商人買入門書，所有人有書就讀
+            foreach (var mer in g.Merchants.Where(x => Merchants.ShopsOf(g, x).Count > 0))
+                foreach (var b in Reading.MerchantBooks(g, mer).Where(b => b.Tier == 1 && G.Get(g.Shelf, b.Id) == 0))
+                    if (g.Gold > Reading.MerchantPrice(b, mer) * 4) Reading.Buy(g, mer.Id, b.Id);
+            Reading.AutoAssign(g);
             // 劇情：直接看完
             Story.Check(g);
             while (g.Story.Showing != null) Story.Finish(g);

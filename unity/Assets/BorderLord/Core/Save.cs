@@ -187,6 +187,9 @@ namespace BorderLord.Core
             if (!g.Jobs.All(j => j != null && Guild.Posts.Contains(j.Kind) && Finite(j.Wait))) return false;
             if (!ValidBag(g.BuyPrice, Data.Mats.Keys) || !g.PostWork.All(kv => Guild.Posts.Contains(kv.Key) && Finite(kv.Value))) return false;
             if (!g.Members.All(m => ValidBag(m.Bag, Data.Mats.Keys) && m.Debt >= 0)) return false;
+            if (g.Shelf == null || g.Shelf.Any(kv => Catalog.Loaded && Catalog.Item(kv.Key)?.Kind != "book" || kv.Value < 0)) return false;
+            foreach (var m in g.Members) m.Study ??= new Learning();
+            foreach (var h in g.Hands) h.Study ??= new Learning();
             if (g.Prices == null || !g.Prices.All(kv => Economy.PricedShops.Contains(kv.Key) && Finite(kv.Value) && kv.Value >= Economy.PriceMin - 1e-9 && kv.Value <= Economy.PriceMax + 1e-9)) return false;
             if (g.Scouts == null || g.ScoutCands == null || g.SoldierCands == null || g.ScoutReports == null) return false;
             if (!g.Scouts.Concat(g.ScoutCands).All(x => x != null && x.Name != null && x.Skill >= 1 && x.Skill <= 3 && Finite(x.Left) && (x.Region == null || Data.FieldList.Contains(x.Region)))) return false;

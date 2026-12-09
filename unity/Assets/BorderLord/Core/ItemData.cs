@@ -78,8 +78,18 @@ namespace BorderLord.Core
         public List<string> Classes = new List<string>();
         /// <summary>書籍：讀了學會的技能代號</summary>
         public string Teaches;
-        /// <summary>書籍：讀一次給多少技能經驗</summary>
+        /// <summary>書籍：讀完之後，每次重讀給的技能經驗基準（越讀越少）</summary>
         public int BookXp;
+        /// <summary>書籍：等級 1 入門、2 進階、3 專精</summary>
+        public int Tier;
+        /// <summary>書籍：要先讀完哪本書（書的代號，可以空白）</summary>
+        public string Prereq;
+        /// <summary>書籍：讀完要的總進度（每讀一次加 15～35）</summary>
+        public int ReadCost;
+        /// <summary>書籍：最多能把技能練到幾級；0 代表到技能的最高等級</summary>
+        public int SkillCap;
+        /// <summary>書籍：取得方式：bookstore、library、merchant、event、dungeon:索引</summary>
+        public List<string> Found = new List<string>();
         public string Desc;
     }
 
@@ -179,7 +189,7 @@ namespace BorderLord.Core
             foreach (var i in Items)
             {
                 if (!Kinds.Contains(i.Kind)) err.Add($"產品 {i.Id} 的種類 {i.Kind} 不認得");
-                if (!Data.Buildings.ContainsKey(i.Shop ?? "")) err.Add($"產品 {i.Id} 的商店 {i.Shop} 不存在");
+                if (i.Kind != "book" && !Data.Buildings.ContainsKey(i.Shop ?? "")) err.Add($"產品 {i.Id} 的商店 {i.Shop} 不存在");
                 foreach (var k in i.Stats.Keys) if (!StatKeys.Contains(k)) err.Add($"產品 {i.Id} 的素質 {k} 不認得");
                 if (i.Difficulty < 1 || i.Difficulty > 10) err.Add($"產品 {i.Id} 的難度要在 1～10");
                 if (i.Kind != "book" && !Recipes.Any(r => r.Item == i.Id)) err.Add($"產品 {i.Id} 沒有配方");
@@ -189,8 +199,26 @@ namespace BorderLord.Core
                 {
                     if (i.Teaches == null || !skills.Contains(i.Teaches)) err.Add($"書籍 {i.Id} 要教一個存在的技能（teaches）");
                     if (i.BookXp <= 0) err.Add($"書籍 {i.Id} 的 bookXp 要大於 0");
+                    if (i.Tier < 1 || i.Tier > 3) err.Add($"書籍 {i.Id} 的 tier 要在 1～3");
+                    if (i.ReadCost <= 0) err.Add($"書籍 {i.Id} 的 readCost 要大於 0");
+                    if (i.SkillCap < 0) err.Add($"書籍 {i.Id} 的 skillCap 不能是負的");
+                    if (i.Price <= 0) err.Add($"書籍 {i.Id} 要有 price");
+                    if (i.Found.Count == 0) err.Add($"書籍 {i.Id} 要寫取得方式（found）");
+                    foreach (var f in i.Found)
+                    {
+                        var fp = (f ?? "").Split(':');
+                        bool ok = fp.Length == 1 ? new[] { "bookstore", "library", "merchant", "event" }.Contains(fp[0])
+                            : fp.Length == 2 && fp[0] == "dungeon" && int.TryParse(fp[1], out var fd) && fd >= 0 && fd < Data.Dungeons.Length;
+                        if (!ok) err.Add($"書籍 {i.Id} 的取得方式「{f}」看不懂（bookstore、library、merchant、event、dungeon:索引）");
+                    }
+                    if (!string.IsNullOrEmpty(i.Prereq))
+                    {
+                        var pre = Items.FirstOrDefault(x => x.Id == i.Prereq);
+                        if (pre == null || pre.Kind != "book") err.Add($"書籍 {i.Id} 的 prereq {i.Prereq} 不是書");
+                        else if (pre.Teaches != i.Teaches || pre.Tier >= i.Tier) err.Add($"書籍 {i.Id} 的 prereq 要是同一個技能、等級比較低的書");
+                    }
                 }
-                else if (i.Teaches != null || i.BookXp != 0) err.Add($"產品 {i.Id} 不是書籍，不能有 teaches／bookXp");
+                else if (i.Teaches != null || i.BookXp != 0 || i.Tier != 0 || i.ReadCost != 0 || i.Prereq != null || i.Found.Count > 0) err.Add($"產品 {i.Id} 不是書籍，不能有書籍的欄位");
             }
             foreach (var r in Recipes)
             {

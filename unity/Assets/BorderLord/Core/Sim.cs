@@ -1453,6 +1453,7 @@ namespace BorderLord.Core
             if (e.Result == "cleared")
             {
                 Quests.OnDungeonClear(g, e.Dungeon, e.Party);
+                Reading.OnDungeonClear(g, e.Dungeon, extra);
                 SideQuests.OnDungeonClear(g, e.Dungeon, e.Party);
                 fame = e.Dungeon == g.Cleared ? Data.FirstClearFame(e.Dungeon) : 2 + e.Dungeon;
                 if (e.Dungeon == g.Cleared)

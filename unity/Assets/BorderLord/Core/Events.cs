@@ -345,6 +345,30 @@ namespace BorderLord.Core
                     },
                 },
             },
+            ["scholar"] = new EventDef
+            {
+                Title = "📚 旅行學者",
+                Text = (g, e) => $"一位背著大書箱的學者在公會歇腳，說可以把一本《{Reading.EventBook(e)?.Name}》便宜讓給你（{G.Money(Reading.EventPrice(Reading.EventBook(e)))}）。",
+                Weight = g => Reading.BooksFrom("event").Any() ? 0.6 : 0,
+                Choices = new[]
+                {
+                    new Choice
+                    {
+                        Label = "買下來",
+                        Why = (g, e) => Reading.EventBook(e) == null ? "學者沒有書" : g.Gold >= Reading.EventPrice(Reading.EventBook(e)) ? null : "艾格爾不足",
+                        Run = (g, e) =>
+                        {
+                            var b = Reading.EventBook(e);
+                            int p = Reading.EventPrice(b);
+                            g.Gold -= p;
+                            Books.Out(g, Books.BookBuy, p);
+                            Reading.AddToShelf(g, b.Id, null, "");
+                            return $"《{b.Name}》放上了公會的書架。";
+                        },
+                    },
+                    new Choice { Label = "請他喝杯酒就好", Why = Ok, Run = (g, e) => "學者道了謝，隔天一早就出發了。" },
+                },
+            },
             ["spy"] = new EventDef
             {
                 Title = "🕵️ 可疑的人",

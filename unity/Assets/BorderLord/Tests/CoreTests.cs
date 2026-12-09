@@ -408,6 +408,104 @@ namespace BorderLord.Tests
             Assert.That(deaths, Is.GreaterThan(0));
         }
 
+        /// <summary>暫時在目錄裡加三本測試用的書（劍術入門 → 進階、鍛造入門），跑完還原</summary>
+        internal static void WithBooks(Action run)
+        {
+            var text = System.IO.File.ReadAllText(讀入物件目錄.DataPath);
+            var d = ItemData.Parse(text);
+            d.Items.Add(new ItemDef { Id = "t_sword1", Name = "劍術基礎", Kind = "book", Price = 2400, Teaches = "power_strike", Tier = 1, ReadCost = 100, SkillCap = 3, BookXp = 20, Found = new List<string> { "merchant", "dungeon:0", "event" } });
+            d.Items.Add(new ItemDef { Id = "t_sword2", Name = "劍術進階", Kind = "book", Price = 7200, Teaches = "power_strike", Tier = 2, ReadCost = 180, SkillCap = 5, BookXp = 35, Prereq = "t_sword1", Found = new List<string> { "bookstore" } });
+            d.Items.Add(new ItemDef { Id = "t_smith1", Name = "鍛造入門", Kind = "book", Price = 2400, Teaches = "smithing", Tier = 1, ReadCost = 100, SkillCap = 3, BookXp = 20, Found = new List<string> { "library" } });
+            var json = Newtonsoft.Json.JsonConvert.SerializeObject(d, new Newtonsoft.Json.JsonSerializerSettings
+            {
+                ContractResolver = new Newtonsoft.Json.Serialization.DefaultContractResolver { NamingStrategy = new Newtonsoft.Json.Serialization.CamelCaseNamingStrategy() },
+            });
+            Catalog.Load(json);
+            try { run(); }
+            finally { Catalog.Load(text); }
+        }
+
+        [Test]
+        public void 讀書_進度讀完才學會_重讀遞減_有上限() => WithBooks(() =>
+        {
+            var g = G.NewGame(1);
+            var a = G.MakeAdventurer(g, Data.Warrior, 3);
+            var b1 = Catalog.Item("t_sword1");
+            var b2 = Catalog.Item("t_sword2");
+            int atk = G.Atk(a);
+            Assert.That(Reading.WhyNotAssign(g, a.Study, b1.Id, true), Does.Contain("書架"));
+            G.Give(g.Shelf, b1.Id, 1);
+            G.Give(g.Shelf, b2.Id, 1);
+            Assert.That(Reading.WhyNotAssign(g, a.Study, b2.Id, true), Does.Contain("先讀完"));
+            Assert.That(Reading.WhyNotAssign(g, a.Study, "t_smith1", true), Does.Contain("書架").Or.Contain("店裡"));
+            Reading.Assign(g, a.Study, b1.Id, true);
+            int reads = 0;
+            while (!Reading.Finished(a.Study, b1)) { Reading.ReadOnce(g, a.Study, b1, a.Name); reads++; }
+            Assert.That(reads, Is.InRange(3, 7), "100 進度、每次 15～35");
+            Assert.That(a.Study.LevelOf("power_strike"), Is.GreaterThanOrEqualTo(1));
+            Assert.That(G.Atk(a), Is.GreaterThan(atk), "學會重擊，攻擊變高");
+            Assert.That(Reading.RereadXp(b1, 0), Is.EqualTo(20));
+            Assert.That(Reading.RereadXp(b1, 1), Is.EqualTo(16));
+            Assert.That(Reading.RereadXp(b1, 50), Is.EqualTo(4), "最少剩兩成");
+            for (int i = 0; i < 200 && a.Study.Reading != null; i++) Reading.ReadOnce(g, a.Study, b1, a.Name);
+            Assert.That(a.Study.LevelOf("power_strike"), Is.EqualTo(3), "入門書最多練到 3 級");
+            Assert.That(a.Study.Reading, Is.Null, "到上限就不讀了");
+            Assert.That(Reading.WhyNotRead(a.Study, b1, true), Does.Contain("教不了"));
+            Assert.That(Reading.WhyNotRead(a.Study, b2, true), Is.Null, "可以讀進階的書了");
+            // 存檔讀檔
+            g.Members.Add(a);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Members.First(x => x.Id == a.Id).Study.LevelOf("power_strike"), Is.EqualTo(3));
+            Assert.That(G.Get(back.Shelf, b1.Id), Is.EqualTo(1));
+        });
+
+        [Test]
+        public void 讀書_店裡的人讀生產書_每天結帳讀一次_商人與事件帶書() => WithBooks(() =>
+        {
+            var g = G.NewGame(1);
+            T.Shop(g, Data.Weapon);
+            var h = new ShopHand { Id = 9100, Name = "測試工匠", Role = Hands.Craft, Shop = Data.Weapon, Skill = 1, SkillLv = 0, Wage = 10 };
+            g.Hands.Add(h);
+            G.Give(g.Shelf, "t_smith1", 1);
+            Assert.That(Reading.WhyNotAssign(g, h.Study, "t_smith1", false), Is.Null);
+            Assert.That(Reading.WhyNotAssign(g, h.Study, "t_sword1", false), Does.Contain("書架").Or.Contain("冒險者"));
+            Reading.Assign(g, h.Study, "t_smith1", false);
+            int day = g.Day;
+            Day.EndDay(g);
+            Assert.That(h.Study.Prog["t_smith1"], Is.InRange(Reading.ProgMin, Reading.ProgMax), "結帳時讀了一次");
+            for (int i = 0; i < 10; i++) Day.EndDay(g);
+            Assert.That(h.Study.LevelOf("smithing"), Is.GreaterThanOrEqualTo(1));
+            Assert.That(Hands.Crafter(g, Data.Weapon, "smithing").skillLv, Is.GreaterThanOrEqualTo(1), "讀書學到的鍛造算進工匠等級");
+            // 外地商人的書：每週固定、只賣 merchant 標記的書
+            var mer = new Merchant { Id = 777, Name = "測試商人", PriceMul = 1 };
+            Assert.That(Reading.MerchantBooks(g, mer).Select(b => b.Id), Is.EquivalentTo(new[] { "t_sword1" }));
+            Assert.That(Reading.MerchantPrice(Catalog.Item("t_sword1"), mer), Is.EqualTo(2880));
+            // 事件：旅行學者帶 event 標記的書
+            Assert.That(Reading.EventBook(new GameEvent { Day = 5 }).Id, Is.EqualTo("t_sword1"));
+            // 地城：dungeon:0 的書，攻破時有機會找到
+            int found = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                var gg = G.NewGame(i);
+                Reading.OnDungeonClear(gg, 0, new List<string>());
+                if (G.Get(gg.Shelf, "t_sword1") > 0) found++;
+            }
+            Assert.That(found, Is.InRange(40, 110), "約 35%");
+        });
+
+        [Test]
+        public void 書籍資料檢查()
+        {
+            var d = ItemData.Parse(System.IO.File.ReadAllText(讀入物件目錄.DataPath));
+            d.Items.Add(new ItemDef { Id = "bad1", Name = "x", Kind = "book", Teaches = "power_strike", Tier = 4, BookXp = 10, ReadCost = 0, Found = new List<string> { "moon" } });
+            d.Items.Add(new ItemDef { Id = "bad2", Name = "y", Kind = "book", Teaches = "smithing", Tier = 2, BookXp = 10, ReadCost = 100, Price = 10, Prereq = "bad1", Found = new List<string> { "dungeon:2" } });
+            var err = string.Join("\n", d.Validate());
+            Assert.That(err, Does.Contain("bad1 的 tier").And.Contain("bad1 的 readCost").And.Contain("moon").And.Contain("bad1 要有 price"));
+            Assert.That(err, Does.Contain("bad2 的 prereq 要是同一個技能"));
+            Assert.That(err, Does.Not.Contain("bad2 的商店"), "書籍不用填商店");
+        }
+
         [Test]
         public void 新素材_存檔讀檔與收購價()
         {
@@ -730,7 +828,7 @@ namespace BorderLord.Tests
         }
 
         [Test]
-        public void 事件的每個選項都能執行()
+        public void 事件的每個選項都能執行() => 即時模擬.WithBooks(() =>
         {
             foreach (var id in Events.List)
             {
@@ -750,7 +848,7 @@ namespace BorderLord.Tests
                     Assert.That(g.Members.Any(m => m.Id == G.MasterId), Is.True);
                 }
             }
-        }
+        });
 
         [Test]
         public void 事件_三十種以上且各時期都有得抽()

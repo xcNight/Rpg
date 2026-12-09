@@ -1091,6 +1091,7 @@ namespace BorderLord.App
             var gearSkills = a.Gears().SelectMany(x => x.Skills).Select(id => Catalog.Skill(id)?.Name).Where(n => n != null).ToList();
             string gearText = (a.Gears().Any() ? "\n裝備：" + string.Join("、", a.Gears().Select(x => (x.Q > 0 ? "【" + Catalog.Quality(x.Q).Name + "】" : "") + Catalog.NameOf(x))) : "")
                 + (gearSkills.Count > 0 ? "\n技能：" + string.Join("、", gearSkills) : "")
+                + StudyText(a.Study)
                 + (a.TrainedUntil >= g.Day ? $"\n受訓中：經驗 +{Core.M.Round(Builders.TrainedBonus(g) * 100)}%（到第 {a.TrainedUntil} 天）" : "");
             string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
             var team = Core.G.TeamOf(g, a.Team);
@@ -1162,6 +1163,7 @@ namespace BorderLord.App
                 case "store":
                     t.Add("素材");
                     t.Add("生產");
+                    t.Add("書架");
                     if (Features.On(g, Features.Pricing)) t.Add("價格");
                     return t;
                 case "master":
@@ -1794,6 +1796,7 @@ namespace BorderLord.App
             var items = new List<Item>();
             if (tab == "素材") StoreMats(items);
             else if (tab == "生產") StoreShops(items);
+            else if (tab == "書架") StoreBooks(items);
             else StorePrices(items);
             return items;
         }
@@ -1874,7 +1877,7 @@ namespace BorderLord.App
                         items.Add(new Item
                         {
                             Kind = Item.Card, Title = $"{Hands.RoleName(role)}：{h.Name}", Right = $"能力 {new string('★', h.Skill)}{new string('☆', 3 - h.Skill)}",
-                            Sub = (role == Hands.Craft ? $"生產快 {h.Skill * 10}%、好品質的機會變高（專長等級 {h.SkillLv}{ExtraStr(h)}）" : $"客人願意多付 {Mathf.RoundToInt((float)((Hands.PriceBonus(g, sh) - 1) * 100))}%") + $"・日薪 {G.Money(h.Wage)}",
+                            Sub = (role == Hands.Craft ? $"生產快 {h.Skill * 10}%、好品質的機會變高（專長等級 {h.SkillLv}{ExtraStr(h)}）" : $"客人願意多付 {Mathf.RoundToInt((float)((Hands.PriceBonus(g, sh) - 1) * 100))}%") + $"・日薪 {G.Money(h.Wage)}" + StudyText(h.Study),
                             Btns = new List<Btn> { new Btn(Confirm(key, "解雇", "確定解雇？"), Twice(key, () => { Hands.Fire(g, hid); m.SaveNow(); })) { Danger = true } },
                         });
                     }
@@ -1894,6 +1897,67 @@ namespace BorderLord.App
 
         /// <summary>工匠的第二專長：「・也會木工 Lv2」</summary>
         static string ExtraStr(ShopHand h) => h.Extra == null ? "" : $"・也會{Catalog.Skill(h.Extra)?.Name ?? h.Extra} Lv{h.ExtraLv}";
+
+        /// <summary>讀書學到的技能與正在讀的書：「\n學會：重擊 2 級\n閱讀《劍術基礎》45/100」</summary>
+        static string StudyText(Learning l)
+        {
+            if (l == null) return "";
+            string t = "";
+            if (l.Lv.Count > 0) t += "\n學會：" + string.Join("、", l.Lv.Select(kv => $"{Catalog.Skill(kv.Key)?.Name ?? kv.Key} {kv.Value} 級"));
+            var b = Catalog.Item(l.Reading);
+            if (b != null)
+                t += Reading.Finished(l, b) ? $"\n重讀《{b.Name}》中" : $"\n閱讀《{b.Name}》{Mathf.RoundToInt((float)(l.Prog.TryGetValue(b.Id, out var p) ? p : 0))}/{b.ReadCost}";
+            return t;
+        }
+
+        /// <summary>書架：公會的書、誰在讀、指派閱讀；外地商人帶來的書</summary>
+        void StoreBooks(List<Item> items)
+        {
+            items.Add(Item.N("書放在書架上，鎮上的冒險者（戰鬥技能）和店裡的人（生產、經營技能）每天讀一次。第一次讀完才學會技能，之後重讀可以繼續升級，但越讀收穫越少。"));
+            items.Add(Item.H("公會的書架"));
+            var shelf = g.Shelf.Where(kv => kv.Value > 0).Select(kv => Catalog.Item(kv.Key)).Where(b => b != null).OrderBy(b => b.Teaches).ThenBy(b => b.Tier).ToList();
+            if (shelf.Count == 0) items.Add(Item.N("書架是空的。攻破地城時可能找到書，外地商人與旅行學者也會帶書來。"));
+            var away = Core.G.AwayIds(g);
+            foreach (var b in shelf)
+            {
+                var sk = Catalog.Skill(b.Teaches);
+                bool combat = sk?.Kind == "combat";
+                var readers = combat
+                    ? g.Members.Where(x => !away.Contains(x.Id)).Select(x => (name: x.Name, l: x.Study)).ToList()
+                    : g.Hands.Select(x => (name: x.Name, l: x.Study)).ToList();
+                var now = readers.Where(r => r.l?.Reading == b.Id).Select(r => r.name).ToList();
+                string tier = b.Tier == 1 ? "入門" : b.Tier == 2 ? "進階" : "專精";
+                items.Add(new Item
+                {
+                    Kind = Item.Card,
+                    Title = $"《{b.Name}》×{G.Get(g.Shelf, b.Id)}",
+                    Right = $"{tier}・{sk?.Name}",
+                    Sub = $"讀完要 {b.ReadCost} 進度，技能最多練到 {Reading.Cap(b)} 級" + (string.IsNullOrEmpty(b.Prereq) ? "" : $"・要先讀完《{Catalog.Item(b.Prereq)?.Name}》")
+                        + (now.Count > 0 ? "\n正在讀：" + string.Join("、", now) : ""),
+                    Btns = readers.Where(r => r.l != null && r.l.Reading != b.Id && Reading.WhyNotRead(r.l, b, combat) == null).Take(6)
+                        .Select(r => { var l = r.l; string id = b.Id; return new Btn($"給{r.name}讀", Do(() => Reading.Assign(g, l, id, combat))); }).ToList(),
+                });
+            }
+            items.Add(Item.H("外地商人帶來的書"));
+            int shown = 0;
+            foreach (var mer in g.Merchants.Where(x => Merchants.ShopsOf(g, x).Count > 0))
+                foreach (var b in Reading.MerchantBooks(g, mer))
+                {
+                    shown++;
+                    int mid = mer.Id;
+                    string id = b.Id;
+                    var why = Reading.WhyNotBuy(g, mid, id);
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card,
+                        Title = $"《{b.Name}》",
+                        Right = $"{mer.Name}・{G.Money(Reading.MerchantPrice(b, mer))}",
+                        Sub = $"教「{Catalog.Skill(b.Teaches)?.Name}」・書架上已有 {G.Get(g.Shelf, b.Id)} 本（每 7 天換一批）",
+                        Btns = new List<Btn> { new Btn("買下", Do(() => Reading.Buy(g, mid, id)), why == null) },
+                    });
+                }
+            if (shown == 0) items.Add(Item.N("現在鎮上沒有帶書來的商人。"));
+        }
 
         void StorePrices(List<Item> items)
         {

@@ -52,9 +52,12 @@ namespace BorderLord.Core
         public IEnumerable<Gear> Gears() => new[] { WeaponGear, ArmorGear, Trinket }.Where(x => x != null);
         /// <summary>在訓練場受訓後，到第幾天為止經驗加成</summary>
         public int TrainedUntil;
+        /// <summary>讀書學到的技能與閱讀進度</summary>
+        public Learning Study = new Learning();
         /// <summary>身上裝備的技能效果加總（例如 "xp"、"drop"、"atk"）</summary>
         public double SkillSum(string stat) => Gears().SelectMany(x => x.Skills).Sum(id => Catalog.Loaded && Catalog.Skill(id) is SkillDef s && s.Effect.TryGetValue(stat, out var v) ? v : 0)
-            + (stat == "xp" ? Gears().Sum(x => x.Xp) : stat == "drop" ? Gears().Sum(x => x.Drop) : 0);
+            + (stat == "xp" ? Gears().Sum(x => x.Xp) : stat == "drop" ? Gears().Sum(x => x.Drop) : 0)
+            + (Study == null || !Catalog.Loaded ? 0 : Study.Lv.Sum(kv => Catalog.Skill(kv.Key) is SkillDef s && s.Effect.TryGetValue(stat, out var v) ? v * Reading.LvMul(kv.Value) : 0));
         public int GearOf(string kind) => kind == Data.Weapon ? Weapon : Armor;
         public void AddGear(string kind)
         {
@@ -317,6 +320,8 @@ namespace BorderLord.Core
         public int OpenHour = 8, CloseHour = 20;
         /// <summary>每種素材的收購價</summary>
         public Dictionary<string, int> BuyPrice = new Dictionary<string, int>();
+        /// <summary>公會書架上的書（書的代號 → 本數）</summary>
+        public Dictionary<string, int> Shelf = new Dictionary<string, int>();
         /// <summary>每個崗位累積的工作量（滿 1 處理一件）</summary>
         public Dictionary<string, double> PostWork = new Dictionary<string, double>();
         /// <summary>招標滿 Guild.BidHours 小時後自動決標</summary>
