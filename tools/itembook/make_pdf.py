@@ -79,7 +79,7 @@ RECIPES = {r["item"]: r for r in d["recipes"]}
 CLASS = {"warrior": "戰士", "archer": "弓手", "mage": "法師", "priest": "牧師", "rogue": "盜賊"}
 SHOP = {"weapon": "武器店", "armor": "防具店", "apothecary": "藥鋪", "tavern": "酒館"}
 KIND = {"weapon": "武器", "armor": "防具", "accessory": "飾品", "consumable": "道具"}
-STAT = {"atk": "攻擊", "def": "防禦", "spd": "速度", "hp": "生命", "heal": "回復", "xp": "經驗", "drop": "掉落"}
+STAT = {"atk": "攻擊", "mag": "魔力", "def": "防禦", "spd": "速度", "hp": "生命", "heal": "回復", "xp": "經驗", "drop": "掉落"}
 
 # ── 現在拿得到的素材 ──
 BASIC = ["ore", "hide", "herb", "bone", "crystal"]
@@ -221,7 +221,7 @@ story.append(PageBreak())
 story.append(P("二、產品的配方", "h1"))
 story.append(P("工時是遊戲裡的小時（一天 24 小時）。工匠技能：武器店的本行是鍛造、防具店是縫製；"
                "工匠的第二專長剛好對上時用第二專長的等級，否則只算本行的一半。"
-               "強度＝攻擊＋防禦＋速度×4＋生命÷5，冒險者用它比較要不要換裝備。", "body"))
+               "強度＝攻擊＋魔力＋防禦＋速度×4＋生命÷5（經驗、掉落加成 ×20），冒險者用它比較要不要換裝備。", "body"))
 for kind in ["weapon", "armor", "accessory", "consumable"]:
     its = [i for i in d["items"] if i["kind"] == kind]
     if not its:
