@@ -523,6 +523,7 @@ SIDE_INFO = {
     "lord_diary": ("第二章三方談判之後", "攻破迷霧森林、廢棄礦坑、亡者墓穴各一次，找回前任領主散落的日記"),
     "byron_drill": ("簽訂城防協議之後", "公會兵增加到 3 位，並和守兵一起再守住一次突襲"),
     "keeper_tablet": ("第三章、聲望到 120（能去西側荒地）", "在西側荒地打倒 18 隻魔物，拼回 3 塊石碑碎片"),
+    "old_ledger": ("白帆商會升到 3 級、藍錨開始提防你", "派商隊到瑟瓦港和王都各跑一趟，找出藍錨與金秤當年聯手擠垮白帆的舊帳"),
 }
 side_text = open(SIDE, encoding="utf-8").read()
 side_defs = []
@@ -545,6 +546,8 @@ for sid, title, _, _, block in side_defs:
     SC["_f"] = {"lines": LINE_RE.findall(finish), "choices": []}
     story += [KeepTogether([P(f"{title}：提出時", "h3")] + dialogue("_o")), Spacer(1, 3),
               KeepTogether([P(f"{title}：完成時", "h3")] + dialogue("_f")), Spacer(1, 6)]
+story += scene("舊帳：怎麼處理（選擇）", "ledger_choice", "支線「舊帳」完成後",
+               "公開：藍錨 −30、金秤 −20、聲望 +10、信任度 +5｜談判：藍錨關係回到中立、得到 5 萬艾格爾")
 story.append(PageBreak())
 
 # 十二、差異

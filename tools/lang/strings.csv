@@ -177,7 +177,11 @@
 🌾 居民賣給公會：{0}。,unity/Assets/BorderLord/Core/Builders.cs:172
 "物件資料有錯：
 ",unity/Assets/BorderLord/Core/Catalog.cs:41
+<<<<<<< HEAD
 白帆商會,unity/Assets/BorderLord/Core/Commerce.cs:71 unity/Assets/BorderLord/Game/GameUi.cs:1641
+=======
+白帆商會,unity/Assets/BorderLord/Core/Commerce.cs:62 unity/Assets/BorderLord/Core/SideQuests.cs:273 unity/Assets/BorderLord/Game/GameUi.cs:1641
+>>>>>>> origin/claude/story-eloquent-heisenberg
 "城鎮資料有錯：
 ",unity/Assets/BorderLord/Core/Commerce.cs:112
 城鎮代號重複：{0},unity/Assets/BorderLord/Core/Commerce.cs:120
@@ -783,7 +787,7 @@
 商人,unity/Assets/BorderLord/Core/Merchants.cs:60
 瑪格,unity/Assets/BorderLord/Core/Merchants.cs:75 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/SideQuests.cs:47 unity/Assets/BorderLord/Core/SideQuests.cs:136 unity/Assets/BorderLord/Core/Sim.cs:671
 流浪鐵匠,unity/Assets/BorderLord/Core/Merchants.cs:75
-奧斯瓦德,unity/Assets/BorderLord/Core/Merchants.cs:76 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/Story.cs:116
+奧斯瓦德,unity/Assets/BorderLord/Core/Merchants.cs:76 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/Story.cs:118
 金秤商會,unity/Assets/BorderLord/Core/Merchants.cs:76 unity/Assets/BorderLord/Core/Rivals.cs:49
 🛒 流浪鐵匠瑪格與金秤商會的奧斯瓦德來到霜溪鎮開店。,unity/Assets/BorderLord/Core/Merchants.cs:82
 🤝 和{0}合夥的分紅：{1}。,unity/Assets/BorderLord/Core/Merchants.cs:133
@@ -800,6 +804,10 @@
 現在沒有談判,unity/Assets/BorderLord/Core/Merchants.cs:248
 已經和對手談妥了,unity/Assets/BorderLord/Core/Merchants.cs:249
 這件事已經做過了,unity/Assets/BorderLord/Core/Merchants.cs:250
+<<<<<<< HEAD
+=======
+艾格爾不足（要 {0}）,unity/Assets/BorderLord/Core/Merchants.cs:254 unity/Assets/BorderLord/Core/Merchants.cs:255 unity/Assets/BorderLord/Core/Story.cs:379
+>>>>>>> origin/claude/story-eloquent-heisenberg
 需要一位在鎮上的公會兵,unity/Assets/BorderLord/Core/Merchants.cs:257
 不能這樣做,unity/Assets/BorderLord/Core/Merchants.cs:260
 你私下送了 {0}的禮給領主。談判時會比較有利……如果沒被發現的話。,unity/Assets/BorderLord/Core/Merchants.cs:275
@@ -829,7 +837,7 @@
 冒險者協會本部,unity/Assets/BorderLord/Core/Quests.cs:38
 📋 委託失敗：「{0}」過期了，聲望 −{1}。,unity/Assets/BorderLord/Core/Quests.cs:126
 📋 告示板上有新委託：「{0}」。,unity/Assets/BorderLord/Core/Quests.cs:138
-領主 ,unity/Assets/BorderLord/Core/Quests.cs:144 unity/Assets/BorderLord/Core/Story.cs:97
+領主 ,unity/Assets/BorderLord/Core/Quests.cs:144 unity/Assets/BorderLord/Core/Story.cs:99
 📋 領主{0}的委託：「{1}」。,unity/Assets/BorderLord/Core/Quests.cs:158
 沒有這個委託,unity/Assets/BorderLord/Core/Quests.cs:164 unity/Assets/BorderLord/Core/Quests.cs:293 unity/Assets/BorderLord/Core/Quests.cs:349
 最多同時受理 {0} 個委託（公會等級越高越多）,unity/Assets/BorderLord/Core/Quests.cs:165
@@ -923,7 +931,7 @@
 看！新的劍、新的盔甲！我現在可是正牌的冒險者了！,unity/Assets/BorderLord/Core/SideQuests.cs:81
 謝謝你，公會長。「破曉之刃」會成為邊境最強的團隊，你等著看！,unity/Assets/BorderLord/Core/SideQuests.cs:82
 "破曉之刃的信譽 +20、聲望 +5、4,000 艾格爾",unity/Assets/BorderLord/Core/SideQuests.cs:84
-破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:87 unity/Assets/BorderLord/Core/State.cs:547 unity/Assets/BorderLord/Core/Story.cs:169
+破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:87 unity/Assets/BorderLord/Core/State.cs:547 unity/Assets/BorderLord/Core/Story.cs:171
 老兵的最後一戰,unity/Assets/BorderLord/Core/SideQuests.cs:95
 你就是這裡的公會長？我叫格倫，年輕時在這一帶闖蕩過。,unity/Assets/BorderLord/Core/SideQuests.cs:100
 二十年前，我和三個同伴進了亡者墓穴，只有我活著出來。他們的遺物還留在裡面。,unity/Assets/BorderLord/Core/SideQuests.cs:101
@@ -977,7 +985,7 @@
 以後訓練場，守兵和你的人一起操練。我親自帶。,unity/Assets/BorderLord/Core/SideQuests.cs:228
 城防協議變強（守兵戰力 ×1.6 → ×2）、訓練場經驗 ×1.5、受訓後的經驗加成 30% → 45%、信任度 +5、聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:230
 灰袍旅人的請求,unity/Assets/BorderLord/Core/SideQuests.cs:240
-灰袍旅人,unity/Assets/BorderLord/Core/SideQuests.cs:240 unity/Assets/BorderLord/Core/Story.cs:102 unity/Assets/BorderLord/Game/WorldView.cs:297
+灰袍旅人,unity/Assets/BorderLord/Core/SideQuests.cs:240 unity/Assets/BorderLord/Core/Story.cs:104 unity/Assets/BorderLord/Game/WorldView.cs:297
 偵察兵從西側荒地回來，帶著一塊刻滿紋路的石頭碎片。,unity/Assets/BorderLord/Core/SideQuests.cs:244
 「是一個穿灰袍的旅人要我交給公會長的。」偵察兵說，「他說，剩下的還在荒地裡。」,unity/Assets/BorderLord/Core/SideQuests.cs:245
 ……你收到了。很好。,unity/Assets/BorderLord/Core/SideQuests.cs:246
@@ -992,12 +1000,28 @@
 你很快就會知道。,unity/Assets/BorderLord/Core/SideQuests.cs:261
 灰袍旅人把一顆魔晶放在桌上，轉身走進風沙裡。,unity/Assets/BorderLord/Core/SideQuests.cs:262
 魔晶 +1、聲望 +6,unity/Assets/BorderLord/Core/SideQuests.cs:264
-❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:293
-支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:302
-✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:308
-沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:317
-同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:318
-接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:328
+舊帳,unity/Assets/BorderLord/Core/SideQuests.cs:273
+從瑟瓦港回來的商隊帶回一個消息：藍錨商會開始打聽白帆商會的事。,unity/Assets/BorderLord/Core/SideQuests.cs:277
+碼頭上一位老船工私下說：「白帆？我記得。當年白帆在王都接了一筆大單，最後被藍錨和金秤聯手壓價搶走了。」,unity/Assets/BorderLord/Core/SideQuests.cs:278
+「藍錨的帳房還留著那幾年的舊帳。王都那邊，金秤也有一本。」,unity/Assets/BorderLord/Core/SideQuests.cs:279
+……這些年，我一直以為是自己沒本事。,unity/Assets/BorderLord/Core/SideQuests.cs:280
+如果有人在背後動手腳，我要知道是誰、怎麼做的。,unity/Assets/BorderLord/Core/SideQuests.cs:281
+派商隊到瑟瓦港和王都各跑一趟（接下這個支線之後出發的商隊才算）。,unity/Assets/BorderLord/Core/SideQuests.cs:282
+派商隊到瑟瓦港，找藍錨的舊帳,unity/Assets/BorderLord/Core/SideQuests.cs:287
+派商隊到王都 索拉，找金秤的舊帳,unity/Assets/BorderLord/Core/SideQuests.cs:288
+兩本帳對起來了。,unity/Assets/BorderLord/Core/SideQuests.cs:292
+藍錨用低價把海外貨賣給金秤，金秤再拿這批貨在王都削價，一家一家搶走白帆的客人。白帆倒下的那個月，兩家一起分了白帆留下的訂單。,unity/Assets/BorderLord/Core/SideQuests.cs:293
+……原來是這樣。,unity/Assets/BorderLord/Core/SideQuests.cs:294
+藍錨的帳本最後一頁，夾著一張出貨單：一批布料送往梅瑞亞港區。收貨人的簽名，是白帆夥伴的筆跡。,unity/Assets/BorderLord/Core/SideQuests.cs:295
+這個簽名……是他們的字？他們去了梅瑞亞？,unity/Assets/BorderLord/Core/SideQuests.cs:296
+出貨單上的日期，是白帆倒下之後的事。,unity/Assets/BorderLord/Core/SideQuests.cs:297
+可以選擇怎麼處理舊帳（公開或拿來談判）；得到夥伴下落的線索；聲望 +5,unity/Assets/BorderLord/Core/SideQuests.cs:299
+❗ {0}有事想拜託你：支線「{1}」（公會長 → 目標）。,unity/Assets/BorderLord/Core/SideQuests.cs:333
+支線「{0}」沒辦法再進行了。,unity/Assets/BorderLord/Core/SideQuests.cs:342
+✔ 支線完成：「{0}」（{1}）。,unity/Assets/BorderLord/Core/SideQuests.cs:348
+沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:357
+同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:358
+接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:368
 品質的,unity/Assets/BorderLord/Core/Sim.cs:609
 🛒 {0}買了{1}「{2}」（{3}）。,unity/Assets/BorderLord/Core/Sim.cs:609
 🛒 {0}在{1}的店買了「{2}」。,unity/Assets/BorderLord/Core/Sim.cs:674
@@ -1077,6 +1101,7 @@
 {0}{1} 艾格爾,unity/Assets/BorderLord/Core/State.cs:424
 {0}{1} 萬艾格爾,unity/Assets/BorderLord/Core/State.cs:427
 你在霜溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。,unity/Assets/BorderLord/Core/State.cs:559
+<<<<<<< HEAD
 提歐（破曉之刃）,unity/Assets/BorderLord/Core/Story.cs:98
 守兵隊長 哈爾德,unity/Assets/BorderLord/Core/Story.cs:99
 流浪鐵匠 瑪格,unity/Assets/BorderLord/Core/Story.cs:100
@@ -1245,6 +1270,184 @@
 自由經營：讓公會與霜溪鎮繼續成長,unity/Assets/BorderLord/Core/Story.cs:748
 成立白帆商會（公會 C 級，現在 {0} 級；金庫 {1}）,unity/Assets/BorderLord/Core/Story.cs:755
 ✔ 目標完成：{0},unity/Assets/BorderLord/Core/Story.cs:802
+=======
+提歐（破曉之刃）,unity/Assets/BorderLord/Core/Story.cs:100
+守兵隊長 哈爾德,unity/Assets/BorderLord/Core/Story.cs:101
+流浪鐵匠 瑪格,unity/Assets/BorderLord/Core/Story.cs:102
+金秤商會 奧斯瓦德,unity/Assets/BorderLord/Core/Story.cs:103
+老冒險者 格倫,unity/Assets/BorderLord/Core/Story.cs:105
+半個月前，魔物大軍從北方的山裡湧出，一路打到邊境的霜溪鎮。王都的人都說：北境戰爭開打了。,unity/Assets/BorderLord/Core/Story.cs:149
+你的白帆商會剛被大商會擠出王都，只剩最後幾車貨。打仗的地方，糧食和藥水最好賣，你決定賭一把，往北走。,unity/Assets/BorderLord/Core/Story.cs:150
+……然後在山路上，撞見了魔物的隊伍。,unity/Assets/BorderLord/Core/Story.cs:151
+貨車不要了！大家分開跑！,unity/Assets/BorderLord/Core/Story.cs:152
+等你回過神來，貨沒了，身邊的夥伴一個也不剩。,unity/Assets/BorderLord/Core/Story.cs:153
+那邊還有一個活的！快，把人拖進來！,unity/Assets/BorderLord/Core/Story.cs:154
+你被霜溪鎮的守兵救進鎮裡。城牆塌了一半，房子燒得只剩骨架。,unity/Assets/BorderLord/Core/Story.cs:155
+廢墟中央，一位年輕的領主正帶著所剩無幾的鎮民清理瓦礫。她的父親在守城時戰死了。,unity/Assets/BorderLord/Core/Story.cs:156
+行商？霜溪鎮已經沒有東西可以賣你了。,unity/Assets/BorderLord/Core/Story.cs:157
+……我也沒有東西可以賣了。不過做生意的本事還在。,unity/Assets/BorderLord/Core/Story.cs:158
+鎮外到處都是魔物，卻沒有冒險者落腳的地方。讓我在這裡成立冒險者公會吧。,unity/Assets/BorderLord/Core/Story.cs:159
+……公會？前幾年也有人這麼說，收了錢就跑了。,unity/Assets/BorderLord/Core/Story.cs:160
+鎮中央有一間沒被燒掉的倉庫，先借你用。七天內把鎮外的哥布林解決，我們再談。,unity/Assets/BorderLord/Core/Story.cs:161
+還有，這裡每一寸土地都屬於領地。想蓋任何東西，都要先來找我申請。,unity/Assets/BorderLord/Core/Story.cs:162
+目標：申請土地蓋一間自己的店，並在 7 天內攻破哥布林洞窟。點底部的「建設」開始。,unity/Assets/BorderLord/Core/Story.cs:163
+你就是新來的公會長？我是提歐，我們是冒險團隊「破曉之刃」！,unity/Assets/BorderLord/Core/Story.cs:174
+聽說公會要開張了。有工作就交給我們吧，什麼魔物都不怕！,unity/Assets/BorderLord/Core/Story.cs:175
+很好。領主有一件委託：清除鎮外的哥布林。我會在櫃台公告招標。,unity/Assets/BorderLord/Core/Story.cs:176
+委託要先「受理」，櫃台開標後，冒險團隊會依自己的把握開價投標。把委託交給團隊後，委託金扣掉團隊的標價，就是公會的收入。,unity/Assets/BorderLord/Core/Story.cs:177
+冒險者在城外打到的素材是他們自己的，回鎮上會到櫃台賣給公會。櫃台只在營業時間（預設 8 點到 20 點）處理業務。,unity/Assets/BorderLord/Core/Story.cs:178
+目前櫃台只有你一個人，處理得很慢。到「公會」面板雇用工人，業務才不會一直排隊。,unity/Assets/BorderLord/Core/Story.cs:179
+申請書我收到了。明天早上給你答覆。,unity/Assets/BorderLord/Core/Story.cs:188
+領主會依照對你的信任度決定要不要批准。準時繳稅、完成委託、打響公會的名聲，都能讓她更信任你。,unity/Assets/BorderLord/Core/Story.cs:189
+申請時要先把費用交給領主保管；被駁回或撤回會全額退還。,unity/Assets/BorderLord/Core/Story.cs:190
+那塊地就交給你了。別讓我後悔。,unity/Assets/BorderLord/Core/Story.cs:199
+謝謝領主大人。等著看吧，霜溪鎮會熱鬧起來的。,unity/Assets/BorderLord/Core/Story.cs:200
+委託交出去七天了，哥布林還在鎮外晃。,unity/Assets/BorderLord/Core/Story.cs:210
+……我再給你一點時間。但別讓我失望太多次。,unity/Assets/BorderLord/Core/Story.cs:211
+哥布林洞窟被攻破了？……看來你們不只是嘴上說說。,unity/Assets/BorderLord/Core/Story.cs:221
+公會可以留下。以後鎮上的事，也許還要麻煩你們。,unity/Assets/BorderLord/Core/Story.cs:222
+交給我們吧。,unity/Assets/BorderLord/Core/Story.cs:223
+序章完成，領主的信任度上升了。,unity/Assets/BorderLord/Core/Story.cs:224
+第一章　站穩腳步,unity/Assets/BorderLord/Core/Story.cs:239
+消息傳得真快，這幾天鎮上多了不少冒險者。,unity/Assets/BorderLord/Core/Story.cs:240
+不過有件事讓我很頭痛：商隊說東邊森林的路上有巨熊出沒，貨都運不進來了。,unity/Assets/BorderLord/Core/Story.cs:241
+你們公會不是很會找東西嗎？派人去查清楚，熊到底躲在哪裡。,unity/Assets/BorderLord/Core/Story.cs:242
+在「地城」面板雇用偵察兵，派到東邊森林探查。找到地城之後，才能交給冒險團隊或自己出征。,unity/Assets/BorderLord/Core/Story.cs:243
+聽說你當上公會長了。……那天把你從山路上拖回來的就是我，哈爾德，鎮上守兵的隊長。,unity/Assets/BorderLord/Core/Story.cs:253
+救你是我的職責，不代表我信任冒險者。拿錢辦事的傭兵，出了事第一個逃跑。我不會把鎮上的安全交給他們。,unity/Assets/BorderLord/Core/Story.cs:254
+那公會就自己養一批靠得住的人。,unity/Assets/BorderLord/Core/Story.cs:255
+……說得好聽。我等著看。,unity/Assets/BorderLord/Core/Story.cs:256
+公會可以招募自己的公會兵（在「地城」面板）。公會長的遠征只能帶公會兵；冒險團隊則透過委託自己出征。,unity/Assets/BorderLord/Core/Story.cs:257
+迷霧森林……那頭熊就在那裡？,unity/Assets/BorderLord/Core/Story.cs:266
+把牠解決掉，商路就能重新暢通。這件事就拜託公會了。,unity/Assets/BorderLord/Core/Story.cs:267
+領主的委託出現在告示板上。可以招標交給冒險團隊，也可以由公會長帶著公會兵親自出征。,unity/Assets/BorderLord/Core/Story.cs:268
+巨熊被打倒了，商隊也回來了。……謝謝你們。,unity/Assets/BorderLord/Core/Story.cs:277
+市集旁邊的土地，你可以去申請了。我想這座小鎮需要更多像樣的店。,unity/Assets/BorderLord/Core/Story.cs:278
+……看來你們不只會逃跑。,unity/Assets/BorderLord/Core/Story.cs:279
+守兵不用訓練場的時候，你的冒險者可以進來練。費用照付，錢交給領主。,unity/Assets/BorderLord/Core/Story.cs:280
+冒險者可以付費使用領主的訓練場，守兵用剩的名額只有 2 個。鎮上還沒有訓練場的話，可以向領主提案或捐款。,unity/Assets/BorderLord/Core/Story.cs:281
+第一章完成，領主的信任度大幅上升。,unity/Assets/BorderLord/Core/Story.cs:282
+第二章　金秤商會,unity/Assets/BorderLord/Core/Story.cs:297
+商路暢通之後，霜溪鎮來了兩位外地的商人。,unity/Assets/BorderLord/Core/Story.cs:298
+我是瑪格，打鐵的。這一帶的礦石不錯，我就在這裡落腳了。有好貨記得賣給我。,unity/Assets/BorderLord/Core/Story.cs:299
+在下奧斯瓦德，金秤商會在邊境的代表。公會長，以後還請多多指教。,unity/Assets/BorderLord/Core/Story.cs:300
+外來商人會開店跟公會搶客人，也會向冒險者收購素材。出價比公會高，冒險者就會賣給他們。,unity/Assets/BorderLord/Core/Story.cs:301
+市集旁邊那塊地，公會和金秤商會都想要？……那就兩天後，三方一起談。,unity/Assets/BorderLord/Core/Story.cs:302
+談判前可以私下行動：送禮給領主、和對手協調，或派公會兵去搗亂。每一種都有風險。到「建設」面板查看談判。,unity/Assets/BorderLord/Core/Story.cs:303
+談判的結果就這樣了。……我會記住你們兩邊的表現。,unity/Assets/BorderLord/Core/Story.cs:320
+公會長，要不要跟我合作？我負責打鐵，你負責找客人，賺的大家分。,unity/Assets/BorderLord/Core/Story.cs:321
+對了，西邊荒地那個舊礦坑，最近好像有人在挖。半夜都聽得到敲打聲。,unity/Assets/BorderLord/Core/Story.cs:322
+和外來商人關係夠好時可以合夥分紅，也可以出錢收購他們的店（在「建設」面板的「外來商人」）。,unity/Assets/BorderLord/Core/Story.cs:323
+偵察兵在廢棄礦坑裡發現了新的開採痕跡，還有大量被驚動的魔物。,unity/Assets/BorderLord/Core/Story.cs:332
+礦坑是領地的財產，是誰准他們挖的？先把裡面的魔物清掉，看看到底怎麼回事。,unity/Assets/BorderLord/Core/Story.cs:333
+鐵甲蜈蚣倒下後，隊伍在礦坑深處找到一本帳冊。,unity/Assets/BorderLord/Core/Story.cs:342
+上面記著金秤商會這幾個月雇人偷挖魔晶的紀錄，還有運往王都的數量。,unity/Assets/BorderLord/Core/Story.cs:343
+……這就是證據了。,unity/Assets/BorderLord/Core/Story.cs:344
+要怎麼處理這份證據？,unity/Assets/BorderLord/Core/Story.cs:345
+揭發：把帳冊交給領主,unity/Assets/BorderLord/Core/Story.cs:351
+金秤商會偷挖礦坑的事被揭發，奧斯瓦德被趕出了霜溪鎮，商會的店被領主查封。,unity/Assets/BorderLord/Core/Story.cs:357
+"私下交易：要奧斯瓦德合作，換取沉默（得到 8,000 艾格爾）",unity/Assets/BorderLord/Core/Story.cs:362
+🤝 你和奧斯瓦德私下達成了協議。這件事最好別讓領主知道……,unity/Assets/BorderLord/Core/Story.cs:373
+收購：趁醜聞低價買下商會的店,unity/Assets/BorderLord/Core/Story.cs:378
+金秤商會已經不在了,unity/Assets/BorderLord/Core/Story.cs:379
+你用 {0}買下了金秤商會在霜溪鎮的店。奧斯瓦德不甘心地離開了。,unity/Assets/BorderLord/Core/Story.cs:388
+金秤商會的手段，這陣子我看得很清楚了。壓價、搶地、把別人的店一間一間擠走。,unity/Assets/BorderLord/Core/Story.cs:401
+邊境需要一個自己人的商會。……我聽說，你以前就是商人？,unity/Assets/BorderLord/Core/Story.cs:402
+在王都有過一間小商會。被大商會擠垮之後，只剩下我一個人。,unity/Assets/BorderLord/Core/Story.cs:403
+那就再開一次。等公會到了 C 級、金庫有 30 萬艾格爾，我就核發商會執照給你。,unity/Assets/BorderLord/Core/Story.cs:404
+領主答應核發商會執照。公會達到 C 級、金庫有 30 萬艾格爾時，可以在「公會 → 商會」分頁成立商會（登記費 5 萬艾格爾）。,unity/Assets/BorderLord/Core/Story.cs:405
+第三章　邊境的威脅,unity/Assets/BorderLord/Core/Story.cs:416
+最近，偵察兵在荒地與森林都看到成群的魔物往南移動。,unity/Assets/BorderLord/Core/Story.cs:417
+不對勁。魔物不會無緣無故成群行動……牠們是被什麼東西趕出來的。,unity/Assets/BorderLord/Core/Story.cs:418
+偵察兵說，三天後的晚上，牠們會到霜溪鎮。,unity/Assets/BorderLord/Core/Story.cs:419
+突襲：魔物會在晚上攻進城鎮。鎮上的冒險者、公會兵、公會長和守兵會一起防守；參戰的團隊依擊倒數分到領主的獎金，戰利品各自拿。,unity/Assets/BorderLord/Core/Story.cs:420
+偵察兵出外探查時，可能提前發現下一次突襲。有預警的話，冒險者會留在鎮上準備。,unity/Assets/BorderLord/Core/Story.cs:421
+……守住了。你們的人，比我想的能打。,unity/Assets/BorderLord/Core/Story.cs:431
+下次再有突襲，守兵聽你指揮。我們簽個城防協議吧。,unity/Assets/BorderLord/Core/Story.cs:432
+簽了協議，訓練場也讓你的人多用一點：費用打七折，可以同時進來 4 個人。,unity/Assets/BorderLord/Core/Story.cs:433
+"不過如果領主還不夠信任你（信任度不到 40），守兵的裝備費得由公會出（6,000 艾格爾）。",unity/Assets/BorderLord/Core/Story.cs:434
+簽訂城防協議,unity/Assets/BorderLord/Core/Story.cs:438 unity/Assets/BorderLord/Game/GameUi.cs:2377
+先不要（之後可以在「公會長」面板簽）,unity/Assets/BorderLord/Core/Story.cs:439
+偵察兵回報：突襲的魔物裡混著骷髏兵，足跡一路通往森林深處的亡者墓穴。,unity/Assets/BorderLord/Core/Story.cs:448
+亡者墓穴……我父親戰死之前，最後追查的就是那裡。,unity/Assets/BorderLord/Core/Story.cs:449
+拜託你們了。查清楚那裡到底發生了什麼事。,unity/Assets/BorderLord/Core/Story.cs:450
+墓穴巫妖倒下後，隊伍在墓穴深處找到一輛燒毀的貨車。,unity/Assets/BorderLord/Core/Story.cs:459
+這面白帆……是我們的貨車。,unity/Assets/BorderLord/Core/Story.cs:460
+那天在山路上被奪走的貨車，被魔物拖進了墓穴。四周沒有夥伴的遺體，地上留著幾行往外走的腳印。,unity/Assets/BorderLord/Core/Story.cs:461
+……有人活著離開了這裡。,unity/Assets/BorderLord/Core/Story.cs:462
+這是我父親留下的日記。他戰死之前，一直在調查魔物從哪裡來：北方的封印要靠魔晶維持，而它正在變弱。,unity/Assets/BorderLord/Core/Story.cs:463
+沒有人相信他。……但我現在相信了。,unity/Assets/BorderLord/Core/Story.cs:464
+所以魔物才會越來越多。……我往北走一趟。,unity/Assets/BorderLord/Core/Story.cs:465
+第四章　深淵之門,unity/Assets/BorderLord/Core/Story.cs:476
+一位穿著灰袍的旅人，在公會門口等你。,unity/Assets/BorderLord/Core/Story.cs:477
+你就是白帆商會的主人吧。我是守護北方封印的最後一位守門人。,unity/Assets/BorderLord/Core/Story.cs:478
+封印要靠魔晶維持。戰爭爆發那天，運魔晶的隊伍被魔物攔截，加上礦坑被亂挖，封印已經快撐不住了。,unity/Assets/BorderLord/Core/Story.cs:479
+先打通飛龍斷崖，再準備五顆魔晶。等你準備好了，我會告訴你的偵察兵，深淵之門在哪裡。,unity/Assets/BorderLord/Core/Story.cs:480
+第四章期間，商店不會動用倉庫裡最後 5 顆魔晶。,unity/Assets/BorderLord/Core/Story.cs:481
+另一方面，被趕出霜溪鎮的奧斯瓦德，帶著一群傭兵回來了。,unity/Assets/BorderLord/Core/Story.cs:490
+公會長，你毀了我在邊境的生意。這筆帳，今天一起算！,unity/Assets/BorderLord/Core/Story.cs:491
+傭兵兩天後的晚上會攻過來。準備迎戰！,unity/Assets/BorderLord/Core/Story.cs:492
+公會長，聽說你需要魔晶？這是我們說好的，三顆，不收錢。,unity/Assets/BorderLord/Core/Story.cs:502
+倉庫多了 3 顆魔晶。,unity/Assets/BorderLord/Core/Story.cs:503
+⚠️ 領主聽說了你和金秤商會私下交易的事，對公會的信任大幅下降。,unity/Assets/BorderLord/Core/Story.cs:512
+商會的店在你手上經營得不錯嘛。北邊的事我幫不上忙，不過武器管夠。,unity/Assets/BorderLord/Core/Story.cs:522
+五顆魔晶都準備好了。……謝謝你，白帆的商人。,unity/Assets/BorderLord/Core/Story.cs:531
+深淵之門在西側荒地的盡頭。派你的偵察兵去找吧，我會在那裡等你。,unity/Assets/BorderLord/Core/Story.cs:532
+交出了 5 顆魔晶。派偵察兵到西側荒地，就能找到深淵之門。,unity/Assets/BorderLord/Core/Story.cs:533
+深淵之主倒下，守門人用魔晶重新封住了深淵之門。,unity/Assets/BorderLord/Core/Story.cs:547
+……做得好。對了，這封信是我在山路上救起的人託我轉交的。,unity/Assets/BorderLord/Core/Story.cs:548
+這是……白帆夥伴的字跡！他們還活著，往南方去了……,unity/Assets/BorderLord/Core/Story.cs:549
+霜溪鎮欠你一份情。從今天起，公會擁有王國授予的邊境特許狀。,unity/Assets/BorderLord/Core/Story.cs:550
+有了特許狀，你的商會可以跨出國境做生意。……往南方去，找你的夥伴吧。,unity/Assets/BorderLord/Core/Story.cs:551
+以後鎮上的安全，就交給守兵和公會一起守吧。,unity/Assets/BorderLord/Core/Story.cs:552
+主線完成！公會與城鎮會繼續成長，你可以一直經營下去。,unity/Assets/BorderLord/Core/Story.cs:553
+這本帳，要怎麼用？,unity/Assets/BorderLord/Core/Story.cs:572
+公開出去，藍錨和金秤會恨你，但王都的商人會知道白帆是被誰擠垮的。拿來談判，藍錨會讓步，但這件事就永遠不會有人知道。,unity/Assets/BorderLord/Core/Story.cs:573
+公開舊帳：把兩本帳交給王都的商人們（藍錨、金秤關係大降，聲望 +10、信任度 +5）,unity/Assets/BorderLord/Core/Story.cs:579
+白帆商會公開了當年的舊帳,unity/Assets/BorderLord/Core/Story.cs:583 unity/Assets/BorderLord/Core/Story.cs:584
+📜 舊帳傳遍了王都。商人們終於知道，白帆當年是被誰擠垮的。,unity/Assets/BorderLord/Core/Story.cs:587
+拿來談判：要藍錨讓步（藍錨關係回到中立，拿到 5 萬艾格爾）,unity/Assets/BorderLord/Core/Story.cs:592
+白帆商會手上有藍錨的舊帳,unity/Assets/BorderLord/Core/Story.cs:597
+🤝 藍錨商會付了 {0}，換這本帳不再被人看見。,unity/Assets/BorderLord/Core/Story.cs:599
+霜溪鎮的屋頂上，掛起了一面白色的帆。,unity/Assets/BorderLord/Core/Story.cs:611
+商會的名字，想好了嗎？,unity/Assets/BorderLord/Core/Story.cs:612
+白帆商會。……這是我原本那間商會的名字。,unity/Assets/BorderLord/Core/Story.cs:613
+在王都被擠垮，在山路上丟了貨物和夥伴。我以為這面帆再也掛不起來了。,unity/Assets/BorderLord/Core/Story.cs:614
+那就從霜溪鎮重新開始吧。這一次，你不是一個人。,unity/Assets/BorderLord/Core/Story.cs:615
+白帆商會成立了！在「公會 → 商會」分頁派出商隊，到其他城鎮買賣各地的特產。商會等級越高，能去的城鎮越遠。,unity/Assets/BorderLord/Core/Story.cs:616
+向領主申請土地，蓋一間自己的店,unity/Assets/BorderLord/Core/Story.cs:627
+等新的店完工,unity/Assets/BorderLord/Core/Story.cs:634
+到「委託」受理領主的委託，交給櫃台招標,unity/Assets/BorderLord/Core/Story.cs:641
+把領主的委託交給一支冒險團隊,unity/Assets/BorderLord/Core/Story.cs:648
+雇用一位工人顧櫃台,unity/Assets/BorderLord/Core/Story.cs:655
+收購冒險者帶回來的素材,unity/Assets/BorderLord/Core/Story.cs:662
+攻破哥布林洞窟（把委託交給團隊後，七天內完成）,unity/Assets/BorderLord/Core/Story.cs:669
+攻破哥布林洞窟（期限第 {0} 天，還剩 {1} 天）,unity/Assets/BorderLord/Core/Story.cs:670
+攻破哥布林洞窟（已經超過期限）,unity/Assets/BorderLord/Core/Story.cs:670
+開第二家自己的店,unity/Assets/BorderLord/Core/Story.cs:677
+雇用偵察兵，在東邊森林找到熊的巢穴,unity/Assets/BorderLord/Core/Story.cs:684
+招募一位公會兵,unity/Assets/BorderLord/Core/Story.cs:691
+攻破迷霧森林，打倒霧中巨熊,unity/Assets/BorderLord/Core/Story.cs:698
+免費版到這裡結束：購買完整版就能繼續第二章（公會長 → 設定）,unity/Assets/BorderLord/Core/Story.cs:705
+完成市集用地的三方談判（第 {0} 天早上）,unity/Assets/BorderLord/Core/Story.cs:712
+完成市集用地的三方談判,unity/Assets/BorderLord/Core/Story.cs:712
+和外來商人合夥，或收購一家店,unity/Assets/BorderLord/Core/Story.cs:719
+派偵察兵調查西側荒地的舊礦坑,unity/Assets/BorderLord/Core/Story.cs:726
+攻破廢棄礦坑，打倒鐵甲蜈蚣,unity/Assets/BorderLord/Core/Story.cs:733
+守住突襲（第 {0} 天晚上 {1} 點）,unity/Assets/BorderLord/Core/Story.cs:740
+守住第一次突襲,unity/Assets/BorderLord/Core/Story.cs:740
+和哈爾德簽訂城防協議,unity/Assets/BorderLord/Core/Story.cs:747
+派偵察兵到東邊森林，追查骷髏兵的來源,unity/Assets/BorderLord/Core/Story.cs:754
+攻破亡者墓穴，打倒墓穴巫妖,unity/Assets/BorderLord/Core/Story.cs:761
+攻破飛龍斷崖，打倒赤鱗飛龍,unity/Assets/BorderLord/Core/Story.cs:768
+派偵察兵到西側荒地找到飛龍斷崖,unity/Assets/BorderLord/Core/Story.cs:768
+準備 {0} 顆魔晶修補封印（倉庫有 {1}）,unity/Assets/BorderLord/Core/Story.cs:775
+攻破深淵之門，打倒深淵之主,unity/Assets/BorderLord/Core/Story.cs:782
+派偵察兵到西側荒地找到深淵之門,unity/Assets/BorderLord/Core/Story.cs:782
+自由經營：讓公會與霜溪鎮繼續成長,unity/Assets/BorderLord/Core/Story.cs:789
+成立白帆商會（公會 C 級，現在 {0} 級；金庫 {1}）,unity/Assets/BorderLord/Core/Story.cs:796
+✔ 目標完成：{0},unity/Assets/BorderLord/Core/Story.cs:843
+>>>>>>> origin/claude/story-eloquent-heisenberg
 艾莉諾,unity/Assets/BorderLord/Core/Town.cs:11
 倚重,unity/Assets/BorderLord/Core/Town.cs:27
 信賴,unity/Assets/BorderLord/Core/Town.cs:27

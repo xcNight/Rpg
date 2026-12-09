@@ -268,6 +268,41 @@ namespace BorderLord.Core
                     g.Fame += 6;
                 },
             },
+            new SideDef
+            {
+                Id = "old_ledger", Title = "舊帳", Giver = "白帆商會",
+                When = g => Commerce.Founded(g) && g.Story.Flags.Contains("blueanchor_wary"),
+                Offer = new[]
+                {
+                    N("從瑟瓦港回來的商隊帶回一個消息：藍錨商會開始打聽白帆商會的事。"),
+                    N("碼頭上一位老船工私下說：「白帆？我記得。當年白帆在王都接了一筆大單，最後被藍錨和金秤聯手壓價搶走了。」"),
+                    N("「藍錨的帳房還留著那幾年的舊帳。王都那邊，金秤也有一本。」"),
+                    Y("……這些年，我一直以為是自己沒本事。"),
+                    Y("如果有人在背後動手腳，我要知道是誰、怎麼做的。"),
+                    N("派商隊到瑟瓦港和王都各跑一趟（接下這個支線之後出發的商隊才算）。"),
+                },
+                OnAccept = g => g.SideCount["ledger_from"] = g.Day,
+                Steps = new[]
+                {
+                    new SideStep { Text = g => "派商隊到瑟瓦港，找藍錨的舊帳", Done = g => Count(g, "ledger_serva") > 0 },
+                    new SideStep { Text = g => "派商隊到王都 索拉，找金秤的舊帳", Done = g => Count(g, "ledger_sola") > 0 },
+                },
+                Finish = new[]
+                {
+                    N("兩本帳對起來了。"),
+                    N("藍錨用低價把海外貨賣給金秤，金秤再拿這批貨在王都削價，一家一家搶走白帆的客人。白帆倒下的那個月，兩家一起分了白帆留下的訂單。"),
+                    Y("……原來是這樣。"),
+                    N("藍錨的帳本最後一頁，夾著一張出貨單：一批布料送往梅瑞亞港區。收貨人的簽名，是白帆夥伴的筆跡。"),
+                    Y("這個簽名……是他們的字？他們去了梅瑞亞？"),
+                    N("出貨單上的日期，是白帆倒下之後的事。"),
+                },
+                RewardText = "可以選擇怎麼處理舊帳（公開或拿來談判）；得到夥伴下落的線索；聲望 +5",
+                Reward = g =>
+                {
+                    g.Fame += 5;
+                    if (!g.Story.Flags.Contains("partner_clue")) g.Story.Flags.Add("partner_clue");
+                },
+            },
         };
 
         public static SideDef Def(string id) => Defs.FirstOrDefault(d => d.Id == id);
@@ -282,6 +317,11 @@ namespace BorderLord.Core
         /// <summary>每次 Story.Check 時檢查：新的支線提出來、進行中的有沒有完成或失敗</summary>
         public static void Check(Game g)
         {
+            // 舊帳：接下之後出發的商隊抵達瑟瓦港／王都，就算找到那邊的帳
+            if (Status(g, "old_ledger") == Active && g.Commerce != null)
+                foreach (var c in g.Commerce.Caravans)
+                    if (c.Phase == "back" && c.Departed >= Count(g, "ledger_from") && (c.Town == "serva" || c.Town == "sola"))
+                        g.SideCount["ledger_" + c.Town] = 1;
             foreach (var d in Defs)
             {
                 var st = Status(g, d.Id);
