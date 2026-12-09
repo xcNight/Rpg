@@ -190,6 +190,117 @@
       "kind": "sea",
       "x": 0.06,
       "y": 0.45
+    },
+    {
+      "id": "k_frostpeaks_region",
+      "name": "刺寒山原",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.38,
+      "y": 0.235,
+      "size": "large"
+    },
+    {
+      "id": "k_coldridge",
+      "name": "寒脊山脈",
+      "map": "kingdom",
+      "kind": "landmark",
+      "x": 0.17,
+      "y": 0.06
+    },
+    {
+      "id": "k_watch_moor",
+      "name": "守望荒原",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.2,
+      "y": 0.32
+    },
+    {
+      "id": "k_giantwood",
+      "name": "巨木森林",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.6,
+      "y": 0.27,
+      "size": "large"
+    },
+    {
+      "id": "k_north_wind_bay",
+      "name": "北風灣",
+      "map": "kingdom",
+      "kind": "sea",
+      "x": 0.72,
+      "y": 0.12,
+      "size": "large"
+    },
+    {
+      "id": "k_twin_rivers",
+      "name": "雙河平原",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.18,
+      "y": 0.43,
+      "size": "large"
+    },
+    {
+      "id": "k_sola_river",
+      "name": "索拉河",
+      "map": "kingdom",
+      "kind": "landmark",
+      "x": 0.52,
+      "y": 0.44
+    },
+    {
+      "id": "k_tide_coast",
+      "name": "潮痕海岸",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.585,
+      "y": 0.79,
+      "size": "large"
+    },
+    {
+      "id": "k_red_sands",
+      "name": "赤砂沙漠",
+      "map": "kingdom",
+      "kind": "region",
+      "x": 0.64,
+      "y": 0.62,
+      "size": "large"
+    },
+    {
+      "id": "k_silver_bay",
+      "name": "銀灣",
+      "map": "kingdom",
+      "kind": "sea",
+      "x": 0.2,
+      "y": 0.83,
+      "size": "large"
+    },
+    {
+      "id": "k_border_river",
+      "name": "界河",
+      "map": "kingdom",
+      "kind": "landmark",
+      "x": 0.905,
+      "y": 0.6
+    },
+    {
+      "id": "k_varen",
+      "name": "瓦倫王國",
+      "map": "kingdom",
+      "kind": "country",
+      "x": 0.94,
+      "y": 0.72
+    },
+    {
+      "id": "k_no_mans_sands",
+      "name": "無主砂原",
+      "map": "kingdom",
+      "kind": "landmark",
+      "x": 0.68,
+      "y": 0.95
     }
   ]
 }

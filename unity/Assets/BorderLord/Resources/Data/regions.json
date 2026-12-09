@@ -1,12 +1,12 @@
 {
   "towns": [
-    {"id": "frost", "name": "霜溪鎮", "region": "刺寒山原", "x": 0.61, "y": 0.22, "days": 0, "commerceLv": 1, "prosperity": 1, "toll": 0, "wants": [], "desc": "公會的所在地。"},
-    {"id": "hamlets", "name": "寒脊礦村", "region": "刺寒山原", "x": 0.635, "y": 0.145, "days": 1, "commerceLv": 1, "prosperity": 1, "toll": 0.02, "wants": ["食材", "布料"], "desc": "散在山脊上的幾座礦村和獵戶聚落，寒鐵、煤炭、銀礦從這裡挖出來。北境戰爭後礦工少了一半，東西都靠霜溪鎮轉運。"},
-    {"id": "moran", "name": "莫蘭城", "region": "雙河平原", "x": 0.565, "y": 0.275, "days": 3, "commerceLv": 2, "prosperity": 3, "toll": 0.04, "wants": ["礦石", "皮革", "魔物素材"], "desc": "王國的糧倉，兩條河交會處的市集城。富足但保守。"},
-    {"id": "sola", "name": "王都 索拉", "region": "王都 索拉", "x": 0.63, "y": 0.33, "days": 4, "commerceLv": 3, "prosperity": 5, "toll": 0.06, "wants": ["寶石", "魔物素材", "工藝"], "desc": "王國最大的城市，各大商會的總部都在這裡。有書店與圖書館。"},
-    {"id": "serva", "name": "瑟瓦港", "region": "潮痕海岸", "x": 0.655, "y": 0.445, "days": 6, "commerceLv": 3, "prosperity": 4, "toll": 0.08, "wants": ["木材", "礦石", "食材"], "desc": "臨銀灣的港都，和梅瑞亞自由聯邦往來的船都在這裡靠岸。藍錨商會的地盤。"},
-    {"id": "oriel", "name": "歐瑞爾村", "region": "巨木森林", "x": 0.745, "y": 0.262, "days": 5, "commerceLv": 4, "prosperity": 1, "toll": 0.02, "wants": ["礦石", "食材", "工藝"], "desc": "蓋在巨木樹根之間的村子，一下雨路就變成泥漿。村民靠伐木和採藥為生。"},
-    {"id": "kasaba", "name": "卡沙巴", "region": "赤砂沙漠", "x": 0.785, "y": 0.43, "days": 6, "commerceLv": 4, "prosperity": 2, "toll": 0.05, "wants": ["食材", "布料", "藥材"], "desc": "綠洲上的小城，遺跡探險者和駱駝商隊來來去去。"},
+    {"id": "frost", "name": "霜溪鎮", "region": "刺寒山原", "x": 0.61, "y": 0.22, "kx": 0.445, "ky": 0.32, "days": 0, "commerceLv": 1, "prosperity": 1, "toll": 0, "wants": [], "desc": "公會的所在地。"},
+    {"id": "hamlets", "name": "寒脊礦村", "region": "刺寒山原", "x": 0.635, "y": 0.145, "kx": 0.27, "ky": 0.15, "days": 1, "commerceLv": 1, "prosperity": 1, "toll": 0.02, "wants": ["食材", "布料"], "desc": "散在山脊上的幾座礦村和獵戶聚落，寒鐵、煤炭、銀礦從這裡挖出來。北境戰爭後礦工少了一半，東西都靠霜溪鎮轉運。"},
+    {"id": "moran", "name": "莫蘭城", "region": "雙河平原", "x": 0.565, "y": 0.275, "kx": 0.3, "ky": 0.575, "days": 3, "commerceLv": 2, "prosperity": 3, "toll": 0.04, "wants": ["礦石", "皮革", "魔物素材"], "desc": "王國的糧倉，兩條河交會處的市集城。富足但保守。"},
+    {"id": "sola", "name": "王都 索拉", "region": "王都 索拉", "x": 0.63, "y": 0.33, "kx": 0.5, "ky": 0.565, "days": 4, "commerceLv": 3, "prosperity": 5, "toll": 0.06, "wants": ["寶石", "魔物素材", "工藝"], "desc": "王國最大的城市，各大商會的總部都在這裡。有書店與圖書館。"},
+    {"id": "serva", "name": "瑟瓦港", "region": "潮痕海岸", "x": 0.655, "y": 0.445, "kx": 0.49, "ky": 0.88, "days": 6, "commerceLv": 3, "prosperity": 4, "toll": 0.08, "wants": ["木材", "礦石", "食材"], "desc": "臨銀灣的港都，和梅瑞亞自由聯邦往來的船都在這裡靠岸。藍錨商會的地盤。"},
+    {"id": "oriel", "name": "歐瑞爾村", "region": "巨木森林", "x": 0.745, "y": 0.262, "kx": 0.63, "ky": 0.385, "days": 5, "commerceLv": 4, "prosperity": 1, "toll": 0.02, "wants": ["礦石", "食材", "工藝"], "desc": "蓋在巨木樹根之間的村子，一下雨路就變成泥漿。村民靠伐木和採藥為生。"},
+    {"id": "kasaba", "name": "卡沙巴", "region": "赤砂沙漠", "x": 0.785, "y": 0.43, "kx": 0.735, "ky": 0.725, "days": 6, "commerceLv": 4, "prosperity": 2, "toll": 0.05, "wants": ["食材", "布料", "藥材"], "desc": "綠洲上的小城，遺跡探險者和駱駝商隊來來去去。"},
     {"id": "kald", "name": "卡爾德", "region": "三冠共和國", "x": 0.455, "y": 0.245, "days": 8, "commerceLv": 5, "prosperity": 4, "toll": 0.1, "wants": ["魔物素材", "寶石", "食材"], "desc": "三冠共和國的城市，灰石商會的根據地。需要邊境特許狀。"},
     {"id": "meria", "name": "梅瑞亞港區", "region": "梅瑞亞自由聯邦", "x": 0.585, "y": 0.715, "days": 9, "commerceLv": 5, "prosperity": 5, "toll": 0.1, "wants": ["礦石", "寶石", "工藝"], "desc": "梅瑞亞自由聯邦的港區，藍錨商會的根據地。需要邊境特許狀。"}
   ],
