@@ -141,6 +141,7 @@ namespace BorderLord.Core
             g.Gold -= FoundFee;
             Books.Out(g, Books.Other, FoundFee);
             g.Commerce = new CommerceState { Founded = g.Day };
+            Rivals.Init(g);
             if (!g.Story.Flags.Contains("commerce")) g.Story.Flags.Add("commerce");
             G.AddLog(g, $"⛵ 白帆商會成立了（登記費 {G.Money(FoundFee)}）。霜溪鎮的屋頂上，又掛起了白帆。");
         }
@@ -199,6 +200,7 @@ namespace BorderLord.Core
             double p = Local(m, t) ? m.Price * 0.6
                 : m.Price * (1 + 0.05 * t.Days + (t.Wants.Contains(m.Category) ? 0.3 : 0)) * (0.9 + 0.05 * t.Prosperity);
             p *= Math.Max(0.4, 1 - 0.03 * Math.Max(0, -Pressure(g, t.Id, mat)));
+            p *= Rivals.SellMul(g, t.Id); // 金秤的地盤、關係不好時會被壓價
             return Math.Max(1, (int)Math.Round(p));
         }
 
@@ -328,6 +330,7 @@ namespace BorderLord.Core
             var c0 = g.Commerce;
             if (c0 == null) return;
             Calm(g);
+            Rivals.Daily(g, log);
             foreach (var c in c0.Caravans.ToList())
             {
                 var t = Town(c.Town);
@@ -387,6 +390,7 @@ namespace BorderLord.Core
                 if (got < kv.Value) c.Lines.Add($"{NameOf(kv.Key)}只買到 {got} 份（錢不夠）。");
             }
             if (c.Spent > 0) Books.Out(g, Books.CaravanBuy, c.Spent);
+            Rivals.OnTrade(g, t.Id, c.Cargo, c.Sold);
         }
 
         static void Finish(Game g, Caravan c, TownDef t, List<string> log)

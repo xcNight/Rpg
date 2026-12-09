@@ -68,6 +68,7 @@ namespace BorderLord.Core
             g.Gold -= StallCost;
             Books.Out(g, Books.Branch, StallCost);
             g.Commerce.Outposts.Add(new Outpost { Town = town, Opened = g.Day });
+            Rivals.OnOutpost(g, town);
             G.AddLog(g, $"⛺ 白帆商會在{Commerce.Town(town).Name}擺了攤位（{G.Money(StallCost)}）。用商隊把貨送過去就能開始賣。");
         }
 
@@ -133,7 +134,7 @@ namespace BorderLord.Core
             {
                 var t = Commerce.Town(o.Town);
                 if (t == null) continue;
-                double expect = Customers(o, t);
+                double expect = Customers(o, t) * Rivals.CustomerMul(g, o.Town);
                 int customers = (int)Math.Floor(expect + G.Rand(g));
                 int sales = 0, sold = 0;
                 for (int i = 0; i < customers && Count(o) > 0; i++)

@@ -1793,6 +1793,24 @@ namespace BorderLord.App
                     },
                 });
             }
+            // 其他商會（電腦對手）
+            if (g.Rivals != null)
+            {
+                items.Add(Item.H("其他商會"));
+                items.Add(Item.N($"關係 {Rivals.Friendly} 以上互不搶客；{Rivals.Hostile} 以下對方會搞小動作。搶對方的地盤會變差，向對方的主力商品進貨、送禮（{G.Money(Rivals.GiftCost)}，{Rivals.GiftEvery} 天一次）會變好。"));
+                foreach (var r in g.Rivals)
+                {
+                    string rid = r.Id;
+                    var whyG = Rivals.WhyNotGift(g, r.Id);
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card, Title = r.Name, Right = $"關係 {r.Rel}",
+                        Sub = $"根據地：{Commerce.Town(r.Home)?.Name}・{Rivals.Style(r.Id)}\n據點：{string.Join("、", r.Towns.Select(t => Commerce.Town(t)?.Name))}\n{Rivals.Effects(g, r)}",
+                        Bars = new List<(float, Color)> { ((r.Rel + 100) / 200f, r.Rel >= Rivals.Friendly ? Theme.Hp : r.Rel <= Rivals.Hostile ? Theme.Warn : Theme.Bar) },
+                        Btns = new List<Btn> { new Btn($"送禮（{G.Money(Rivals.GiftCost)}）", Do(() => Rivals.Gift(g, rid)), whyG == null) },
+                    });
+                }
+            }
             // 報告
             if (c.Reports.Count > 0)
             {

@@ -1124,6 +1124,46 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 電腦商會_帳冊選擇決定金秤的關係_搶地盤變差_送禮變好_關係好不搶客()
+        {
+            var g = Ready();
+            g.Story.Flags.Add("exposed");
+            Commerce.Found(g);
+            Assert.That(g.Rivals, Has.Count.EqualTo(3));
+            Assert.That(Rivals.Rel(g, Rivals.Goldscale), Is.EqualTo(-40), "揭發帳冊：金秤敵對");
+            Assert.That(Rivals.Rel(g, Rivals.Greystone), Is.GreaterThan(0), "灰石偏友善");
+            // 金秤的地盤、關係不好：壓價
+            Assert.That(Rivals.SellMul(g, "moran"), Is.LessThan(1));
+            Assert.That(Rivals.SellMul(g, "hamlets"), Is.EqualTo(1));
+            // 到灰石在的寒脊礦村擺攤：灰石關係變差、搶客
+            int grey = Rivals.Rel(g, Rivals.Greystone);
+            Branches.OpenStall(g, "hamlets");
+            Assert.That(Rivals.Rel(g, Rivals.Greystone), Is.LessThan(grey));
+            Assert.That(Rivals.CustomerMul(g, "hamlets"), Is.LessThan(1));
+            // 送禮
+            g.Gold = 100 * 10000;
+            for (int i = 0; i < 6; i++) { Rivals.Gift(g, Rivals.Greystone); g.Day += Rivals.GiftEvery; }
+            Assert.That(Rivals.Rel(g, Rivals.Greystone), Is.GreaterThanOrEqualTo(Rivals.Friendly));
+            Assert.That(Rivals.CustomerMul(g, "hamlets"), Is.EqualTo(1), "關係好就不搶客");
+            Assert.That(Rivals.WhyNotGift(g, Rivals.Greystone), Is.Null.Or.Contain("最好"));
+            Rivals.Gift(g, Rivals.Greystone);
+            Assert.That(Rivals.WhyNotGift(g, Rivals.Greystone), Does.Contain("天").Or.Contain("最好"));
+            // 白帆做大，藍錨開始提防
+            Commerce.AddXp(g, Commerce.LvXp[2]);
+            var log = new List<string>();
+            int blue = Rivals.Rel(g, Rivals.Blueanchor);
+            Commerce.Daily(g, log);
+            Assert.That(Rivals.Rel(g, Rivals.Blueanchor), Is.LessThanOrEqualTo(blue - 19));
+            // 關係很差的金秤會挖角
+            T.Shop(g, Data.Weapon);
+            g.Hands.Add(new ShopHand { Id = 9200, Name = "被挖的工匠", Role = Hands.Craft, Shop = Data.Weapon, Skill = 3 });
+            Rivals.AddRel(g, Rivals.Goldscale, -100);
+            for (int i = 0; i < 200 && g.Hands.Count > 0; i++) { g.Day++; Rivals.Daily(g, log); }
+            Assert.That(g.Hands, Is.Empty);
+            Assert.That(Save.Deserialize(Save.Serialize(g)).Rivals, Has.Count.EqualTo(3));
+        }
+
+        [Test]
         public void 城鎮資料檢查() => Assert.That(Commerce.Validate(Commerce.Data), Is.Empty);
     }
 

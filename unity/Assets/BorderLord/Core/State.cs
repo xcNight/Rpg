@@ -328,6 +328,8 @@ namespace BorderLord.Core
         public Dictionary<string, int> Shelf = new Dictionary<string, int>();
         /// <summary>白帆商會（還沒成立是 null）</summary>
         public CommerceState Commerce;
+        /// <summary>電腦控制的商會（金秤、藍錨、灰石）；白帆商會成立時建立</summary>
+        public List<RivalGuild> Rivals;
         /// <summary>每個崗位累積的工作量（滿 1 處理一件）</summary>
         public Dictionary<string, double> PostWork = new Dictionary<string, double>();
         /// <summary>招標滿 Guild.BidHours 小時後自動決標</summary>
