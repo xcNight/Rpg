@@ -141,7 +141,7 @@ namespace BorderLord.App
             foreach (var l in MapData.On(mapKey))
             {
                 int fs = Mathf.RoundToInt((l.Size == "large" ? 40 : l.Size == "small" ? 20 : 28) * k);
-                var col = l.Kind == "sea" ? new Color(0.18f, 0.3f, 0.45f, 0.85f) : l.Kind == "country" ? new Color(0.32f, 0.16f, 0.06f, 0.9f) : new Color(0.3f, 0.2f, 0.1f, 0.8f);
+                var col = l.Kind == "sea" ? new Color(0.08f, 0.2f, 0.36f, 1f) : l.Kind == "country" ? new Color(0.25f, 0.1f, 0.03f, 1f) : new Color(0.22f, 0.13f, 0.05f, 1f);
                 Text(l.Name, At(l.X, l.Y, size), fs, col, l.Kind == "country");
             }
             // 城鎮
@@ -169,7 +169,7 @@ namespace BorderLord.App
                 var rivals = Rivals.In(g, t.Id).Select(r => r.Name.Substring(0, 2)).ToList();
                 string mark = (post != null ? (post.Lv == 0 ? "⛺" : "🏠") : "") + (rivals.Count > 0 ? $"［{string.Join("・", rivals)}］" : "");
                 int nameSize = Mathf.RoundToInt(26 * Mathf.Max(0.8f, k));
-                Text(t.Name, p + new Vector2(0, -34 * Mathf.Max(0.7f, k)), nameSize, open ? new Color(0.2f, 0.1f, 0.03f) : new Color(0.35f, 0.3f, 0.25f), true, anchorTop: true);
+                Text(t.Name, p + new Vector2(0, -34 * Mathf.Max(0.7f, k)), nameSize, open ? new Color(0.2f, 0.1f, 0.03f) : new Color(0.35f, 0.3f, 0.25f), true, anchorTop: true, plate: true);
                 // 據點與其他商會的記號用一般字型（地圖字型只有地名的字）
                 if (mark.Length > 0) Text(mark, p + new Vector2(0, -34 * Mathf.Max(0.7f, k) - nameSize * 1.3f), Mathf.RoundToInt(nameSize * 0.8f), new Color(0.25f, 0.12f, 0.04f), false, anchorTop: true, mapFont: false);
             }
@@ -218,8 +218,22 @@ namespace BorderLord.App
             info.text = string.Join("\n", lines.Select(Lang.T));
         }
 
-        void Text(string s, Vector2 p, int size, Color c, bool bold, bool anchorTop = false, bool mapFont = true)
+        /// <summary>
+        /// 地圖上的字：水彩底圖深淺不一，字會被吃掉，所以每個字都加一圈較粗、不透明的羊皮紙色光暈；
+        /// 城鎮名（plate）另外墊一塊半透明的羊皮紙底
+        /// </summary>
+        void Text(string s, Vector2 p, int size, Color c, bool bold, bool anchorTop = false, bool mapFont = true, bool plate = false)
         {
+            if (plate)
+            {
+                var bg = UiKit.Box(overlay, new Color(0.99f, 0.95f, 0.84f, 0.88f), "plate");
+                var br = bg.rectTransform;
+                br.anchorMin = br.anchorMax = new Vector2(0, 1);
+                br.pivot = new Vector2(0.5f, anchorTop ? 1 : 0.5f);
+                br.sizeDelta = new Vector2(size * (s.Length + 0.8f), size * 1.45f);
+                br.anchoredPosition = p + new Vector2(0, anchorTop ? size * 0.12f : 0);
+                bg.raycastTarget = false;
+            }
             var t = UiKit.Label(overlay, s, size, c, TextAnchor.MiddleCenter);
             if (mapFont) t.font = MapFont;
             t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
@@ -227,11 +241,17 @@ namespace BorderLord.App
             var rt = t.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
             rt.pivot = new Vector2(0.5f, anchorTop ? 1 : 0.5f);
-            rt.sizeDelta = new Vector2(400, size * 2.6f);
+            rt.sizeDelta = new Vector2(400, size * (plate ? 1.45f : 2.6f));
             rt.anchoredPosition = p;
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(1, 0.96f, 0.86f, 0.55f);
-            o.effectDistance = new Vector2(1.5f, -1.5f);
+            // 光暈：兩層描邊（右下、左上），粗一點、幾乎不透明
+            var halo = new Color(1, 0.96f, 0.86f, 0.95f);
+            float w = Mathf.Max(2f, size / 14f);
+            var o1 = t.gameObject.AddComponent<Outline>();
+            o1.effectColor = halo;
+            o1.effectDistance = new Vector2(w, -w);
+            var o2 = t.gameObject.AddComponent<Outline>();
+            o2.effectColor = halo;
+            o2.effectDistance = new Vector2(-w, w);
         }
 
         void Line(Vector2 a, Vector2 b, float width, Color c)
