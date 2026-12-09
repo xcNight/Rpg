@@ -400,6 +400,8 @@ story += scene("兩位外地商人", "ch2_start", "第一章結束後（需要�
 story += scene("談判之後", "talk_done", "三方談判結束")
 story += scene("礦坑的痕跡", "mine_found", "偵察兵找到第 3 個地城")
 story += scene("帳冊（選擇）", "ch2_end", "攻破廢棄礦坑", "依選擇而定（見第十節），進入第三章")
+story += scene("商會執照", "license", "看完帳冊之後", "領主答應核發商會執照；目標清單出現「成立白帆商會」（公會 C 級、金庫 30 萬艾格爾）")
+story += scene("白帆再起", "commerce_founded", "在「公會 → 商會」分頁成立商會（之後任何時候都可以，不卡主線）", "白帆商會成立，可以派商隊到其他城鎮做生意")
 story.append(PageBreak())
 
 story += [P("七、第三章　邊境的威脅", "h1"),

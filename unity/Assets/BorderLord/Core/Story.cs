@@ -389,6 +389,21 @@ namespace BorderLord.Core
                 },
                 Then = g => g.Story.Chapter = Math.Max(g.Story.Chapter, 3),
             },
+            // ── 第二章之後：商會執照（需求 R-6），排在第三章開頭前面 ──
+            new StoryScene
+            {
+                Id = "license",
+                When = g => SeenScene(g, "ch2_end"),
+                Lines = new[]
+                {
+                    L("金秤商會的手段，這陣子我看得很清楚了。壓價、搶地、把別人的店一間一間擠走。"),
+                    L("邊境需要一個自己人的商會。……我聽說，你以前就是商人？"),
+                    Y("在王都有過一間小商會。被大商會擠垮之後，只剩下我一個人。"),
+                    L("那就再開一次。等公會到了 C 級、金庫有 30 萬艾格爾，我就核發商會執照給你。"),
+                    N("領主答應核發商會執照。公會達到 C 級、金庫有 30 萬艾格爾時，可以在「公會 → 商會」分頁成立商會（登記費 5 萬艾格爾）。"),
+                },
+                Then = g => { if (!Has(g, "commerce_license")) g.Story.Flags.Add("commerce_license"); },
+            },
             // ── 第三章：邊境的威脅 ──
             new StoryScene
             {
@@ -545,6 +560,21 @@ namespace BorderLord.Core
                 },
             },
 
+            // ── 成立商會（需求 R-6）：放在最後，DevTools.JumpTo 才不會把它當成已看過 ──
+            new StoryScene
+            {
+                Id = "commerce_founded",
+                When = g => Commerce.Founded(g),
+                Lines = new[]
+                {
+                    N("霜溪鎮的屋頂上，掛起了一面白色的帆。"),
+                    L("商會的名字，想好了嗎？"),
+                    Y("白帆商會。……這是我原本那間商會的名字。"),
+                    Y("在王都被擠垮，在山路上丟了貨物和夥伴。我以為這面帆再也掛不起來了。"),
+                    L("那就從霜溪鎮重新開始吧。這一次，你不是一個人。"),
+                    N("白帆商會成立了！在「公會 → 商會」分頁派出商隊，到其他城鎮買賣各地的特產。商會等級越高，能去的城鎮越遠。"),
+                },
+            },
         };
 
         // ── 目標 ──
@@ -718,6 +748,13 @@ namespace BorderLord.Core
                 Text = g => "自由經營：讓公會與霜溪鎮繼續成長",
                 Show = g => Has(g, "main_done"),
                 Done = null,
+            },
+            new Objective
+            {
+                Id = "o_commerce",
+                Text = g => $"成立白帆商會（公會 C 級，現在 {Growth.Rank(g)} 級；金庫 {G.Money(Commerce.FoundGold)}）",
+                Show = g => SeenScene(g, "license"),
+                Done = g => Commerce.Founded(g),
             },
         };
 
