@@ -937,7 +937,7 @@ namespace BorderLord.Tests
         static Game Ready()
         {
             var g = G.NewGame(1);
-            g.Story.Seen.Add("ch2_end");
+            g.Story.Flags.Add("commerce_license");
             g.Fame = 200; // 公會 C 級以上
             g.Gold = 40 * 10000;
             return g;
@@ -948,7 +948,7 @@ namespace BorderLord.Tests
         {
             var g = G.NewGame(1);
             Assert.That(Commerce.WhyNotFound(g), Does.Contain("執照"));
-            g.Story.Seen.Add("ch2_end");
+            g.Story.Flags.Add("commerce_license");
             Assert.That(Commerce.WhyNotFound(g), Does.Contain("C 級"));
             g.Fame = 200;
             g.Gold = 1000;

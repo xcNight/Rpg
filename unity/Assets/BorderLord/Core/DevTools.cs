@@ -77,6 +77,8 @@ namespace BorderLord.Core
                 if (!g.Story.Seen.Contains(s.Id)) g.Story.Seen.Add(s.Id);
             foreach (var f in new[] { "prologue", "granted" }) if (!g.Story.Flags.Contains(f)) g.Story.Flags.Add(f);
             if (chapter >= 3 && !g.Story.Flags.Contains("market_done")) g.Story.Flags.Add("market_done");
+            // 第二章結尾之後的執照場景（license）會被當成看過，旗標要補上
+            if (chapter >= 3 && !g.Story.Flags.Contains("commerce_license")) g.Story.Flags.Add("commerce_license");
             g.Story.Chapter = chapter;
             g.Cleared = Math.Max(g.Cleared, chapter);
             g.Discovered = Math.Max(g.Discovered, chapter);

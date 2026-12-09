@@ -1641,7 +1641,7 @@ namespace BorderLord.App
                 items.Add(new Item
                 {
                     Kind = Item.Card, Title = "成立商會",
-                    Sub = $"條件：領主的商會執照、公會 C 級以上（現在 {Growth.Rank(g)} 級）、金庫 {G.Money(Commerce.FoundGold)}（現在 {G.Money(g.Gold)}）。登記費 {G.Money(Commerce.FoundFee)}。"
+                    Sub = $"條件：領主的商會執照（第二章結尾）、公會 C 級以上（現在 {Growth.Rank(g)} 級）、金庫 {G.Money(Commerce.FoundGold)}（現在 {G.Money(g.Gold)}）。登記費 {G.Money(Commerce.FoundFee)}。"
                         + "\n成立後可以組商隊到其他城鎮買賣：把地城的魔物素材賣到缺貨的地方，買回各地的特產。",
                     Btns = new List<Btn> { new Btn("成立白帆商會", Do(() => Commerce.Found(g)), why == null) },
                 });

@@ -1,7 +1,7 @@
 // 第二版第五階段（5a）：商會、城鎮行情與跑商。
 // 城鎮資料：Resources/Data/regions.json。沒在看的城鎮不做即時模擬，只算行情與每天結算的商隊。
 // 規則（見 docs/系統設計-第二版.md 第十七節）：
-// - 成立商會：領主核發執照（第二章結尾之後）、公會 C 級以上、金庫 30 萬艾格爾；登記費 5 萬。名字固定「白帆商會」。
+// - 成立商會：領主核發執照（場景 license，旗標 commerce_license）、公會 C 級以上、金庫 30 萬艾格爾；登記費 5 萬。名字固定「白帆商會」。
 // - 商會等級 1～5：決定能去的城鎮、商隊的載量與同時出發的數量。等級 5 要邊境特許狀（charter 旗標）。
 // - 跑商：選城鎮、帶貨去賣、開單在當地採購；路上每天有遇襲的風險，可以派公會的團隊護衛（護衛期間不在鎮上）。
 using System;
@@ -117,7 +117,7 @@ namespace BorderLord.Core
         public static IEnumerable<TownDef> Abroad() => Data.Towns.Where(t => t.Id != Home);
 
         // ── 成立與等級 ──
-        public static bool Licensed(Game g) => g.Story.Flags.Contains("commerce_license") || g.Story.Seen.Contains("ch2_end");
+        public static bool Licensed(Game g) => g.Story.Flags.Contains("commerce_license");
         public static bool Founded(Game g) => g.Commerce != null;
 
         public static string WhyNotFound(Game g)
