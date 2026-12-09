@@ -222,6 +222,11 @@ story.append(P("二、產品的配方", "h1"))
 story.append(P("工時是遊戲裡的小時（一天 24 小時）。工匠技能：武器店的本行是鍛造、防具店是縫製；"
                "工匠的第二專長剛好對上時用第二專長的等級，否則只算本行的一半。"
                "強度＝攻擊＋魔力＋防禦＋速度×4＋生命÷5（經驗、掉落加成 ×20），冒險者用它比較要不要換裝備。", "body"))
+story.append(P("<b>傳奇</b>（素質 ×3.0、價格 ×60）：每做一件，兩種機會取高的。"
+               "① 配方裡有任一種稀有素材（魔晶、首領素材、龍鱗等）：0.4% ＋ 工匠技能等級 × 0.06%（10 級約 1.0%）。"
+               "② 工匠真的會這個配方的技能（本行、第二專長或讀書學到的）：（技能等級 − 1）× 0.09%（1 級 0、10 級約 0.8%）。"
+               "只是「手巧會一點」的半級不算。瑪格的店找回傳家錘之後算 8 級工匠。"
+               "配方裡有稀有素材的產品，表裡的配方欄標了「★」。傳奇稱號另外有出現條件（例如霜溪之牙要完成瑪格的支線）。", "body"))
 for kind in ["weapon", "armor", "accessory", "consumable"]:
     its = [i for i in d["items"] if i["kind"] == kind]
     if not its:
@@ -231,6 +236,8 @@ for kind in ["weapon", "armor", "accessory", "consumable"]:
     for i in sorted(its, key=lambda x: (x["shopLv"], ["warrior", "archer", "mage", "priest", "rogue", None].index((x.get("classes") or [None])[0]))):
         r = RECIPES[i["id"]]
         mats = "、".join(f"{MATS[m]['name']}×{n}" for m, n in r["mats"].items())
+        if any(MATS[m]["grade"] == 3 for m in r["mats"]):
+            mats = "★ " + mats
         if r["yield"] > 1:
             mats += f"（一次做 {r['yield']} 個）"
         cls = "、".join(CLASS[c] for c in i.get("classes", [])) or "全部"
