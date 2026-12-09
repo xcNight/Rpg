@@ -342,7 +342,7 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 - For this map only, draw small pictorial town icons, still without any text: a walled castle city in the center on the big river; a small mining town below the northern mountains beside a creek; a few tiny mining huts on the mountain ridge; a village among the giant trees in the northeast forest; a market town where two rivers meet in the west; a harbor town with ships on the south coast of the bay; a small oasis town with palm trees in the east desert.
 ```
 
-> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。王國地圖的城鎮座標寫在 `regions.json` 的 `kx`、`ky`（兩個一起填，不在王國地圖上的城鎮不寫），對準插圖中心；插圖太大時放在插圖下緣附近，名字才不會壓在插圖上。王國地圖的地區名寫在 `map_labels.json`，`"map": "kingdom"`。貼風格基調時，把其中的「no city icons,」刪掉，免得和城鎮插圖衝突。
+> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。王國地圖的城鎮座標寫在 `regions.json` 的 `kx`、`ky`（兩個一起填，不在王國地圖上的城鎮不寫），對準插圖中心；插圖太大時放在插圖下緣附近，名字才不會壓在插圖上。王國地圖的地區名寫在 `map_labels.json`，`"map": "kingdom"`。道路的中途點寫在 `regions.json` 的 `routes[]`：`via`（世界地圖）、`kVia`（王國地圖），格式 `[[x, y], …]`，從 a 往 b 的順序；世界地圖的道路照 `via` 畫成折線，王國地圖不畫道路，但商隊沿 `kVia` 走，所以 `kVia` 要沿著圖上畫好的路描。貼風格基調時，把其中的「no city icons,」刪掉，免得和城鎮插圖衝突。
 
 **`varen.png` 瓦倫王國**
 
