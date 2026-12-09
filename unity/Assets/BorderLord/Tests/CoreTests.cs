@@ -765,6 +765,22 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 魔力_法師用魔力出手_牧師治療看魔力_裝備與技能加魔力()
+        {
+            var g = G.NewGame(1);
+            var mage = G.MakeAdventurer(g, Data.Mage, 5);
+            var war = G.MakeAdventurer(g, Data.Warrior, 5);
+            Assert.That(G.Offense(mage), Is.EqualTo(G.Mag(mage)));
+            Assert.That(G.Offense(war), Is.EqualTo(G.Atk(war)));
+            Assert.That(G.Mag(mage), Is.GreaterThan(G.Atk(mage)), "法師的魔力比攻擊高");
+            int m0 = G.Mag(mage);
+            mage.Equip(new Gear { Item = "iron_sword", Title = "plain", Mag = 6 });
+            Assert.That(G.Mag(mage), Is.EqualTo(m0 + 6));
+            Assert.That(Catalog.Power(new Gear { Mag = 5 }), Is.EqualTo(5));
+            Assert.That(ItemData.StatKeys, Does.Contain("mag"));
+        }
+
+        [Test]
         public void 冒險者買下貨架上的裝備立刻換上_商人賣一般品質()
         {
             var g = G.NewGame(1);

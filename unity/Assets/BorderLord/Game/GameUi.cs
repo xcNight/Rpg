@@ -1093,7 +1093,7 @@ namespace BorderLord.App
                 + (gearSkills.Count > 0 ? "\n技能：" + string.Join("、", gearSkills) : "")
                 + StudyText(a.Study)
                 + (a.TrainedUntil > Sim.Now(g) ? $"\n受訓加成：經驗 +{Core.M.Round(Builders.TrainedBonus(g) * 100)}%（到第 {(int)a.TrainedUntil} 天 {(int)((a.TrainedUntil % 1) * 24 + Guild.DayStartHour) % 24} 點）" : "");
-            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
+            string sub = $"血量 {Mathf.RoundToInt((float)a.Hp)}/{max}・攻 {Core.G.Atk(a)}・防 {Core.G.Def(a)}・魔 {Core.G.Mag(a)}・武器 +{a.Weapon}・防具 +{a.Armor}" + (a.Id == Core.G.MasterId ? "" : $"・{G.Money(a.Gold)}") + gearText;
             var team = Core.G.TeamOf(g, a.Team);
             if (team != null) sub += $"\n團隊：{team.Name}";
             if (a.Debt > 0) sub += $"・<color={Theme.GoldHex}>欠公會 {a.Debt}</color>";

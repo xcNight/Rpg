@@ -939,7 +939,7 @@ namespace BorderLord.Core
                 }
                 if (worstA != null)
                 {
-                    int heal = M.Round(12 + G.Atk(m) * 1.6);
+                    int heal = M.Round(12 + G.Mag(m) * 1.0);
                     worstA.Hp = Math.Min(G.MaxHp(worstA), worstA.Hp + heal);
                     AddFx(live, u.Scene, worstU.X, worstU.Y - 16, $"+{heal}", "#7fd99a");
                     u.Cd = Cooldown(m);
@@ -958,7 +958,7 @@ namespace BorderLord.Core
             u.Cd = Cooldown(m);
             u.Swing = live.Clock;
             bool lordNear = m.Id != G.MasterId && live.Units.Any(x => x.Id == G.MasterId && x.Scene == u.Scene && !x.Downed && Dist(x, u) < 90);
-            double power = G.Atk(m) * (lordNear || m.Id == G.MasterId ? 1.1 : 1);
+            double power = G.Offense(m) * (lordNear || m.Id == G.MasterId ? 1.1 : 1);
             var targets = m.Cls == Data.Mage ? foes.Where(x => Dist(x, target) < 28).ToList() : new List<Monster> { target };
             foreach (var t in targets)
             {

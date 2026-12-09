@@ -82,7 +82,7 @@ namespace BorderLord.Core
             foreach (var it in Catalog.GearOf(shop, shopLv))
             {
                 if (!Catalog.CanUse(it, a.Cls)) continue;
-                double p = (it.Stats.TryGetValue("atk", out var at) ? at : 0) + (it.Stats.TryGetValue("def", out var df) ? df : 0) + (it.Stats.TryGetValue("spd", out var sp) ? sp : 0) * 4 + (it.Stats.TryGetValue("hp", out var hp) ? hp : 0) / 5;
+                double p = (it.Stats.TryGetValue("atk", out var at) ? at : 0) + (it.Stats.TryGetValue("def", out var df) ? df : 0) + (it.Stats.TryGetValue("mag", out var mg) ? mg : 0) + (it.Stats.TryGetValue("spd", out var sp) ? sp : 0) * 4 + (it.Stats.TryGetValue("hp", out var hp) ? hp : 0) / 5;
                 double gain = p - SlotPower(a, it.Kind);
                 if (gain > bestGain) { best = it; bestGain = gain; }
             }

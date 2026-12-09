@@ -463,8 +463,16 @@ namespace BorderLord.Core
             var c = Data.Classes[a.Cls];
             return M.Round(c.Def + c.GDef * (a.Lv - 1) + Math.Max(Data.ArmorDef * a.Armor, a.ArmorGear?.Def ?? 0) + (a.Trinket?.Def ?? 0) + (a.WeaponGear?.Def ?? 0) + a.SkillSum("def"));
         }
-        /// <summary>粗略的戰力，給介面與機器人參考</summary>
-        public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Atk(a) * 2 + Def(a) * 1.5) * (a.Cls == Data.Master ? 1.1 : 1));
+        /// <summary>魔力：法師的法術傷害、牧師的治療量看這個（其他職業目前沒有作用）</summary>
+        public static int Mag(Adventurer a)
+        {
+            var c = Data.Classes[a.Cls];
+            return M.Round(c.Mag + c.GMag * (a.Lv - 1) + a.Gears().Sum(x => x.Mag) + a.SkillSum("mag"));
+        }
+        /// <summary>出手的威力：法師用魔力，其他職業用攻擊</summary>
+        public static int Offense(Adventurer a) => a.Cls == Data.Mage ? Mag(a) : Atk(a);
+        /// <summary>粗略的戰力，給介面與機器人參考（牧師的魔力算一半）</summary>
+        public static int Power(Adventurer a) => M.Round((MaxHp(a) / 4.0 + Offense(a) * 2 + Def(a) * 1.5 + (a.Cls == Data.Priest ? Mag(a) : 0)) * (a.Cls == Data.Master ? 1.1 : 1));
 
         /// <summary>加經驗並處理升級，回傳升了幾級</summary>
         public static int GainXp(Adventurer a, double xp)

@@ -13,7 +13,7 @@ namespace BorderLord.Core
         public string Item, Title;
         /// <summary>0 一般、1 優良、2 上級、3 傳奇</summary>
         public int Q;
-        public double Atk, Def, Spd, Hp;
+        public double Atk, Def, Spd, Hp, Mag;
         /// <summary>經驗加成、掉落加成（0.1 代表 +10%）</summary>
         public double Xp, Drop;
         public List<string> Skills = new List<string>();
@@ -177,7 +177,7 @@ namespace BorderLord.Core
             var qd = Quality(q);
             double Stat0(string k) => (it.Stats.TryGetValue(k, out var v) ? v : 0) * qd.StatMul * (t.Bias.TryGetValue(k, out var b) ? b : 1);
             double Stat(string k) => Math.Round((it.Stats.TryGetValue(k, out var v) ? v : 0) * qd.StatMul * (t.Bias.TryGetValue(k, out var b) ? b : 1), 1);
-            var gear = new Gear { Uid = g.NextId++, Item = item, Title = t.Id, Q = q, Shop = shop, Atk = Stat("atk"), Def = Stat("def"), Spd = Stat("spd"), Hp = Stat("hp"), Xp = Math.Round(Stat0("xp"), 3), Drop = Math.Round(Stat0("drop"), 3) };
+            var gear = new Gear { Uid = g.NextId++, Item = item, Title = t.Id, Q = q, Shop = shop, Atk = Stat("atk"), Def = Stat("def"), Spd = Stat("spd"), Hp = Stat("hp"), Mag = Stat("mag"), Xp = Math.Round(Stat0("xp"), 3), Drop = Math.Round(Stat0("drop"), 3) };
             gear.Skills.AddRange(t.Skills);
             // 品質規定的技能數量：稱號帶的不夠，就從戰鬥技能裡隨機補
             var combat = Data.Skills.Where(s => s.Kind == "combat" && !gear.Skills.Contains(s.Id)).ToList();
@@ -195,7 +195,7 @@ namespace BorderLord.Core
         /// <summary>顯示名稱：「銳利的精鋼劍」</summary>
         public static string NameOf(Gear x) => (Title(x.Title)?.Name ?? "") + (Item(x.Item)?.Name ?? x.Item);
 
-        /// <summary>裝備的「強度」：比較要不要換用（攻擊、防禦、速度、生命加權）</summary>
-        public static double Power(Gear x) => x == null ? 0 : x.Atk + x.Def + x.Spd * 4 + x.Hp / 5 + (x.Xp + x.Drop) * 20;
+        /// <summary>裝備的「強度」：比較要不要換用（攻擊、防禦、魔力、速度、生命加權）</summary>
+        public static double Power(Gear x) => x == null ? 0 : x.Atk + x.Def + x.Mag + x.Spd * 4 + x.Hp / 5 + (x.Xp + x.Drop) * 20;
     }
 }
