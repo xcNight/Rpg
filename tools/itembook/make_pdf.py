@@ -81,7 +81,7 @@ STAT = {"atk": "攻擊", "def": "防禦", "spd": "速度", "hp": "生命", "heal
 
 # ── 現在拿得到的素材 ──
 BASIC = ["ore", "hide", "herb", "bone", "crystal"]
-SOON = {"wheat": "居民的農地賣給公會（優化接線中）", "meat": "居民的畜牧場賣給公會（優化接線中）"}
+SOON = {"wheat": "居民的農地賣給公會（公會有酒館在做乾糧時，每天 1～2 份）", "meat": "居民的畜牧場賣給公會（公會有酒館在做乾糧時，每天 1 份）"}
 NOW, LATER = "現在拿得到", "第五階段"
 
 
@@ -108,7 +108,7 @@ def mat_status(m):
             return NOW, f"{name}的首領（必掉一份）"
         return NOW, f"{name}的魔物（每隻 30%）"
     if m["id"] in SOON:
-        return "即將", SOON[m["id"]]
+        return NOW, SOON[m["id"]]
     region = "、".join(m["regions"]) or "各地"
     if any(r in ("三冠共和國", "梅瑞亞自由聯邦") for r in m["regions"]):
         return LATER, f"{region}的特產：跑商（商會等級 5 才開放）"
@@ -167,7 +167,7 @@ story = []
 today = datetime.date.today().isoformat()
 story += [Spacer(1, 45 * mm), P("《邊境公會》", "title"), P("生產物的配方與素材取得", "sub"), Spacer(1, 12 * mm),
           P(f"資料來源：Resources/Data/items.json　產生日期：{today}", "note"), Spacer(1, 4 * mm),
-          P("狀態說明：<b>現在拿得到</b>＝目前遊戲裡就能取得或製作；<b>即將</b>＝優化工作區正在接（小麥、肉）；"
+          P("狀態說明：<b>現在拿得到</b>＝目前遊戲裡就能取得或製作；"
             "<b>第五階段</b>＝要等跑商等第五階段的功能。", "note"), Spacer(1, 3 * mm),
           P("價格是一般品質、平凡稱號的基本售價（艾格爾）。品質越好越貴：優良 ×3、上級 ×10、傳奇 ×60。", "note"),
           PageBreak()]
