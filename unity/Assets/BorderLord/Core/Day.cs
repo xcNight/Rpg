@@ -67,6 +67,7 @@ namespace BorderLord.Core
             Books.Out(g, Books.Lent, lent);
             Books.Out(g, Books.Wages, paid);
             Reading.Daily(g, log);
+            Commerce.Daily(g, log);
             Finance.CheckBankruptcy(g, log);
             log.Insert(0, $"💰 {Data.DateLabel(g.Day)}結算：收入 {G.Money(income + desk + repaid)}（商店 {G.Money(shopIncome)}、狩獵 {G.Money(huntIncome)}、櫃台 {G.Money(desk)}、還款 {G.Money(repaid)}），支出 {G.Money(upkeep + rent + paid + tax + bought + lent)}（維護 {G.Money(upkeep)}、租金 {G.Money(rent)}、人員薪水 {G.Money(paid)}、收購 {G.Money(bought)}、借出 {G.Money(lent)}、繳稅 {G.Money(tax)}）。");
 

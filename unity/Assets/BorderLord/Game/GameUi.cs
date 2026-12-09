@@ -1159,6 +1159,7 @@ namespace BorderLord.App
                     t.Add("櫃台");
                     if (Features.On(g, Features.Workers)) t.Add("工人");
                     t.Add("團隊");
+                    if (Commerce.Founded(g) || Commerce.Licensed(g)) t.Add("商會");
                     return t;
                 case "store":
                     t.Add("素材");
@@ -1613,8 +1614,137 @@ namespace BorderLord.App
             var list = new List<Item>();
             if (tab == "工人") WorkerItems(list);
             else if (tab == "團隊") TeamItems(list);
+            else if (tab == "商會") CommerceItems(list);
             else return CounterItems();
             return list;
+        }
+
+        // ── 商會（第五階段 5a）：成立、行情、組商隊、商隊報告 ──
+        /// <summary>正在組的商隊（只存在這次遊戲期間，不進存檔）</summary>
+        static string draftTown;
+        static readonly Dictionary<string, int> draftOut = new Dictionary<string, int>(), draftOrder = new Dictionary<string, int>();
+        static int draftEscort;
+
+        static void Bump(Dictionary<string, int> d, string k, int n, int max)
+        {
+            int v = System.Math.Max(0, System.Math.Min(max, (d.TryGetValue(k, out var x) ? x : 0) + n));
+            if (v == 0) d.Remove(k); else d[k] = v;
+        }
+
+        void CommerceItems(List<Item> items)
+        {
+            var c = g.Commerce;
+            if (c == null)
+            {
+                items.Add(Item.H("白帆商會"));
+                var why = Commerce.WhyNotFound(g);
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "成立商會",
+                    Sub = $"條件：領主的商會執照、公會 C 級以上（現在 {Growth.Rank(g)} 級）、金庫 {G.Money(Commerce.FoundGold)}（現在 {G.Money(g.Gold)}）。登記費 {G.Money(Commerce.FoundFee)}。"
+                        + "\n成立後可以組商隊到其他城鎮買賣：把地城的魔物素材賣到缺貨的地方，買回各地的特產。",
+                    Btns = new List<Btn> { new Btn("成立白帆商會", Do(() => Commerce.Found(g)), why == null) },
+                });
+                if (why != null) items.Add(Item.N(why));
+                return;
+            }
+            int next = c.Lv < Commerce.MaxLv(g) ? Commerce.LvXp[c.Lv] : 0;
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = $"⛵ {c.Name}（{c.Lv} 級）", Right = next > 0 ? $"經驗 {c.Xp}／{next}" : "最高等級",
+                Sub = $"商隊載量 {Commerce.Capacity(g)} 件・同時 {Commerce.MaxCaravans(g)} 支・跑了 {c.Trips} 趟・累計利潤 {G.Money(c.Profit)}"
+                    + (c.Lv == 4 && !g.Story.Flags.Contains("charter") ? "\n商會 5 級（國外）要等邊境特許狀。" : ""),
+                Bars = next > 0 ? new List<(float, Color)> { ((float)c.Xp / next, Theme.Xp) } : null,
+            });
+            // 出發中的商隊
+            foreach (var cv in c.Caravans)
+            {
+                var t = Commerce.Town(cv.Town);
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = $"商隊 → {t?.Name}", Right = cv.Phase == "going" ? $"第 {cv.Arrive} 天抵達" : $"第 {cv.Return} 天回來",
+                    Sub = (cv.Out.Values.Sum() > 0 ? "帶去賣：" + string.Join("、", cv.Out.Where(kv => kv.Value > 0).Select(kv => $"{Commerce.NameOf(kv.Key)} {kv.Value}")) + "\n" : "")
+                        + (cv.Order.Count > 0 ? "採購單：" + string.Join("、", cv.Order.Select(kv => $"{Commerce.NameOf(kv.Key)} {kv.Value}")) : "")
+                        + (cv.Guards.Count > 0 ? $"\n護衛：{Core.G.TeamOf(g, cv.Escort)?.Name ?? "團隊"}" : "\n沒有護衛"),
+                    Bars = new List<(float, Color)> { ((float)(g.Day - cv.Departed) / System.Math.Max(1, cv.Return - cv.Departed), Theme.Bar) },
+                });
+            }
+            // 組商隊
+            items.Add(Item.H("組商隊"));
+            var open = Commerce.Abroad().ToList();
+            items.Add(new Item
+            {
+                Kind = Item.Card, Title = "目的地",
+                Sub = string.Join("\n", open.Select(t => $"{t.Name}（{t.Region}）・單程 {t.Days} 天・" + (Commerce.CanVisit(g, t) ? $"來回花費 {G.Money(Commerce.TripCost(t))}・通行稅 {t.Toll:P0}" : $"商會 {t.CommerceLv} 級開放"))),
+                Btns = open.Where(t => Commerce.CanVisit(g, t)).Select(t => { string id = t.Id; return new Btn(t.Name, Do(() => { if (draftTown != id) { draftTown = id; draftOrder.Clear(); } })); }).ToList(),
+            });
+            var town = Commerce.Town(draftTown);
+            if (town == null || !Commerce.CanVisit(g, town))
+            {
+                items.Add(Item.N("先選一個目的地。"));
+            }
+            else
+            {
+                int cap = Commerce.Capacity(g);
+                items.Add(Item.N($"{town.Name}：{town.Desc}" + (town.Wants.Count > 0 ? $"\n缺貨、出價高：{string.Join("、", town.Wants)}" : "")));
+                // 帶去賣：倉庫裡的素材，照售價排
+                var have = g.Items.Where(kv => kv.Value > 0 && Data.Mats.ContainsKey(kv.Key)).Select(kv => kv.Key).OrderByDescending(k => Commerce.SellPrice(g, k, town)).Take(12).ToList();
+                foreach (var k in have)
+                {
+                    string mat = k;
+                    int n = draftOut.TryGetValue(k, out var v) ? v : 0;
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card, Title = $"賣 {Commerce.NameOf(k)}：{n}", Right = $"每份約 {G.Money(Commerce.SellPrice(g, k, town))}",
+                        Sub = $"倉庫 {Core.G.Get(g.Items, k)}・霜溪鎮的參考價 {G.Money(Data.Mats[k].Value)}",
+                        Btns = new List<Btn> { new Btn("+1", Do(() => Bump(draftOut, mat, 1, Core.G.Get(g.Items, mat)))), new Btn("+5", Do(() => Bump(draftOut, mat, 5, Core.G.Get(g.Items, mat)))), new Btn("清空", Do(() => draftOut.Remove(mat))) },
+                    });
+                }
+                // 在當地買
+                var buy = Catalog.Data.Materials.Where(mm => Commerce.Sells(mm, town)).Select(mm => mm.Id)
+                    .Concat(Commerce.BookstoreBooks(town).Select(b => b.Id)).ToList();
+                foreach (var k in buy)
+                {
+                    string id = k;
+                    int n = draftOrder.TryGetValue(k, out var v) ? v : 0;
+                    bool isBook = Catalog.Item(k)?.Kind == "book";
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card, Title = $"買 {Commerce.NameOf(k)}：{n}", Right = $"每份 {G.Money(Commerce.OrderPrice(g, k, town))}",
+                        Sub = isBook ? $"書：教「{Catalog.Skill(Catalog.Item(k).Teaches)?.Name}」・書架上有 {Core.G.Get(g.Shelf, k)} 本" : $"倉庫 {Core.G.Get(g.Items, k)}・{Catalog.Material(k)?.Category}",
+                        Btns = new List<Btn> { new Btn("+1", Do(() => Bump(draftOrder, id, 1, cap))), new Btn("+5", Do(() => Bump(draftOrder, id, 5, cap))), new Btn("清空", Do(() => draftOrder.Remove(id))) },
+                    });
+                }
+                // 護衛
+                var busy = Core.G.BusyIds(g);
+                var free = g.Teams.Where(t => t.Members.Count > 0 && !t.Members.Any(id => busy.Contains(id))).ToList();
+                if (draftEscort != 0 && !free.Any(t => t.Id == draftEscort)) draftEscort = 0;
+                var esc = new List<Btn> { new Btn(draftEscort == 0 ? "✔不派護衛" : "不派護衛", Do(() => draftEscort = 0)) };
+                esc.AddRange(free.Select(t => { int tid = t.Id; return new Btn((draftEscort == tid ? "✔" : "") + t.Name, Do(() => draftEscort = tid)); }));
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = "護衛", Right = draftEscort == 0 ? "沒有護衛" : Core.G.TeamOf(g, draftEscort)?.Name,
+                    Sub = $"路上每天約 {Commerce.AmbushPerDay:P0} 會遇到盜匪：沒有護衛被搶四成；有護衛時看戰力，打輸被搶兩成。護衛整趟不在鎮上，每人每天酬勞 {G.Money(Commerce.GuardDayPay)}。",
+                    Btns = esc,
+                });
+                int est = draftOut.Sum(kv => Commerce.SellPrice(g, kv.Key, town) * kv.Value);
+                int spend = draftOrder.Sum(kv => Commerce.OrderPrice(g, kv.Key, town) * kv.Value);
+                var why = Commerce.WhyNotSend(g, town.Id, draftOut, draftOrder, draftEscort);
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = $"出發到{town.Name}",
+                    Right = $"去程 {draftOut.Values.Sum()}／{cap}・回程 {draftOrder.Values.Sum()}／{cap}",
+                    Sub = $"預估：賣出約 {G.Money(est)}、採購約 {G.Money(spend)}、車隊 {G.Money(Commerce.TripCost(town))}（另有通行稅 {town.Toll:P0}）。採購在抵達時付錢，錢不夠就少買。" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""),
+                    Btns = new List<Btn> { new Btn("出發", Do(() => { if (Commerce.Send(g, town.Id, draftOut, draftOrder, draftEscort) != null) { draftOut.Clear(); draftOrder.Clear(); draftEscort = 0; } }), why == null) },
+                });
+            }
+            // 報告
+            if (c.Reports.Count > 0)
+            {
+                items.Add(Item.H("商隊報告"));
+                foreach (var r in c.Reports.Take(8))
+                    items.Add(new Item { Kind = Item.Card, Title = r.Title, Right = Data.DateLabel(r.Day), Sub = string.Join("\n", r.Lines) });
+            }
         }
 
         List<Item> CounterItems()

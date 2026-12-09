@@ -12,6 +12,8 @@ namespace BorderLord.Core
         public int Day, Cleared, Deaths, MasterLv;
         /// <summary>破產次數、前 30 天裡虧錢的天數、前 30 天金庫最低點、第 30 天的金庫</summary>
         public int Bankruptcies, LossDays30, MinGold30, Gold30, Gold60;
+        /// <summary>商會：成立的日子（0 是沒成立）、等級、跑了幾趟、累計利潤</summary>
+        public int CommerceDay, CommerceLv, Trips, TradeProfit;
         /// <summary>前 30 天各分類的收支合計（找錢從哪裡來）</summary>
         public Dictionary<string, int> In30 = new Dictionary<string, int>(), Out30 = new Dictionary<string, int>();
         /// <summary>這一局結束時達成的成就</summary>
@@ -31,6 +33,7 @@ namespace BorderLord.Core
                 foreach (var b in Reading.MerchantBooks(g, mer).Where(b => b.Tier == 1 && G.Get(g.Shelf, b.Id) == 0))
                     if (g.Gold > Reading.MerchantPrice(b, mer) * 4) Reading.Buy(g, mer.Id, b.Id);
             Reading.AutoAssign(g);
+            Commerce.BotPlay(g);
             // 劇情：直接看完
             Story.Check(g);
             while (g.Story.Showing != null) Story.Finish(g);
@@ -145,6 +148,7 @@ namespace BorderLord.Core
                 In30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.In).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
                 Out30 = g.Books.Where(b => b.Day <= 30).SelectMany(b => b.Out).GroupBy(kv => kv.Key).ToDictionary(x => x.Key, x => x.Sum(kv => kv.Value)),
                 Bankruptcies = g.Bankruptcies,
+                CommerceDay = g.Commerce?.Founded ?? 0, CommerceLv = g.Commerce?.Lv ?? 0, Trips = g.Commerce?.Trips ?? 0, TradeProfit = g.Commerce?.Profit ?? 0,
                 LossDays30 = g.Books.Where(b => b.Day <= 30).Count(b => b.Net < 0),
                 MinGold30 = g.Books.Where(b => b.Day <= 30).Select(b => b.GoldEnd).DefaultIfEmpty(0).Min(),
                 Gold30 = g.Books.FirstOrDefault(b => b.Day == 30)?.GoldEnd ?? 0,

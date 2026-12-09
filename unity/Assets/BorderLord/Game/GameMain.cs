@@ -143,6 +143,8 @@ namespace BorderLord.App
             // 物件目錄（素材、產品、稱號……）：讀存檔與生產都要用
             var itemData = Resources.Load<TextAsset>("Data/items");
             if (itemData != null) Catalog.Load(itemData.text);
+            var regionData = Resources.Load<TextAsset>("Data/regions");
+            if (regionData != null) Commerce.Load(regionData.text);
             else Debug.LogError("找不到 Resources/Data/items.json");
             UiKit.TextScale = Mathf.Clamp(PlayerPrefs.GetFloat("textscale", 1), 1, 1.3f);
             Application.logMessageReceived += OnLog;

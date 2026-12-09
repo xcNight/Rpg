@@ -932,6 +932,114 @@ namespace BorderLord.Tests
         }
     }
 
+    public class 商會
+    {
+        static Game Ready()
+        {
+            var g = G.NewGame(1);
+            g.Story.Seen.Add("ch2_end");
+            g.Fame = 200; // 公會 C 級以上
+            g.Gold = 40 * 10000;
+            return g;
+        }
+
+        [Test]
+        public void 成立條件_執照_C級_30萬()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Commerce.WhyNotFound(g), Does.Contain("執照"));
+            g.Story.Seen.Add("ch2_end");
+            Assert.That(Commerce.WhyNotFound(g), Does.Contain("C 級"));
+            g.Fame = 200;
+            g.Gold = 1000;
+            Assert.That(Commerce.WhyNotFound(g), Does.Contain("金庫"));
+            g.Gold = 40 * 10000;
+            Assert.That(Commerce.WhyNotFound(g), Is.Null);
+            Commerce.Found(g);
+            Assert.That(g.Commerce.Name, Is.EqualTo("白帆商會"));
+            Assert.That(g.Gold, Is.EqualTo(40 * 10000 - Commerce.FoundFee));
+            Assert.That(g.Story.Flags, Does.Contain("commerce"));
+            Assert.That(Commerce.WhyNotFound(g), Does.Contain("已經"));
+        }
+
+        [Test]
+        public void 行情_當地特產便宜_外地缺貨的高價_買賣會推動價格()
+        {
+            var g = Ready();
+            Commerce.Found(g);
+            var hamlets = Commerce.Town("hamlets");
+            var moran = Commerce.Town("moran");
+            Assert.That(Commerce.BuyPrice(g, "frost_ore", hamlets), Is.EqualTo(480), "寒鐵礦 600 × 0.8");
+            Assert.That(Commerce.BuyPrice(g, "wolf_pelt", hamlets), Is.EqualTo(0), "地城的魔物素材不在市場賣");
+            Assert.That(Commerce.BuyPrice(g, "wheat", moran), Is.GreaterThan(0));
+            Assert.That(Commerce.SellPrice(g, "wolf_pelt", moran), Is.GreaterThan(Catalog.Material("wolf_pelt").Price), "莫蘭缺魔物素材");
+            Assert.That(Commerce.SellPrice(g, "wheat", moran), Is.LessThan(Catalog.Material("wheat").Price), "在產地賣很便宜");
+            Assert.That(Commerce.CanVisit(g, moran), Is.False, "莫蘭要 2 級商會");
+            Commerce.AddXp(g, Commerce.LvXp[1]);
+            Assert.That(g.Commerce.Lv, Is.EqualTo(2));
+            Assert.That(Commerce.CanVisit(g, moran), Is.True);
+            Commerce.AddXp(g, 99999);
+            Assert.That(g.Commerce.Lv, Is.EqualTo(4), "沒有邊境特許狀最多 4 級");
+        }
+
+        [Test]
+        public void 跑商_去賣魔物素材_買回特產_護衛期間不在鎮上()
+        {
+            var g = Ready();
+            Commerce.Found(g);
+            g.Items["wolf_pelt"] = 6;
+            var a = G.MakeAdventurer(g, Data.Warrior, 8);
+            g.Members.Add(a);
+            var team = new Team { Id = 7001, Name = "測試護衛隊" };
+            team.Members.Add(a.Id);
+            g.Teams.Add(team);
+            var outGoods = new Dictionary<string, int> { ["wolf_pelt"] = 6 };
+            var order = new Dictionary<string, int> { ["frost_ore"] = 5, ["coal"] = 4 };
+            Assert.That(Commerce.WhyNotSend(g, "moran", outGoods, order, 0), Does.Contain("2 級"));
+            Assert.That(Commerce.WhyNotSend(g, "hamlets", new Dictionary<string, int> { ["wolf_pelt"] = 99 }, order, 0), Does.Contain("最多").Or.Contain("不夠"));
+            int gold0 = g.Gold;
+            var c = Commerce.Send(g, "hamlets", outGoods, order, team.Id);
+            Assert.That(c, Is.Not.Null);
+            Assert.That(G.Get(g.Items, "wolf_pelt"), Is.EqualTo(0));
+            Assert.That(G.AwayIds(g), Does.Contain(a.Id), "護衛不在鎮上");
+            Assert.That(Commerce.WhyNotSend(g, "hamlets", outGoods, order, 0), Does.Contain("同時最多"));
+            var log = new List<string>();
+            for (int i = 0; i < 3 && g.Commerce.Caravans.Count > 0; i++) { g.Day++; Commerce.Daily(g, log); }
+            Assert.That(g.Commerce.Caravans, Is.Empty, "來回兩天就回來了");
+            Assert.That(G.AwayIds(g), Does.Not.Contain(a.Id));
+            Assert.That(G.Get(g.Items, "frost_ore") + G.Get(g.Items, "coal"), Is.GreaterThanOrEqualTo(6), "最多被搶兩成");
+            Assert.That(g.Commerce.Reports, Has.Count.EqualTo(1));
+            Assert.That(g.Commerce.Xp, Is.GreaterThan(0));
+            Assert.That(a.Gold, Is.GreaterThan(0), "護衛拿到酬勞");
+            Assert.That(g.Gold, Is.Not.EqualTo(gold0));
+        }
+
+        [Test]
+        public void 王都書店的書可以用商隊買回來_存檔讀檔()
+        {
+            var g = Ready();
+            Commerce.Found(g);
+            Commerce.AddXp(g, Commerce.LvXp[2]);
+            var sola = Commerce.Town("sola");
+            var book = Commerce.BookstoreBooks(sola).FirstOrDefault();
+            Assert.That(book, Is.Not.Null, "王都書店有書");
+            Assert.That(Commerce.OrderPrice(g, book.Id, sola), Is.EqualTo(book.Price));
+            Assert.That(Commerce.OrderPrice(g, book.Id, Commerce.Town("hamlets")), Is.EqualTo(0));
+            var c = Commerce.Send(g, "sola", new Dictionary<string, int>(), new Dictionary<string, int> { [book.Id] = 1 }, 0);
+            Assert.That(c, Is.Not.Null);
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Commerce.Caravans, Has.Count.EqualTo(1));
+            var log = new List<string>();
+            for (int i = 0; i < 10 && g.Commerce.Caravans.Count > 0; i++) { g.Day++; Commerce.Daily(g, log); }
+            Assert.That(G.Get(g.Shelf, book.Id), Is.GreaterThanOrEqualTo(0));
+            Assert.That(g.Commerce.Trips, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 城鎮資料檢查() => Assert.That(Commerce.Validate(Commerce.Data), Is.Empty);
+    }
+
     public class 存檔
     {
         [Test]
@@ -1127,7 +1235,11 @@ namespace BorderLord.Tests
         }
 
         [OneTimeSetUp]
-        public void 讀檔() => Catalog.Load(System.IO.File.ReadAllText(DataPath));
+        public void 讀檔()
+        {
+            Catalog.Load(System.IO.File.ReadAllText(DataPath));
+            Commerce.Load(System.IO.File.ReadAllText(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DataPath), "regions.json")));
+        }
     }
 
     public class 物件資料
@@ -1262,6 +1374,8 @@ namespace BorderLord.Tests
             var won = rs.Where(r => r.Won).ToList();
             TestContext.WriteLine($"{n} 局：勝率 {won.Count / (double)n:P1}、獲勝平均第 {(won.Count > 0 ? won.Average(r => r.Day) : 0):F1} 天、" +
                 $"攻破地城分布 {string.Join(",", Enumerable.Range(0, Data.Dungeons.Length + 1).Select(c => rs.Count(r => r.Cleared == c)))}、平均陣亡 {rs.Average(r => r.Deaths):F2} 人、領主平均 {rs.Average(r => r.MasterLv):F1} 級");
+            var com = rs.Where(r => r.CommerceDay > 0).ToList();
+            TestContext.WriteLine($"商會：成立的局 {com.Count / (double)n:P0}" + (com.Count > 0 ? $"、平均第 {com.Average(r => r.CommerceDay):F0} 天成立、平均 {com.Average(r => r.CommerceLv):F1} 級、跑 {com.Average(r => r.Trips):F1} 趟、利潤 {G.Money((int)com.Average(r => r.TradeProfit))}" : ""));
             // 經濟：破產、前 30 天的現金流
             TestContext.WriteLine($"經濟：破產過的局 {rs.Count(r => r.Bankruptcies > 0) / (double)n:P0}、前 30 天虧錢的天數平均 {rs.Average(r => r.LossDays30):F1}、" +
                 $"前 30 天金庫最低點中位數 {G.Money(rs.Select(r => r.MinGold30).OrderBy(x => x).ElementAt(n / 2))}、第 30 天金庫中位數 {G.Money(rs.Select(r => r.Gold30).OrderBy(x => x).ElementAt(n / 2))}、第 60 天 {G.Money(rs.Select(r => r.Gold60).OrderBy(x => x).ElementAt(n / 2))}");
