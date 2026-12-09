@@ -1178,7 +1178,8 @@ namespace BorderLord.Tests
             {
                 Assert.That(Library.WhyNotSend(g, a.Id, false, book.Id, 5), Does.Contain("3 級"));
                 Commerce.AddXp(g, Commerce.LvXp[2]);
-                Assert.That(Library.WhyNotSend(g, a.Id, false, "t_smith1", 5), Does.Contain("圖書館沒有"));
+                Assert.That(Library.WhyNotSend(g, a.Id, false, "t_sword2", 5), Does.Contain("圖書館沒有"));
+                Assert.That(Library.WhyNotSend(g, a.Id, false, "t_smith1", 5), Does.Contain("店裡"));
                 Assert.That(Library.WhyNotSend(g, a.Id, false, book.Id, 99), Does.Contain("待"));
                 int gold0 = g.Gold;
                 var trip = Library.Send(g, a.Id, false, book.Id, 5);
