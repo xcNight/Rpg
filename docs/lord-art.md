@@ -362,4 +362,8 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 ### 交圖之後
 
 - 我會檢查尺寸、比例、有沒有多出文字，並對照手繪圖檢查國界與海岸線。
-- 如果決定由遊戲疊字：我會量出每個國名、地名、城鎮在圖上的位置（以圖的寬高為 1 的比例座標），交給優化工作區。
+- 我會量出每個地名在圖上的位置（以圖的寬高為 1 的比例座標，左上是 0,0），寫進下面兩個檔案（需求 A-2，優化工作區 2026-12-09 確認）：
+  - **城鎮**：`Resources/Data/regions.json` 的 `towns[].x`、`y`（優化工作區已照手繪城鎮圖暫定，圖做好後由我校正）；道路在同一檔的 `routes`。
+  - **城鎮以外的字**（國名、地區名、山河海）：`Resources/Data/map_labels.json`，格式 `{"labels": [{"id", "name", "map": "world"／"kingdom", "kind": "country"／"region"／"landmark"／"sea", "x", "y", "size"（可省略）}]}`。
+- **地圖字型**（使用者 2026-12-09 選定）：霞鶩文楷 TC，SIL OFL 1.1。檔案 `Resources/Fonts/LXGWWenKaiTC-Map.ttf` 只含地圖用到的字，由 `tools/fonts/make_map_font.py` 從 `regions.json`、`map_labels.json` 與預留的地名產生；**新增地名後要重新執行**，不然新字會顯示不出來。授權全文 `Resources/Fonts/LXGWWenKaiTC-OFL.txt` 要跟著遊戲打包。
+- `map_labels.json` 目前是**照手繪地圖估的暫定位置**（世界地圖 24 個地名），世界地圖生成後我會校正；艾爾德蘭王國地圖的地名等圖做好再加。
