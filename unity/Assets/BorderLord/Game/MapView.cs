@@ -12,7 +12,10 @@ namespace BorderLord.App
 {
     public sealed class MapView
     {
-        const string MapKey = "world";
+        /// <summary>目前看的圖：world 世界地圖（有城鎮圓點與道路）、kingdom 王國地圖（城鎮畫在插圖上，只疊名字）</summary>
+        string mapKey = "world";
+        readonly RawImage image;
+        readonly Button worldBtn, kingdomBtn;
         readonly GameObject root;
         readonly RectTransform map;
         readonly RectTransform overlay;
@@ -39,19 +42,22 @@ namespace BorderLord.App
             UiKit.Anchor(title.rectTransform, 0, 1, 1, 1, 30, -90, 200, -10);
             UiKit.Shade(title);
             var close = UiKit.Button(root.transform, "關閉", Hide, 32);
+            worldBtn = UiKit.Button(root.transform, "世界地圖", () => SetMap("world"), 28);
+            UiKit.Anchor(worldBtn.GetComponent<RectTransform>(), 1, 1, 1, 1, -560, -88, -380, -12);
+            kingdomBtn = UiKit.Button(root.transform, "王國地圖", () => SetMap("kingdom"), 28);
+            UiKit.Anchor(kingdomBtn.GetComponent<RectTransform>(), 1, 1, 1, 1, -370, -88, -190, -12);
             UiKit.Anchor(close.GetComponent<RectTransform>(), 1, 1, 1, 1, -180, -88, -20, -12);
 
             // 地圖：保持 2048×1280 的比例，放在標題和下方資訊之間
             var holder = UiKit.Rt(UiKit.Node("holder", root.transform));
             UiKit.Anchor(holder, 0, 0, 1, 1, 16, 260, 16, 100);
             var img = UiKit.Node("image", holder).AddComponent<RawImage>();
+            image = img;
             map = img.rectTransform;
             var fit = img.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 2048f / 1280f;
-            var tex = Resources.Load<Texture2D>("Art/maps/" + MapKey);
-            if (tex != null) img.texture = tex;
-            else img.color = new Color(0.86f, 0.78f, 0.6f);
+            LoadTexture();
             overlay = UiKit.Rt(UiKit.Node("overlay", map));
             UiKit.Anchor(overlay, 0, 0, 1, 1);
 
@@ -67,8 +73,28 @@ namespace BorderLord.App
 
         static Font MapFont => mapFont != null ? mapFont : (mapFont = Resources.Load<Font>("Fonts/LXGWWenKaiTC-Map") ?? UiKit.Font);
 
+        static bool HasKingdom => Resources.Load<Texture2D>("Art/maps/kingdom") != null;
+
+        void LoadTexture()
+        {
+            var tex = Resources.Load<Texture2D>("Art/maps/" + mapKey);
+            image.texture = tex;
+            image.color = tex != null ? Color.white : new Color(0.86f, 0.78f, 0.6f);
+        }
+
+        void SetMap(string key)
+        {
+            if (key == "kingdom" && !HasKingdom) return;
+            mapKey = key;
+            LoadTexture();
+            built = false;
+            refreshT = 1;
+        }
+
         public void Show()
         {
+            kingdomBtn.gameObject.SetActive(HasKingdom);
+            worldBtn.gameObject.SetActive(HasKingdom);
             root.SetActive(true);
             root.transform.SetAsLastSibling();
             built = false;
@@ -94,12 +120,16 @@ namespace BorderLord.App
 
         Vector2 At(double x, double y, Vector2 size) => new Vector2((float)x * size.x, -(float)y * size.y);
 
+        bool World => mapKey == "world";
+        /// <summary>城鎮在目前這張圖上的位置；王國地圖上沒有的城鎮回傳 null</summary>
+        Vector2? TownAt(TownDef t, Vector2 size) => World ? At(t.X, t.Y, size) : t.Kx is double kx && t.Ky is double ky ? At(kx, ky, size) : (Vector2?)null;
+
         void Rebuild(Game g, Vector2 size)
         {
             foreach (Transform c in overlay) UnityEngine.Object.Destroy(c.gameObject);
             float k = size.x / 1600f; // 字與圖示跟著地圖大小縮放
             // 道路
-            foreach (var r in Commerce.Data.Routes)
+            foreach (var r in World ? Commerce.Data.Routes : new List<RouteDef>())
             {
                 var a = Commerce.Town(r.A);
                 var b = Commerce.Town(r.B);
@@ -108,7 +138,7 @@ namespace BorderLord.App
                 Line(At(a.X, a.Y, size), At(b.X, b.Y, size), Mathf.Max(2, 4 * k), open ? new Color(0.45f, 0.25f, 0.08f, 0.85f) : new Color(0.35f, 0.3f, 0.25f, 0.35f));
             }
             // 地名
-            foreach (var l in MapData.On(MapKey))
+            foreach (var l in MapData.On(mapKey))
             {
                 int fs = Mathf.RoundToInt((l.Size == "large" ? 40 : l.Size == "small" ? 20 : 28) * k);
                 var col = l.Kind == "sea" ? new Color(0.18f, 0.3f, 0.45f, 0.85f) : l.Kind == "country" ? new Color(0.32f, 0.16f, 0.06f, 0.9f) : new Color(0.3f, 0.2f, 0.1f, 0.8f);
@@ -120,14 +150,17 @@ namespace BorderLord.App
             {
                 bool home = t.Id == Commerce.Home;
                 bool open = home || Commerce.CanVisit(g, t);
-                var p = At(t.X, t.Y, size);
-                var col = home ? new Color(0.95f, 0.75f, 0.2f) : open ? new Color(0.98f, 0.95f, 0.85f) : new Color(0.55f, 0.5f, 0.45f);
+                var pp = TownAt(t, size);
+                if (pp == null) continue;
+                var p = pp.Value;
+                // 王國地圖的城鎮畫在插圖上：不畫圓點，只留一塊看不見的可點範圍
+                var col = !World ? new Color(1, 1, 1, 0) : home ? new Color(0.95f, 0.75f, 0.2f) : open ? new Color(0.98f, 0.95f, 0.85f) : new Color(0.55f, 0.5f, 0.45f);
                 string id = t.Id;
                 var dot = UiKit.Box(overlay, col, "town");
-                dot.sprite = UiKit.GlowSprite;
+                if (World) dot.sprite = UiKit.GlowSprite;
                 var rt = dot.rectTransform;
                 rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
-                rt.sizeDelta = new Vector2(46, 46) * Mathf.Max(0.7f, k) * (selected == id ? 1.4f : 1);
+                rt.sizeDelta = World ? new Vector2(46, 46) * Mathf.Max(0.7f, k) * (selected == id ? 1.4f : 1) : new Vector2(120, 100) * Mathf.Max(0.7f, k);
                 rt.anchoredPosition = p;
                 dot.raycastTarget = true;
                 var btn = dot.gameObject.AddComponent<Button>();
@@ -151,7 +184,10 @@ namespace BorderLord.App
                     double f = cv.Phase == "going"
                         ? Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Departed) / Math.Max(1, cv.Arrive - cv.Departed))
                         : 1 - Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Arrive) / Math.Max(1, cv.Return - cv.Arrive));
-                    var p = Vector2.Lerp(At(home.X, home.Y, size), At(t.X, t.Y, size), (float)f);
+                    var a0 = TownAt(home, size);
+                    var b0 = TownAt(t, size);
+                    if (a0 == null || b0 == null) continue;
+                    var p = Vector2.Lerp(a0.Value, b0.Value, (float)f);
                     Text("⛵", p + new Vector2(0, 18 * k), Mathf.RoundToInt(34 * Mathf.Max(0.8f, k)), Color.white, true, mapFont: false);
                 }
             }

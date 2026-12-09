@@ -16,6 +16,8 @@ namespace BorderLord.Core
         public string Id, Name, Region, Desc;
         /// <summary>在王國大地圖上的位置（0～1，左上是 0,0）；正式地圖做好後照圖調整</summary>
         public double X, Y;
+        /// <summary>在王國地圖（kingdom.png）上的位置；不在王國地圖上的城鎮省略（null）</summary>
+        public double? Kx, Ky;
         /// <summary>從霜溪鎮出發要走幾天（單程）</summary>
         public int Days;
         /// <summary>要幾級商會才能去</summary>
@@ -127,6 +129,8 @@ namespace BorderLord.Core
                 if (t.Toll < 0 || t.Toll > 0.5) err.Add($"城鎮 {t.Id} 的通行稅要在 0～0.5");
                 foreach (var w in t.Wants) if (cats.Count > 0 && !cats.Contains(w)) err.Add($"城鎮 {t.Id} 的需求分類 {w} 不認得");
                 if (t.X < 0 || t.X > 1 || t.Y < 0 || t.Y > 1) err.Add($"城鎮 {t.Id} 的地圖位置 x、y 要在 0～1");
+                if ((t.Kx == null) != (t.Ky == null)) err.Add($"城鎮 {t.Id} 的王國地圖位置 kx、ky 要一起填");
+                if (t.Kx is double kx && t.Ky is double ky && (kx < 0 || kx > 1 || ky < 0 || ky > 1)) err.Add($"城鎮 {t.Id} 的王國地圖位置 kx、ky 要在 0～1");
             }
             var ids = new HashSet<string>(d.Towns.Select(t => t.Id));
             foreach (var r in d.Routes)
