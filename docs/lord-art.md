@@ -230,3 +230,136 @@ art/
 - 單一 HTML 檔版本也會把圖片一起包進去，檔案會變大一些，但仍然可以直接打開來玩。
 - 如果某張圖尺寸或對齊不對（例如門畫歪了、腳底沒踩在底部），我會告訴你，或直接幫你調整對齊。
 - 請使用你自己畫的，或你有權使用的素材。
+
+---
+
+## 八、世界地圖與各國地圖（`art/maps/`，羊皮紙風格）
+
+給第五階段 5d 的王國大地圖用。
+
+**使用者的決定（2026-12-09）**：
+1. 國名、地名、城鎮**由遊戲疊上去**，圖上不寫字、不畫城鎮。
+2. **先做世界地圖（`world.png`）和艾爾德蘭王國（`kingdom.png`）**，其他國家等劇情走到再做。
+3. 國界用**淡淡的墨線**，各國不塗色。
+
+檔名代號與疊字方式見需求單 A-2，優化工作區確認後若有改動會更新這裡。
+
+### 做法
+
+- 底稿是作者的手繪地圖 `tools/storybook/maps/`。主要用 `3_terrain.jpg`（地形＋國界），河流看 `4_water.jpg`，海和迷霧看 `5_sea_mist.jpg`，國名看 `1_factions.jpg`。
+- 把手繪圖上傳到 AI 圖片工具（例如 Gemini 的圖片生成，可以「照這張圖改畫」），用下面的提示詞重畫成復古羊皮紙地圖。**海岸線、國界、山和森林的位置要照手繪圖**，提示詞裡要寫清楚。
+- **先做世界地圖，再做各國地圖**。各國地圖上傳「世界地圖裁出那一國的部分」＋手繪圖，要求放大、補細節、畫風和世界地圖一樣。
+- 生成後記進 `docs/授權紀錄.md`（工具、方案、日期、提示詞）。
+
+### 圖上要不要寫字（已決定：不寫，由遊戲疊字）
+
+| 做法 | 優點 | 缺點 |
+|---|---|---|
+| **圖上不寫字，名字由遊戲疊上去**（建議） | 中文不會變成亂碼；英文版可以換成英文；地名改了不用重畫；城鎮可以做成可以點的按鈕 | 優化工作區要做「在圖上疊字」，我要提供每個地名的座標 |
+| AI 直接在圖上寫字 | 看起來最像真的古地圖 | AI 寫中文常常寫錯字或亂碼；英文版、改名都要重畫 |
+
+建議圖上只畫：海岸線、國界（淡淡的墨線）、山、森林、河、沙漠、瘴氣、迷霧、海浪，以及**簡單的地形生態圖示**；**不畫字、不畫城鎮**。國名、地名、城鎮由遊戲疊上去（可以用羊皮紙風的手寫字型）。
+
+### 規格
+
+| 項目 | 規格 |
+|---|---|
+| 格式 | PNG，不透明 |
+| 尺寸 | **2048×1280**（16:10，和手繪地圖的比例一樣）；各國地圖同尺寸 |
+| 畫風 | 不是像素風，是手繪羊皮紙地圖（地圖畫面本來就像一張攤開的地圖，和遊戲裡的像素畫面分開也自然） |
+| 上方 | 北 |
+
+### 檔名（等優化工作區確認代號）
+
+| 檔名 | 內容 |
+|---|---|
+| `world.png` | 整個大陸：五個勢力、守望荒原、銀灣、落日海、北風灣、無主之地、無歸之霧 |
+| `kingdom.png` | 艾爾德蘭王國：五個地區、王都、各城鎮位置、索拉河、莫河、蘭河、界河、寒脊山脈 |
+| `varen.png`（之後） | 瓦倫王國：三圈城牆的王城、鏡湖、鐵壁山脈 |
+| `tricrown.png`（之後） | 三冠共和國：洛文、伊斯塔、卡爾德、灰石山脈、低語森林、千溪平原 |
+| `meria.png`（之後） | 梅瑞亞自由聯邦：港區、中區、南區、翠蔭林、金穗平原 |
+
+永夜之地、守望荒原沒有可以去的城鎮，先只出現在世界地圖上。
+
+### 地形生態圖示（所有地圖統一）
+
+用同一套小小的墨線圖示，**不要寫實的鳥瞰圖**：
+
+| 地形 | 畫法 |
+|---|---|
+| 山脈 | 一排小三角形的山，有陰影線；積雪的山頂留白 |
+| 森林 | 一叢一叢的小樹；巨木森林的樹畫大一點、密一點 |
+| 草原、平原 | 稀疏的短草線 |
+| 農地（雙河平原、金穗平原） | 細細的田畦格紋 |
+| 沙漠 | 點描的沙丘弧線 |
+| 荒原 | 碎石點、枯草 |
+| 河流、湖 | 細的藍灰色墨線；湖用淡藍灰塗 |
+| 海 | 淡藍灰的水色＋小波浪線；落日海浪比較大 |
+| 永夜之地的瘴氣 | 淡紫色的漩渦紋 |
+| 無歸之霧 | 地圖邊緣的白色濃霧，蓋住羊皮紙 |
+| 遺跡（潮痕海岸、赤砂沙漠） | 小小的斷柱圖示 |
+
+### 提示詞
+
+每一張都先貼「地圖風格基調」，再接該地圖的描述。**不寫現有遊戲、電影、作品的名字。**
+
+**地圖風格基調**
+
+```
+Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted watercolor washes. Top-down cartographic view, north at the top. Simple pictorial terrain symbols: small inked triangle mountains with hatching, clusters of tiny trees for forests, short grass strokes for plains, stippled dunes for desert, thin blue-grey rivers, gentle wave lines on the sea. Faint dotted ink lines for borders. Worn edges, subtle stains and creases. No text, no letters, no labels, no city icons, no compass text. 16:10 landscape.
+```
+
+**`world.png` 世界地圖**
+
+上傳 `3_terrain.jpg`（必要時加 `4_water.jpg`、`5_sea_mist.jpg`），再貼：
+
+```
+[地圖風格基調] Redraw the attached hand-drawn sketch as this map, keeping the exact coastlines, borders and positions of mountains and forests from the sketch.
+- Center: a large kingdom wrapped around the northern and eastern shores of a calm inland bay; grassland in the middle, a long grey mountain range along its north edge, dense giant forest in the northeast, red desert in the east.
+- Far north strip: a dark land covered in swirling faint purple miasma, separated by a line of grey mountains.
+- Between the far north and the west: a small brown barren wasteland with cliffs.
+- West: a large country with a north-south grey mountain range in its middle, an old forest in its northwest, many small rivers flowing west into a rough western sea.
+- East: a kingdom inland, with a round lake in its center and a mountain range on its east side; a narrow cold bay to its north.
+- South, across the inland bay: a federation with forest on its west side and golden farmland in the middle.
+- The open sea fills the west and southwest; thick white fog swallows the far west edge, the top edge and the southeast corner of the map.
+- A wide empty sandy steppe where the central kingdom, the eastern kingdom and the southern federation meet.
+```
+
+**`kingdom.png` 艾爾德蘭王國**
+
+上傳世界地圖裁出王國的部分，再貼：
+
+```
+[地圖風格基調] A closer regional map of the central kingdom only, same style as the attached world map, more detail. Show neighboring lands only as faded edges.
+- North: cold rocky highlands with many small mines and a long snow-capped mountain range along the northern edge; a small creek flows south from the mountains.
+- Northeast: a huge humid forest of giant trees, mushrooms and mud, touching a cold bay in the north.
+- West: a fertile plain where two rivers meet, covered with farmland strokes.
+- Center: a large river flowing from the northern mountains through the middle of the land, south into the calm inland bay.
+- South: the warm coast of the inland bay with sunken ancient ruins visible at low tide.
+- East: red sand dunes with weathered ruins and one small oasis, extending south into an empty steppe.
+- A river along the eastern border separates the kingdom from its eastern neighbor.
+- Leave small empty clearings where towns will be marked later (center, north, northeast, west, south coast, east oasis).
+```
+
+**`varen.png` 瓦倫王國**
+
+```
+[地圖風格基調] A regional map of an inland eastern kingdom, same style as the attached world map. A calm round lake in the center with a walled capital site beside it (draw three concentric faint wall rings, no buildings in detail). A tall iron-grey mountain range along the east. Grassland and small farms elsewhere. A border river on the west side, a narrow cold bay to the north, an empty sandy steppe to the southwest, misty hills and forests in the southeast fading into white fog.
+```
+
+**`tricrown.png` 三冠共和國**
+
+```
+[地圖風格基調] A regional map of a western country made of three realms, same style as the attached world map. A north-south grey mountain range rich in mines runs through the middle. West of the mountains: plains with many small rivers flowing west into a rough sea with big waves, and an old whispering forest in the northwest. East of the mountains: a northern realm with stone walls facing a brown barren wasteland and cliffs to the north, and a southern realm along the shore of the calm inland bay. Faint dotted lines divide the three realms.
+```
+
+**`meria.png` 梅瑞亞自由聯邦**
+
+```
+[地圖風格基調] A regional map of a southern federation, same style as the attached world map. Its northern coast faces the calm inland bay with harbors. A warm rainy green forest on the west side. Wide golden wheat plains between the central and southern districts. Rivers and open grassland fading south. Faint dotted lines divide three districts: a harbor district along the north coast, a central district, and a southern farmland district.
+```
+
+### 交圖之後
+
+- 我會檢查尺寸、比例、有沒有多出文字，並對照手繪圖檢查國界與海岸線。
+- 如果決定由遊戲疊字：我會量出每個國名、地名、城鎮在圖上的位置（以圖的寬高為 1 的比例座標），交給優化工作區。
