@@ -1202,7 +1202,13 @@ namespace BorderLord.Tests
             Assert.That(MapData.On("world"), Is.Not.Empty);
             Assert.That(Commerce.Data.Routes, Is.Not.Empty);
             Assert.That(Commerce.Data.Towns.All(t => t.X > 0 && t.Y > 0));
-            var bad = new RegionData { Towns = Commerce.Data.Towns.ToList(), Routes = new List<RouteDef> { new RouteDef { A = "frost", B = "nowhere" } } };
+            // 路線：照道路找走法，中途點照方向接起來
+            var path = Commerce.PathTo("serva");
+            Assert.That(path, Is.Not.Null);
+            Assert.That(path.First(), Is.EqualTo((Commerce.Town("frost").X, Commerce.Town("frost").Y)));
+            Assert.That(path.Last(), Is.EqualTo((Commerce.Town("serva").X, Commerce.Town("serva").Y)));
+            Assert.That(Commerce.PathTo("meria", kingdom: true), Is.Null, "梅瑞亞不在王國地圖上");
+                        var bad = new RegionData { Towns = Commerce.Data.Towns.ToList(), Routes = new List<RouteDef> { new RouteDef { A = "frost", B = "nowhere" } } };
             Assert.That(string.Join("\n", Commerce.Validate(bad)), Does.Contain("nowhere").And.Contain("沒有路"));
         }
 

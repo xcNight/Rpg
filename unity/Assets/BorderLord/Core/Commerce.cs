@@ -34,6 +34,10 @@ namespace BorderLord.Core
     public sealed class RouteDef
     {
         public string A, B;
+        /// <summary>世界地圖上，從 A 走到 B 經過的中途點（[x, y]，0～1），讓路線沿著畫好的道路</summary>
+        public List<double[]> Via = new List<double[]>();
+        /// <summary>王國地圖上的中途點（同上）</summary>
+        public List<double[]> KVia = new List<double[]>();
     }
 
     public sealed class RegionData
@@ -134,7 +138,11 @@ namespace BorderLord.Core
             }
             var ids = new HashSet<string>(d.Towns.Select(t => t.Id));
             foreach (var r in d.Routes)
+            {
                 if (!ids.Contains(r.A ?? "") || !ids.Contains(r.B ?? "") || r.A == r.B) err.Add($"路線 {r.A}－{r.B} 的城鎮不對");
+                foreach (var v in r.Via.Concat(r.KVia))
+                    if (v == null || v.Length != 2 || v[0] < 0 || v[0] > 1 || v[1] < 0 || v[1] > 1) err.Add($"路線 {r.A}－{r.B} 的中途點要寫成 [x, y]，在 0～1");
+            }
             // 每座城鎮都要有路連到霜溪鎮
             var reach = new HashSet<string> { Home };
             bool grew = true;
@@ -152,6 +160,55 @@ namespace BorderLord.Core
         }
 
         public static TownDef Town(string id) => towns.TryGetValue(id ?? "", out var t) ? t : null;
+
+        /// <summary>
+        /// 大地圖上從霜溪鎮到某座城鎮的路線（一串點，0～1）：照 routes 找經過最少城鎮的走法，
+        /// 中途點照方向接起來。kingdom＝王國地圖（用 kx、ky 與 kVia；路上有城鎮不在王國地圖上就回傳 null）
+        /// </summary>
+        public static List<(double x, double y)> PathTo(string town, bool kingdom = false)
+        {
+            var prev = new Dictionary<string, (string from, RouteDef r)> { [Home] = (null, null) };
+            var queue = new Queue<string>();
+            queue.Enqueue(Home);
+            while (queue.Count > 0)
+            {
+                var cur = queue.Dequeue();
+                if (cur == town) break;
+                foreach (var r in Data.Routes)
+                {
+                    string next = r.A == cur ? r.B : r.B == cur ? r.A : null;
+                    if (next == null || prev.ContainsKey(next)) continue;
+                    prev[next] = (cur, r);
+                    queue.Enqueue(next);
+                }
+            }
+            if (!prev.ContainsKey(town ?? "")) return null;
+            var chain = new List<string>();
+            for (var x = town; x != null; x = prev[x].from) chain.Add(x);
+            chain.Reverse();
+            (double, double)? Pos(string id)
+            {
+                var t = Town(id);
+                if (t == null) return null;
+                if (!kingdom) return (t.X, t.Y);
+                return t.Kx is double kx && t.Ky is double ky ? (kx, ky) : ((double, double)?)null;
+            }
+            var pts = new List<(double x, double y)>();
+            var p0 = Pos(chain[0]);
+            if (p0 == null) return null;
+            pts.Add(p0.Value);
+            for (int i = 1; i < chain.Count; i++)
+            {
+                var r = prev[chain[i]].r;
+                var via = (kingdom ? r.KVia : r.Via).Select(v => (v[0], v[1])).ToList();
+                if (r.A != chain[i - 1]) via.Reverse(); // 反方向走：中途點倒過來
+                pts.AddRange(via);
+                var p = Pos(chain[i]);
+                if (p == null) return null;
+                pts.Add(p.Value);
+            }
+            return pts;
+        }
         public static IEnumerable<TownDef> Abroad() => Data.Towns.Where(t => t.Id != Home);
 
         // ── 成立與等級 ──

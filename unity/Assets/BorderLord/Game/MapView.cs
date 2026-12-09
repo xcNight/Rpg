@@ -118,6 +118,21 @@ namespace BorderLord.App
             built = true;
         }
 
+        /// <summary>折線上走到第 f（0～1）比例的位置</summary>
+        static Vector2 Along(List<Vector2> pts, float f)
+        {
+            float total = 0;
+            for (int i = 1; i < pts.Count; i++) total += Vector2.Distance(pts[i - 1], pts[i]);
+            float d = Mathf.Clamp01(f) * total;
+            for (int i = 1; i < pts.Count; i++)
+            {
+                float seg = Vector2.Distance(pts[i - 1], pts[i]);
+                if (d <= seg || i == pts.Count - 1) return Vector2.Lerp(pts[i - 1], pts[i], seg > 0 ? Mathf.Clamp01(d / seg) : 1);
+                d -= seg;
+            }
+            return pts[pts.Count - 1];
+        }
+
         Vector2 At(double x, double y, Vector2 size) => new Vector2((float)x * size.x, -(float)y * size.y);
 
         bool World => mapKey == "world";
@@ -135,7 +150,12 @@ namespace BorderLord.App
                 var b = Commerce.Town(r.B);
                 if (a == null || b == null) continue;
                 bool open = (a.Id == Commerce.Home || Commerce.CanVisit(g, a)) && (b.Id == Commerce.Home || Commerce.CanVisit(g, b));
-                Line(At(a.X, a.Y, size), At(b.X, b.Y, size), Mathf.Max(2, 4 * k), open ? new Color(0.45f, 0.25f, 0.08f, 0.85f) : new Color(0.35f, 0.3f, 0.25f, 0.35f));
+                // 道路照中途點畫成折線
+                var pts = new List<Vector2> { At(a.X, a.Y, size) };
+                pts.AddRange(r.Via.Select(v => At(v[0], v[1], size)));
+                pts.Add(At(b.X, b.Y, size));
+                for (int i = 1; i < pts.Count; i++)
+                    Line(pts[i - 1], pts[i], Mathf.Max(2, 4 * k), open ? new Color(0.45f, 0.25f, 0.08f, 0.85f) : new Color(0.35f, 0.3f, 0.25f, 0.35f));
             }
             // 地名
             foreach (var l in MapData.On(mapKey))
@@ -184,10 +204,16 @@ namespace BorderLord.App
                     double f = cv.Phase == "going"
                         ? Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Departed) / Math.Max(1, cv.Arrive - cv.Departed))
                         : 1 - Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Arrive) / Math.Max(1, cv.Return - cv.Arrive));
-                    var a0 = TownAt(home, size);
-                    var b0 = TownAt(t, size);
-                    if (a0 == null || b0 == null) continue;
-                    var p = Vector2.Lerp(a0.Value, b0.Value, (float)f);
+                    // 沿著道路（含中途點）走；路線找不到時走直線
+                    var path = Commerce.PathTo(t.Id, !World)?.Select(q => At(q.x, q.y, size)).ToList();
+                    if (path == null || path.Count < 2)
+                    {
+                        var a0 = TownAt(home, size);
+                        var b0 = TownAt(t, size);
+                        if (a0 == null || b0 == null) continue;
+                        path = new List<Vector2> { a0.Value, b0.Value };
+                    }
+                    var p = Along(path, (float)f);
                     Text("⛵", p + new Vector2(0, 18 * k), Mathf.RoundToInt(34 * Mathf.Max(0.8f, k)), Color.white, true, mapFont: false);
                 }
             }
