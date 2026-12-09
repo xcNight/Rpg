@@ -259,7 +259,7 @@
 迷霧森林,unity/Assets/BorderLord/Core/Data.cs:191
 野狼,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
 毒蘑菇人,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
-森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310 unity/Assets/BorderLord/Core/Sim.cs:1569
+森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310 unity/Assets/BorderLord/Core/Sim.cs:1568
 霧中巨熊,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
 廢棄礦坑,unity/Assets/BorderLord/Core/Data.cs:192
 礦坑蜘蛛,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:311
@@ -345,8 +345,8 @@
 ❗ {0}：需要你決定怎麼處理。,unity/Assets/BorderLord/Core/Day.cs:117
 ⬆️ {0}升到 {1} 級。,unity/Assets/BorderLord/Core/Day.cs:127 unity/Assets/BorderLord/Core/Sim.cs:692
 （測試）直接攻破了{0}。,unity/Assets/BorderLord/Core/DevTools.cs:50
-（測試）跳到第 {0} 章開頭。,unity/Assets/BorderLord/Core/DevTools.cs:98
-✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:203
+（測試）跳到第 {0} 章開頭。,unity/Assets/BorderLord/Core/DevTools.cs:100
+✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:237
 某人,unity/Assets/BorderLord/Core/Events.cs:35
 買 {0}（{1}）,unity/Assets/BorderLord/Core/Events.cs:65
 買到了 {0}。,unity/Assets/BorderLord/Core/Events.cs:71
@@ -945,45 +945,45 @@
 喝上級藥水,unity/Assets/BorderLord/Core/Sim.cs:920
 喝藥水,unity/Assets/BorderLord/Core/Sim.cs:920
 {0}給了{1}最後一擊！,unity/Assets/BorderLord/Core/Sim.cs:996
-💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1106
-閃避,unity/Assets/BorderLord/Core/Sim.cs:1137
-{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1151
-倒下！,unity/Assets/BorderLord/Core/Sim.cs:1152
-倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1158
-💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1159
-💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1159
-隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1230
-⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1231
-戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1285
-🍞 {0} 人吃了乾糧，恢復了一點體力。,unity/Assets/BorderLord/Core/Sim.cs:1325
-── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1353
-第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1354
-第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1354
-💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1373
-全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1377
-💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1382
-倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1385
-勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1391
-💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1406
-{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1410
-🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1415
-隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1426
-前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1433
-、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1462
-戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1462
-公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1466
-🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1478
-聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1484
-攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1486
-{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1486
-{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1486
-攻破！,unity/Assets/BorderLord/Core/Sim.cs:1490
-全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1490
-打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1490
-陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1491
-⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1491
-🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1495
-⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1619
+💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1105
+閃避,unity/Assets/BorderLord/Core/Sim.cs:1136
+{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1150
+倒下！,unity/Assets/BorderLord/Core/Sim.cs:1151
+倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1157
+💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1158
+💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1158
+隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1229
+⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1230
+戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1284
+🍞 {0} 人吃了乾糧，恢復了一點體力。,unity/Assets/BorderLord/Core/Sim.cs:1324
+── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1352
+第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1353
+第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1353
+💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1372
+全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1376
+💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1381
+倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1384
+勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1390
+💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1405
+{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1409
+🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1414
+隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1425
+前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1432
+、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1461
+戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1461
+公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1465
+🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1477
+聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1483
+攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1485
+{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1485
+{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1485
+攻破！,unity/Assets/BorderLord/Core/Sim.cs:1489
+全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1489
+打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1489
+陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1490
+⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1490
+🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1494
+⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1618
 羅文,unity/Assets/BorderLord/Core/Staff.cs:27
 席拉,unity/Assets/BorderLord/Core/Staff.cs:27
 達克,unity/Assets/BorderLord/Core/Staff.cs:27
@@ -1477,7 +1477,7 @@
 告示板,unity/Assets/BorderLord/Game/GameUi.cs:1606
 告示板上暫時沒有新委託，過幾天再來看看。,unity/Assets/BorderLord/Game/GameUi.cs:1607
 成立商會,unity/Assets/BorderLord/Game/GameUi.cs:1643
-條件：領主的商會執照、公會 C 級以上（現在 {0} 級）、金庫 {1}（現在 {2}）。登記費 {3}。,unity/Assets/BorderLord/Game/GameUi.cs:1644
+條件：領主的商會執照（第二章結尾）、公會 C 級以上（現在 {0} 級）、金庫 {1}（現在 {2}）。登記費 {3}。,unity/Assets/BorderLord/Game/GameUi.cs:1644
 "
 成立後可以組商隊到其他城鎮買賣：把地城的魔物素材賣到缺貨的地方，買回各地的特產。",unity/Assets/BorderLord/Game/GameUi.cs:1645
 成立白帆商會,unity/Assets/BorderLord/Game/GameUi.cs:1646
