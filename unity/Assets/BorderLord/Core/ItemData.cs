@@ -68,7 +68,7 @@ namespace BorderLord.Core
         public string Shop;
         /// <summary>需要的商店等級</summary>
         public int ShopLv = 1;
-        /// <summary>基本素質：atk 攻擊、def 防禦、spd 速度、hp 生命、heal 回復量（道具）</summary>
+        /// <summary>基本素質：atk 攻擊、def 防禦、spd 速度、hp 生命、mag 魔力、heal 回復量（道具）</summary>
         public Dictionary<string, double> Stats = new Dictionary<string, double>();
         /// <summary>製作難度 1～10：越高越難做出好品質</summary>
         public int Difficulty = 1;
@@ -132,7 +132,7 @@ namespace BorderLord.Core
         /// <summary>裝備類（會穿在身上）</summary>
         public static readonly string[] GearKinds = { "weapon", "armor", "accessory" };
         public static readonly string[] ReqKinds = { "side", "dungeon", "scene", "flag", "maker" };
-        public static readonly string[] StatKeys = { "atk", "def", "spd", "hp", "heal", "xp", "drop" };
+        public static readonly string[] StatKeys = { "atk", "def", "spd", "hp", "mag", "heal", "xp", "drop" };
 
         public static ItemData Parse(string json) => JsonConvert.DeserializeObject<ItemData>(json, new JsonSerializerSettings
         {

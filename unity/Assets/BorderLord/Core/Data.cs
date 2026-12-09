@@ -18,9 +18,9 @@ namespace BorderLord.Core
     {
         public string Name, Icon, Desc;
         /// <summary>一級時的數值</summary>
-        public double Hp, Atk, Def, Spd;
+        public double Hp, Atk, Def, Spd, Mag;
         /// <summary>每升一級增加的數值</summary>
-        public double GHp, GAtk, GDef;
+        public double GHp, GAtk, GDef, GMag;
     }
 
     public sealed class BuildingInfo
@@ -101,12 +101,12 @@ namespace BorderLord.Core
 
         public static readonly Dictionary<string, ClassInfo> Classes = new Dictionary<string, ClassInfo>
         {
-            [Master] = new ClassInfo { Name = "公會長", Icon = "🎒", Hp = 70, Atk = 10, Def = 6, Spd = 5, GHp = 13, GAtk = 2.3, GDef = 1.5, Desc = "附近的隊友攻擊 +10%；倒下不會死，只會昏迷" },
-            [Warrior] = new ClassInfo { Name = "戰士", Icon = "🛡️", Hp = 60, Atk = 9, Def = 6, Spd = 4, GHp = 12, GAtk = 2, GDef = 1.5, Desc = "血厚，敵人比較會盯上他" },
-            [Archer] = new ClassInfo { Name = "弓手", Icon = "🏹", Hp = 40, Atk = 12, Def = 3, Spd = 7, GHp = 8, GAtk = 2.6, GDef = 0.8, Desc = "射程遠" },
-            [Mage] = new ClassInfo { Name = "法師", Icon = "🔮", Hp = 32, Atk = 10, Def = 2, Spd = 5, GHp = 6, GAtk = 2.3, GDef = 0.6, Desc = "法術打中目標附近所有敵人（各 60%）" },
-            [Priest] = new ClassInfo { Name = "牧師", Icon = "✨", Hp = 38, Atk = 6, Def = 3, Spd = 5, GHp = 7, GAtk = 1.2, GDef = 1, Desc = "治療隊友；有牧師站著時，倒下的人較不會死" },
-            [Rogue] = new ClassInfo { Name = "盜賊", Icon = "🗡️", Hp = 42, Atk = 10, Def = 3, Spd = 9, GHp = 8, GAtk = 2.2, GDef = 0.9, Desc = "25% 閃避；同行時地城戰利品 +25%" },
+            [Master] = new ClassInfo { Name = "公會長", Icon = "🎒", Hp = 70, Atk = 10, Def = 6, Spd = 5, Mag = 4, GHp = 13, GAtk = 2.3, GDef = 1.5, GMag = 0.8, Desc = "附近的隊友攻擊 +10%；倒下不會死，只會昏迷" },
+            [Warrior] = new ClassInfo { Name = "戰士", Icon = "🛡️", Hp = 60, Atk = 9, Def = 6, Spd = 4, Mag = 2, GHp = 12, GAtk = 2, GDef = 1.5, GMag = 0.3, Desc = "血厚，敵人比較會盯上他" },
+            [Archer] = new ClassInfo { Name = "弓手", Icon = "🏹", Hp = 40, Atk = 12, Def = 3, Spd = 7, Mag = 3, GHp = 8, GAtk = 2.6, GDef = 0.8, GMag = 0.5, Desc = "射程遠" },
+            [Mage] = new ClassInfo { Name = "法師", Icon = "🔮", Hp = 32, Atk = 5, Def = 2, Spd = 5, Mag = 13, GHp = 6, GAtk = 1, GDef = 0.6, GMag = 2.8, Desc = "法術打中目標附近所有敵人（各 60%），傷害看魔力" },
+            [Priest] = new ClassInfo { Name = "牧師", Icon = "✨", Hp = 38, Atk = 6, Def = 3, Spd = 5, Mag = 10, GHp = 7, GAtk = 1.2, GDef = 1, GMag = 2.2, Desc = "治療隊友（治療量看魔力）；有牧師站著時，倒下的人較不會死" },
+            [Rogue] = new ClassInfo { Name = "盜賊", Icon = "🗡️", Hp = 42, Atk = 10, Def = 3, Spd = 9, Mag = 3, GHp = 8, GAtk = 2.2, GDef = 0.9, GMag = 0.5, Desc = "25% 閃避；同行時地城戰利品 +25%" },
         };
 
         public static readonly string[] HireClasses = { Warrior, Archer, Mage, Priest, Rogue };
