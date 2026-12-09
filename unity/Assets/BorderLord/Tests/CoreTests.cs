@@ -602,6 +602,39 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 道具_酒館做乾糧_出征帶上級藥水與乾糧_農地畜牧賣小麥和肉()
+        {
+            var g = G.NewGame(1);
+            Assert.That(Data.ItemList, Does.Contain(Data.HiPotion).And.Contain(Data.Ration), "道具從物件目錄登記進來");
+            T.Shop(g, Data.Tavern);
+            T.Shop(g, Data.Apothecary, 2);
+            // 酒館用小麥、肉做乾糧
+            g.Items["wheat"] = 4;
+            g.Items["meat"] = 2;
+            Assert.That(Economy.NextCraft(g, Data.Tavern), Is.EqualTo(Data.Ration));
+            RunCraft(g, 400);
+            Assert.That(Economy.StockOf(g, Data.Ration), Is.GreaterThanOrEqualTo(4));
+            // 上級藥水要菌菇：沒有就做不出來
+            g.Items[Data.Herb] = 10;
+            Assert.That(Economy.NextCraft(g, Data.Apothecary), Is.EqualTo(Data.Potion));
+            g.Items["mushroom"] = 2;
+            g.Stock[Data.Potion] = Data.StockCap(Data.Potion, 2);
+            Assert.That(Economy.NextCraft(g, Data.Apothecary), Is.EqualTo(Data.HiPotion));
+            // 出征：上級藥水先拿，每人一份乾糧
+            g.Stock[Data.HiPotion] = 1;
+            g.Stock[Data.Ration] = 10;
+            foreach (var m in g.Members) m.Gold = 500 * Data.K;
+            var e = Actions.Send(g, 0, g.Members.Select(m => m.Id).ToList(), true);
+            Actions.Provision(g, e);
+            Assert.That(e.HiPotions.Values.Sum(), Is.EqualTo(1));
+            Assert.That(e.Rations.Count, Is.EqualTo(e.Party.Count));
+            Assert.That(Economy.HealFrac(Data.Potion), Is.EqualTo(0.5).Within(1e-9));
+            Assert.That(Economy.HealFrac(Data.HiPotion), Is.GreaterThan(1));
+            // 存檔讀檔
+            Assert.That(Save.Deserialize(Save.Serialize(g)), Is.Not.Null);
+        }
+
+        [Test]
         public void 公會長從自家貨架拿裝備()
         {
             var g = G.NewGame(1);

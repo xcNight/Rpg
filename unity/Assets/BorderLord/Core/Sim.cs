@@ -910,9 +910,13 @@ namespace BorderLord.Core
             // 地城裡危急時喝藥水
             if (e != null && m.Hp < G.MaxHp(m) * 0.3 && PotionCount(e, m.Id) > 0 && u.Cd <= 0)
             {
-                e.Potions[m.Id]--;
-                m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * 0.5);
-                AddFx(live, u.Scene, u.X, u.Y - 22, "喝藥水", "#7fd99a");
+                // 上級藥水先喝
+                bool hi = e.HiPotions.TryGetValue(m.Id, out var hn) && hn > 0;
+                if (hi) e.HiPotions[m.Id]--;
+                else e.Potions[m.Id]--;
+                string item = hi ? Data.HiPotion : Data.Potion;
+                m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * Economy.HealFrac(item));
+                AddFx(live, u.Scene, u.X, u.Y - 22, hi ? "喝上級藥水" : "喝藥水", "#7fd99a");
                 u.Cd = 0.8;
                 return;
             }
@@ -965,7 +969,7 @@ namespace BorderLord.Core
             }
         }
 
-        static int PotionCount(Expedition e, int id) => e.Potions.TryGetValue(id, out var v) ? v : 0;
+        static int PotionCount(Expedition e, int id) => (e.Potions.TryGetValue(id, out var v) ? v : 0) + (e.HiPotions != null && e.HiPotions.TryGetValue(id, out var h) ? h : 0);
 
         static double Cooldown(Adventurer m) => Math.Max(0.5, 1.25 - (Data.Classes[m.Cls].Spd + m.Gears().Sum(x => x.Spd) + m.SkillSum("spd")) * 0.05);
 
@@ -1289,13 +1293,19 @@ namespace BorderLord.Core
             var d = Data.Dungeons[e.Dungeon];
             live.Monsters.RemoveAll(m => m.Scene == scene);
             e.T = 0;
-            // 隊員就位（倒下後撐過來的人站起來，帶一點血）
+            // 隊員就位（倒下後撐過來的人站起來，帶一點血）；帶了乾糧的人，每層開打前吃一點回血
+            int fed = 0;
             for (int i = 0; i < e.Party.Count; i++)
             {
                 int id = e.Party[i];
                 var m = G.Member(g, id);
                 if (m == null) continue;
                 if (m.Hp <= 0) m.Hp = Math.Max(1, M.Round(G.MaxHp(m) * 0.15));
+                if (e.Rations != null && e.Rations.Contains(id) && m.Hp < G.MaxHp(m))
+                {
+                    m.Hp = Math.Min(G.MaxHp(m), m.Hp + G.MaxHp(m) * Economy.HealFrac(Data.Ration));
+                    fed++;
+                }
                 var u = live.Units.FirstOrDefault(x => x.Id == id);
                 if (u != null && u.Scene != scene)
                 {
@@ -1311,6 +1321,7 @@ namespace BorderLord.Core
                 u.Path = new List<Tile>();
                 u.Cd = 0.5 + i * 0.1;
             }
+            if (fed > 0) e.Lines.Add($"🍞 {fed} 人吃了乾糧，恢復了一點體力。");
             bool boss = e.Floor == d.Floors;
             var names = new List<(string name, bool boss)>();
             if (boss)

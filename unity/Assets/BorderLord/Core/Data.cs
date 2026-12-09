@@ -280,10 +280,14 @@ namespace BorderLord.Core
         };
 
         // ── 生產：商店用素材做出商品，冒險者只能買有庫存的 ──
-        public static readonly string[] ShopList = { Weapon, Armor, Apothecary };
-        public const string Potion = "potion";
-        /// <summary>用舊配方表生產、以數量計的商品（目前只有藥水）；武器、防具、飾品改由物件目錄（Catalog）生產成一件件的裝備</summary>
-        public static readonly string[] ItemList = { Potion };
+        /// <summary>會生產東西的店：武器店、防具店（裝備）、藥鋪（藥水）、酒館（乾糧）</summary>
+        public static readonly string[] ShopList = { Weapon, Armor, Apothecary, Tavern };
+        public const string Potion = "potion", HiPotion = "hi_potion", Ration = "ration";
+        /// <summary>
+        /// 以數量計的商品（道具）：藥水照舊配方；其他道具（上級藥水、乾糧）在讀入物件目錄時登記進來。
+        /// 武器、防具、飾品由物件目錄（Catalog）生產成一件件的裝備
+        /// </summary>
+        public static readonly List<string> ItemList = new List<string> { Potion };
         public static readonly Dictionary<string, Recipe> Recipes = new Dictionary<string, Recipe>
         {
             [Potion] = new Recipe { Name = "藥水", Icon = "🧪", Shop = Apothecary, Lv = 1, Cost = new Dictionary<string, int> { [Herb] = 1 }, Time = 5 },
@@ -293,9 +297,11 @@ namespace BorderLord.Core
         /// <summary>kind 是 weapon 或 armor</summary>
         public static string GearItem(string kind, int n) => kind + GearTier(n);
         /// <summary>每種商品最多囤多少（依商店等級）</summary>
-        public static int StockCap(string item, int shopLv) => item == Potion ? 4 + 4 * shopLv : 2 + shopLv;
-        /// <summary>藥鋪等級越高，一次做越多瓶</summary>
-        public static int CraftYield(string item, int shopLv) => item == Potion ? shopLv : 1;
+        public static int StockCap(string item, int shopLv) => item == Potion || item == Ration ? 4 + 4 * shopLv : 2 + 2 * shopLv;
+        /// <summary>藥鋪等級越高，一次做越多瓶；其他道具照物件目錄的 yield</summary>
+        public static int CraftYield(string item, int shopLv) => item == Potion ? shopLv : Math.Max(1, Catalog.Recipe(item)?.Yield ?? 1);
+        /// <summary>上級藥水、乾糧的售價（藥水是 PotionPrice）</summary>
+        public const int HiPotionPrice = 30 * K, RationPrice = 3 * K;
 
         /// <summary>魔物的英文代號：美術圖的檔名用這個（見 docs/lord-art.md）</summary>
         public static readonly Dictionary<string, string> MonsterSlug = new Dictionary<string, string>

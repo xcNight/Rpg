@@ -89,24 +89,24 @@
 一隊最多 {0} 人,unity/Assets/BorderLord/Core/Actions.cs:153
 隊員重複,unity/Assets/BorderLord/Core/Actions.cs:154
 有人不是公會成員,unity/Assets/BorderLord/Core/Actions.cs:159
-公會長,unity/Assets/BorderLord/Core/Actions.cs:160 unity/Assets/BorderLord/Core/Data.cs:104 unity/Assets/BorderLord/Core/Day.cs:126 unity/Assets/BorderLord/Core/Sim.cs:166 unity/Assets/BorderLord/Game/GameUi.cs:75 …
+公會長,unity/Assets/BorderLord/Core/Actions.cs:160 unity/Assets/BorderLord/Core/Data.cs:104 unity/Assets/BorderLord/Core/Day.cs:126 unity/Assets/BorderLord/Core/Sim.cs:168 unity/Assets/BorderLord/Game/GameUi.cs:75 …
 {0}已經編進別的隊伍,unity/Assets/BorderLord/Core/Actions.cs:160
 公會長昏迷中，需要休養,unity/Assets/BorderLord/Core/Actions.cs:161
 前往{0}的隊伍在公會門口集合。,unity/Assets/BorderLord/Core/Actions.cs:172
-休息,unity/Assets/BorderLord/Core/Actions.cs:218
-公會長額外回復 30% 血量,unity/Assets/BorderLord/Core/Actions.cs:218
-巡視市集,unity/Assets/BorderLord/Core/Actions.cs:219
-今天商店與酒館的收入 +50%,unity/Assets/BorderLord/Core/Actions.cs:219
-督工,unity/Assets/BorderLord/Core/Actions.cs:220
-所有施工中的建築多推進 1 天,unity/Assets/BorderLord/Core/Actions.cs:220
-張貼招募,unity/Assets/BorderLord/Core/Actions.cs:221
-今天一定會有冒險者來登記（花 800 艾格爾）,unity/Assets/BorderLord/Core/Actions.cs:221
-練劍,unity/Assets/BorderLord/Core/Actions.cs:222
-公會長得到經驗，也會出城打怪,unity/Assets/BorderLord/Core/Actions.cs:222
-需要武器店,unity/Assets/BorderLord/Core/Actions.cs:234
-需要防具店,unity/Assets/BorderLord/Core/Actions.cs:234
-貨架上沒有比身上更好的,unity/Assets/BorderLord/Core/Actions.cs:236
-公會長換上了「{0}」。,unity/Assets/BorderLord/Core/Actions.cs:246
+休息,unity/Assets/BorderLord/Core/Actions.cs:243
+公會長額外回復 30% 血量,unity/Assets/BorderLord/Core/Actions.cs:243
+巡視市集,unity/Assets/BorderLord/Core/Actions.cs:244
+今天商店與酒館的收入 +50%,unity/Assets/BorderLord/Core/Actions.cs:244
+督工,unity/Assets/BorderLord/Core/Actions.cs:245
+所有施工中的建築多推進 1 天,unity/Assets/BorderLord/Core/Actions.cs:245
+張貼招募,unity/Assets/BorderLord/Core/Actions.cs:246
+今天一定會有冒險者來登記（花 800 艾格爾）,unity/Assets/BorderLord/Core/Actions.cs:246
+練劍,unity/Assets/BorderLord/Core/Actions.cs:247
+公會長得到經驗，也會出城打怪,unity/Assets/BorderLord/Core/Actions.cs:247
+需要武器店,unity/Assets/BorderLord/Core/Actions.cs:259
+需要防具店,unity/Assets/BorderLord/Core/Actions.cs:259
+貨架上沒有比身上更好的,unity/Assets/BorderLord/Core/Actions.cs:261
+公會長換上了「{0}」。,unity/Assets/BorderLord/Core/Actions.cs:271
 商店,unity/Assets/BorderLord/Core/Books.cs:30
 居民消費,unity/Assets/BorderLord/Core/Books.cs:30
 狩獵抽成,unity/Assets/BorderLord/Core/Books.cs:30
@@ -150,8 +150,10 @@
 信任度不足 40,unity/Assets/BorderLord/Core/Builders.cs:74 unity/Assets/BorderLord/Core/Events.cs:258
 📜 向領主{0}提案：先蓋{1}。領主答應建設資金夠了就動工。,unity/Assets/BorderLord/Core/Builders.cs:82
 🏗️ 領主{0}開始興建{1}（{2}）。,unity/Assets/BorderLord/Core/Builders.cs:107
-🏡 鎮上的居民開了一塊{0}。,unity/Assets/BorderLord/Core/Builders.cs:129
-🐑 畜牧場賣了 {0} 張獸皮給公會（{1}）。,unity/Assets/BorderLord/Core/Builders.cs:145
+🏡 鎮上的居民開了一塊{0}。,unity/Assets/BorderLord/Core/Builders.cs:130
+🐑 畜牧場賣了 {0} 張獸皮給公會（{1}）。,unity/Assets/BorderLord/Core/Builders.cs:146
+{0} {1} 份（{2}）,unity/Assets/BorderLord/Core/Builders.cs:167
+🌾 居民賣給公會：{0}。,unity/Assets/BorderLord/Core/Builders.cs:172
 "物件資料有錯：
 ",unity/Assets/BorderLord/Core/Catalog.cs:41
 附近的隊友攻擊 +10%；倒下不會死，只會昏迷,unity/Assets/BorderLord/Core/Data.cs:104
@@ -182,7 +184,7 @@
 藥鋪,unity/Assets/BorderLord/Core/Data.cs:145
 出征時每人自動買 {0} 瓶藥水（每瓶 {1}）,unity/Assets/BorderLord/Core/Data.cs:145
 訓練場,unity/Assets/BorderLord/Core/Data.cs:146
-城防軍的訓練場。守兵隊長認可之後，冒險者可以付費進來訓練（每次 {0} 點經驗）,unity/Assets/BorderLord/Core/Data.cs:146
+城防軍的訓練場。守兵隊長認可之後，冒險者可以付費進來受訓半天（{0} 點經驗），之後一天半打怪的經驗 +30%,unity/Assets/BorderLord/Core/Data.cs:146
 神殿,unity/Assets/BorderLord/Core/Data.cs:147
 鎮上回血 +{0}%／天；地城中倒下的人死亡率 −{1}%,unity/Assets/BorderLord/Core/Data.cs:147
 城防塔樓,unity/Assets/BorderLord/Core/Data.cs:149
@@ -204,34 +206,34 @@
 雜貨店,unity/Assets/BorderLord/Core/Data.cs:158
 居民開的雜貨店：繁榮度 +4，但會分走一部分居民的消費,unity/Assets/BorderLord/Core/Data.cs:158
 哥布林洞窟,unity/Assets/BorderLord/Core/Data.cs:190
-哥布林,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:303
-洞穴蝙蝠,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:303
-大老鼠,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:303
-哥布林頭目,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:303
+哥布林,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:309
+洞穴蝙蝠,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:309
+大老鼠,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:309
+哥布林頭目,unity/Assets/BorderLord/Core/Data.cs:190 unity/Assets/BorderLord/Core/Data.cs:309
 迷霧森林,unity/Assets/BorderLord/Core/Data.cs:191
-野狼,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
-毒蘑菇人,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
-森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304 unity/Assets/BorderLord/Core/Sim.cs:1553
-霧中巨熊,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:304
+野狼,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
+毒蘑菇人,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
+森林盜匪,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310 unity/Assets/BorderLord/Core/Sim.cs:1568
+霧中巨熊,unity/Assets/BorderLord/Core/Data.cs:191 unity/Assets/BorderLord/Core/Data.cs:310
 廢棄礦坑,unity/Assets/BorderLord/Core/Data.cs:192
-礦坑蜘蛛,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:305
-石像鬼,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:305
-狗頭人,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:305
-鐵甲蜈蚣,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:305
+礦坑蜘蛛,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:311
+石像鬼,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:311
+狗頭人,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:311
+鐵甲蜈蚣,unity/Assets/BorderLord/Core/Data.cs:192 unity/Assets/BorderLord/Core/Data.cs:311
 亡者墓穴,unity/Assets/BorderLord/Core/Data.cs:193
-骷髏兵,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:306
-食屍鬼,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:306
-怨靈,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:306
-墓穴巫妖,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:306
+骷髏兵,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:312
+食屍鬼,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:312
+怨靈,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:312
+墓穴巫妖,unity/Assets/BorderLord/Core/Data.cs:193 unity/Assets/BorderLord/Core/Data.cs:312
 飛龍斷崖,unity/Assets/BorderLord/Core/Data.cs:194
-鷹身女妖,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:307
-幼龍,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:307
-岩石巨人,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:307
-赤鱗飛龍,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:307
-深淵惡魔,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:308
-影之騎士,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:308
-虛空觸手,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:308
-深淵之主,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:308
+鷹身女妖,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:313
+幼龍,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:313
+岩石巨人,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:313
+赤鱗飛龍,unity/Assets/BorderLord/Core/Data.cs:194 unity/Assets/BorderLord/Core/Data.cs:313
+深淵惡魔,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:314
+影之騎士,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:314
+虛空觸手,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:314
+深淵之主,unity/Assets/BorderLord/Core/Data.cs:195 unity/Assets/BorderLord/Core/Data.cs:197 unity/Assets/BorderLord/Core/Data.cs:314
 深淵裂隙,unity/Assets/BorderLord/Core/Data.cs:197
 春,unity/Assets/BorderLord/Core/Data.cs:233
 夏,unity/Assets/BorderLord/Core/Data.cs:233
@@ -287,7 +289,7 @@
 藥草,unity/Assets/BorderLord/Core/Data.cs:277 unity/Assets/BorderLord/Game/Txt.cs:25
 骨頭,unity/Assets/BorderLord/Core/Data.cs:278 unity/Assets/BorderLord/Game/Txt.cs:26
 魔晶,unity/Assets/BorderLord/Core/Data.cs:279 unity/Assets/BorderLord/Game/Txt.cs:27
-藥水,unity/Assets/BorderLord/Core/Data.cs:289
+藥水,unity/Assets/BorderLord/Core/Data.cs:293
 升到 {0} 級,unity/Assets/BorderLord/Core/Day.cs:30
 完工,unity/Assets/BorderLord/Core/Day.cs:30
 🔨 {0}{1}了。,unity/Assets/BorderLord/Core/Day.cs:30
@@ -295,10 +297,10 @@
 和同伴組成「{0}」,unity/Assets/BorderLord/Core/Day.cs:105
 🍺 {0}（{1} {2} 級）{3}來到鎮上，在櫃台排隊登記。,unity/Assets/BorderLord/Core/Day.cs:105
 ❗ {0}：需要你決定怎麼處理。,unity/Assets/BorderLord/Core/Day.cs:116
-⬆️ {0}升到 {1} 級。,unity/Assets/BorderLord/Core/Day.cs:126 unity/Assets/BorderLord/Core/Sim.cs:687
+⬆️ {0}升到 {1} 級。,unity/Assets/BorderLord/Core/Day.cs:126 unity/Assets/BorderLord/Core/Sim.cs:691
 （測試）直接攻破了{0}。,unity/Assets/BorderLord/Core/DevTools.cs:50
 （測試）跳到第 {0} 章開頭。,unity/Assets/BorderLord/Core/DevTools.cs:98
-✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:199
+✨ {0}做出了{1}品質的「{2}」！,unity/Assets/BorderLord/Core/Economy.cs:203
 某人,unity/Assets/BorderLord/Core/Events.cs:35
 買 {0}（{1}）,unity/Assets/BorderLord/Core/Events.cs:65
 買到了 {0}。,unity/Assets/BorderLord/Core/Events.cs:71
@@ -593,7 +595,7 @@
 哈洛,unity/Assets/BorderLord/Core/Guild.cs:59
 蘿絲,unity/Assets/BorderLord/Core/Guild.cs:59
 梅格,unity/Assets/BorderLord/Core/Guild.cs:59
-二世,unity/Assets/BorderLord/Core/Guild.cs:90 unity/Assets/BorderLord/Core/Hands.cs:51 unity/Assets/BorderLord/Core/Staff.cs:49 unity/Assets/BorderLord/Core/State.cs:485
+二世,unity/Assets/BorderLord/Core/Guild.cs:90 unity/Assets/BorderLord/Core/Hands.cs:51 unity/Assets/BorderLord/Core/Staff.cs:49 unity/Assets/BorderLord/Core/State.cs:489
 這位應徵者已經離開,unity/Assets/BorderLord/Core/Guild.cs:99 unity/Assets/BorderLord/Core/Staff.cs:58 unity/Assets/BorderLord/Core/Staff.cs:218
 最多 {0} 位工人（升級公會可以增加）,unity/Assets/BorderLord/Core/Guild.cs:100
 👷 雇用了工人{0}，負責{1}。,unity/Assets/BorderLord/Core/Guild.cs:115
@@ -700,7 +702,7 @@
 領主,unity/Assets/BorderLord/Core/Merchants.cs:60
 居民,unity/Assets/BorderLord/Core/Merchants.cs:60
 商人,unity/Assets/BorderLord/Core/Merchants.cs:60
-瑪格,unity/Assets/BorderLord/Core/Merchants.cs:75 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/SideQuests.cs:47 unity/Assets/BorderLord/Core/SideQuests.cs:136 unity/Assets/BorderLord/Core/Sim.cs:666
+瑪格,unity/Assets/BorderLord/Core/Merchants.cs:75 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/SideQuests.cs:47 unity/Assets/BorderLord/Core/SideQuests.cs:136 unity/Assets/BorderLord/Core/Sim.cs:670
 流浪鐵匠,unity/Assets/BorderLord/Core/Merchants.cs:75
 奧斯瓦德,unity/Assets/BorderLord/Core/Merchants.cs:76 unity/Assets/BorderLord/Core/Save.cs:67 unity/Assets/BorderLord/Core/Story.cs:116
 金秤商會,unity/Assets/BorderLord/Core/Merchants.cs:76
@@ -801,9 +803,9 @@
 商人不在鎮上,unity/Assets/BorderLord/Core/Reading.cs:186
 商人這週沒帶這本書,unity/Assets/BorderLord/Core/Reading.cs:188
 📚 向{0}買了《{1}》（{2}），放上了公會的書架。,unity/Assets/BorderLord/Core/Reading.cs:203
-賽恩,unity/Assets/BorderLord/Core/Save.cs:62 unity/Assets/BorderLord/Core/State.cs:523
+賽恩,unity/Assets/BorderLord/Core/Save.cs:62 unity/Assets/BorderLord/Core/State.cs:527
 凱,unity/Assets/BorderLord/Core/Save.cs:63
-提歐,unity/Assets/BorderLord/Core/Save.cs:63 unity/Assets/BorderLord/Core/SideQuests.cs:45 unity/Assets/BorderLord/Core/SideQuests.cs:64 unity/Assets/BorderLord/Core/State.cs:528
+提歐,unity/Assets/BorderLord/Core/Save.cs:63 unity/Assets/BorderLord/Core/SideQuests.cs:45 unity/Assets/BorderLord/Core/SideQuests.cs:64 unity/Assets/BorderLord/Core/State.cs:532
 格倫,unity/Assets/BorderLord/Core/Save.cs:65 unity/Assets/BorderLord/Core/SideQuests.cs:46 unity/Assets/BorderLord/Core/SideQuests.cs:95 unity/Assets/BorderLord/Core/SideQuests.cs:109
 葛妲,unity/Assets/BorderLord/Core/Save.cs:67
 馬爾科,unity/Assets/BorderLord/Core/Save.cs:67
@@ -817,7 +819,7 @@
 看！新的劍、新的盔甲！我現在可是正牌的冒險者了！,unity/Assets/BorderLord/Core/SideQuests.cs:81
 謝謝你，公會長。「破曉之刃」會成為邊境最強的團隊，你等著看！,unity/Assets/BorderLord/Core/SideQuests.cs:82
 "破曉之刃的信譽 +20、聲望 +5、4,000 艾格爾",unity/Assets/BorderLord/Core/SideQuests.cs:84
-破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:87 unity/Assets/BorderLord/Core/State.cs:531 unity/Assets/BorderLord/Core/Story.cs:169
+破曉之刃,unity/Assets/BorderLord/Core/SideQuests.cs:87 unity/Assets/BorderLord/Core/State.cs:535 unity/Assets/BorderLord/Core/Story.cs:169
 老兵的最後一戰,unity/Assets/BorderLord/Core/SideQuests.cs:95
 你就是這裡的公會長？我叫格倫，年輕時在這一帶闖蕩過。,unity/Assets/BorderLord/Core/SideQuests.cs:100
 二十年前，我和三個同伴進了亡者墓穴，只有我活著出來。他們的遺物還留在裡面。,unity/Assets/BorderLord/Core/SideQuests.cs:101
@@ -892,49 +894,51 @@
 沒有這個支線,unity/Assets/BorderLord/Core/SideQuests.cs:317
 同時最多進行 3 個支線,unity/Assets/BorderLord/Core/SideQuests.cs:318
 接下了支線「{0}」。,unity/Assets/BorderLord/Core/SideQuests.cs:328
-品質的,unity/Assets/BorderLord/Core/Sim.cs:604
-🛒 {0}買了{1}「{2}」（{3}）。,unity/Assets/BorderLord/Core/Sim.cs:604
-🛒 {0}在{1}的店買了「{2}」。,unity/Assets/BorderLord/Core/Sim.cs:669
-喝藥水,unity/Assets/BorderLord/Core/Sim.cs:911
-{0}給了{1}最後一擊！,unity/Assets/BorderLord/Core/Sim.cs:987
-💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1097
-閃避,unity/Assets/BorderLord/Core/Sim.cs:1128
-{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1142
-倒下！,unity/Assets/BorderLord/Core/Sim.cs:1143
-倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1149
-💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1150
-💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1150
-隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1221
-⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1222
-戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1276
-── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1337
-第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1338
-第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1338
-💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1357
-全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1361
-💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1366
-倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1369
-勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1375
-💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1390
-{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1394
-🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1399
-隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1410
-前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1417
-、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1446
-戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1446
-公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1450
-🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1462
-聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1468
-攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1470
-{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1470
-{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1470
-攻破！,unity/Assets/BorderLord/Core/Sim.cs:1474
-全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1474
-打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1474
-陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1475
-⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1475
-🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1479
-⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1603
+品質的,unity/Assets/BorderLord/Core/Sim.cs:608
+🛒 {0}買了{1}「{2}」（{3}）。,unity/Assets/BorderLord/Core/Sim.cs:608
+🛒 {0}在{1}的店買了「{2}」。,unity/Assets/BorderLord/Core/Sim.cs:673
+喝上級藥水,unity/Assets/BorderLord/Core/Sim.cs:919
+喝藥水,unity/Assets/BorderLord/Core/Sim.cs:919
+{0}給了{1}最後一擊！,unity/Assets/BorderLord/Core/Sim.cs:995
+💥 {0}衝進公會，搶走了 {1}！,unity/Assets/BorderLord/Core/Sim.cs:1105
+閃避,unity/Assets/BorderLord/Core/Sim.cs:1136
+{0}擊倒了{1}！,unity/Assets/BorderLord/Core/Sim.cs:1150
+倒下！,unity/Assets/BorderLord/Core/Sim.cs:1151
+倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1157
+💫 {0}在鎮上被{1}打倒，退下來養傷。,unity/Assets/BorderLord/Core/Sim.cs:1158
+💫 {0}在{1}被{2}打倒，撤回鎮上養傷。,unity/Assets/BorderLord/Core/Sim.cs:1158
+隊伍（{0}）從公會出發，前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1229
+⚔️ 隊伍從公會出發，前往{0}。,unity/Assets/BorderLord/Core/Sim.cs:1230
+戰鬥陷入僵局，隊伍撤退了。,unity/Assets/BorderLord/Core/Sim.cs:1284
+🍞 {0} 人吃了乾糧，恢復了一點體力。,unity/Assets/BorderLord/Core/Sim.cs:1324
+── 第 {0} 層：{1},unity/Assets/BorderLord/Core/Sim.cs:1352
+第 {0} 層・首領 {1},unity/Assets/BorderLord/Core/Sim.cs:1353
+第 {0} 層,unity/Assets/BorderLord/Core/Sim.cs:1353
+💀 {0}在{1}陣亡了。,unity/Assets/BorderLord/Core/Sim.cs:1372
+全隊倒下了！,unity/Assets/BorderLord/Core/Sim.cs:1376
+💀 {0}沒能回來。,unity/Assets/BorderLord/Core/Sim.cs:1381
+倖存者扛著同伴狼狽撤回，丟下了一半的戰利品。,unity/Assets/BorderLord/Core/Sim.cs:1384
+勝利（{0} 秒）。,unity/Assets/BorderLord/Core/Sim.cs:1390
+💀 {0}倒下後再也沒有起來。,unity/Assets/BorderLord/Core/Sim.cs:1405
+{0}重傷，勉強撐住。,unity/Assets/BorderLord/Core/Sim.cs:1409
+🏆 打倒了{0}，攻破{1}！,unity/Assets/BorderLord/Core/Sim.cs:1414
+隊伍判斷無法再深入，帶著戰利品撤退。,unity/Assets/BorderLord/Core/Sim.cs:1425
+前進下一層……,unity/Assets/BorderLord/Core/Sim.cs:1432
+、素材 {0},unity/Assets/BorderLord/Core/Sim.cs:1461
+戰利品：{0}（公會抽成 {1}）{2}。,unity/Assets/BorderLord/Core/Sim.cs:1461
+公會長在地城中倒下，需要休養 {0} 天。,unity/Assets/BorderLord/Core/Sim.cs:1465
+🗺️ 新的地城開放了：{0}。,unity/Assets/BorderLord/Core/Sim.cs:1477
+聲望 +{0}。,unity/Assets/BorderLord/Core/Sim.cs:1483
+攻破{0},unity/Assets/BorderLord/Core/Sim.cs:1485
+{0}：全隊潰敗,unity/Assets/BorderLord/Core/Sim.cs:1485
+{0}：中途撤退,unity/Assets/BorderLord/Core/Sim.cs:1485
+攻破！,unity/Assets/BorderLord/Core/Sim.cs:1489
+全隊潰敗。,unity/Assets/BorderLord/Core/Sim.cs:1489
+打到第 {0} 層。,unity/Assets/BorderLord/Core/Sim.cs:1489
+陣亡 {0} 人。,unity/Assets/BorderLord/Core/Sim.cs:1490
+⚔️ 遠征隊從{0}回來了：{1}{2},unity/Assets/BorderLord/Core/Sim.cs:1490
+🎉 深淵之主倒下了，邊境迎來了和平！,unity/Assets/BorderLord/Core/Sim.cs:1494
+⚔️ 「{0}」為了委託出發前往{1}。,unity/Assets/BorderLord/Core/Sim.cs:1618
 羅文,unity/Assets/BorderLord/Core/Staff.cs:27
 席拉,unity/Assets/BorderLord/Core/Staff.cs:27
 達克,unity/Assets/BorderLord/Core/Staff.cs:27
@@ -966,9 +970,9 @@
 🛡️ {0}（{1} {2} 級）成為公會兵。,unity/Assets/BorderLord/Core/Staff.cs:236
 💸 偵察兵{0}領不到薪水，離開了公會。,unity/Assets/BorderLord/Core/Staff.cs:253
 💸 公會兵{0}領不到薪水，離開了公會。,unity/Assets/BorderLord/Core/Staff.cs:269
-{0}{1} 艾格爾,unity/Assets/BorderLord/Core/State.cs:416
-{0}{1} 萬艾格爾,unity/Assets/BorderLord/Core/State.cs:419
-你在霜溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。,unity/Assets/BorderLord/Core/State.cs:543
+{0}{1} 艾格爾,unity/Assets/BorderLord/Core/State.cs:420
+{0}{1} 萬艾格爾,unity/Assets/BorderLord/Core/State.cs:423
+你在霜溪鎮成立了冒險者公會。公會裡只有兩位冒險者，先從哥布林洞窟開始吧。,unity/Assets/BorderLord/Core/State.cs:547
 提歐（破曉之刃）,unity/Assets/BorderLord/Core/Story.cs:98
 守兵隊長 哈爾德,unity/Assets/BorderLord/Core/Story.cs:99
 流浪鐵匠 瑪格,unity/Assets/BorderLord/Core/Story.cs:100
@@ -1261,7 +1265,7 @@
 "
 技能：",unity/Assets/BorderLord/Game/GameUi.cs:1093
 "
-受訓中：經驗 +{0}%（到第 {1} 天）",unity/Assets/BorderLord/Game/GameUi.cs:1095
+受訓加成：經驗 +{0}%（到第 {1} 天 {2} 點）",unity/Assets/BorderLord/Game/GameUi.cs:1095
 血量 {0}/{1}・攻 {2}・防 {3}・武器 +{4}・防具 +{5},unity/Assets/BorderLord/Game/GameUi.cs:1096
 "
 團隊：{0}",unity/Assets/BorderLord/Game/GameUi.cs:1098

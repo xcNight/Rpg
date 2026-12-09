@@ -109,6 +109,7 @@ namespace BorderLord.Core
             }
             ResidentsBuild(g, log);
             RanchSells(g, log);
+            FoodSells(g, log);
         }
 
         static string Txt(string id) => Data.Buildings[id].Desc(1);
@@ -143,6 +144,32 @@ namespace BorderLord.Core
             G.Give(g.Items, Data.Hide, n);
             Books.Out(g, Books.Buy, n * price);
             log.Add($"🐑 畜牧場賣了 {n} 張獸皮給公會（{G.Money(n * price)}）。");
+        }
+
+        /// <summary>
+        /// 酒館要做乾糧時：農地每天賣 1～2 份小麥、畜牧場賣 1 份肉給公會（倉庫各最多囤 12、8 份，公會有收購、付得起才賣）
+        /// </summary>
+        static void FoodSells(Game g, List<string> log)
+        {
+            if (G.LevelOf(g, Data.Tavern) == 0 || g.CraftOff.Contains(Data.Tavern)) return;
+            var parts = new List<string>();
+            void Sell(string mat, int n, int cap)
+            {
+                if (!Data.Mats.ContainsKey(mat)) return;
+                int price = Guild.PriceOf(g, mat);
+                if (price <= 0) return;
+                n = Math.Min(n, cap - G.Get(g.Items, mat));
+                n = Math.Min(n, g.Gold / Math.Max(1, price));
+                if (n <= 0) return;
+                g.Gold -= n * price;
+                G.Give(g.Items, mat, n);
+                Books.Out(g, Books.Buy, n * price);
+                parts.Add($"{Data.Mats[mat].Name} {n} 份（{G.Money(n * price)}）");
+            }
+            int farms = Built(g, Data.Farm), ranches = Built(g, Data.Ranch);
+            if (farms > 0) Sell("wheat", farms * (1 + (int)(G.Rand(g) * 2)), 12);
+            if (ranches > 0) Sell("meat", ranches, 8);
+            if (parts.Count > 0) log.Add($"🌾 居民賣給公會：{string.Join("、", parts)}。");
         }
 
         // ── 效果 ──

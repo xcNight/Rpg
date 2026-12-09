@@ -44,6 +44,14 @@ namespace BorderLord.Core
             recipes = d.Recipes.GroupBy(x => x.Item).ToDictionary(x => x.Key, x => x.First());
             mats = d.Materials.ToDictionary(x => x.Id);
             titles = d.Titles.ToDictionary(x => x.Id);
+            // 道具（上級藥水、乾糧……）登記到以數量計的商品表；藥水照舊配方
+            foreach (var it in d.Items.Where(i => i.Kind == "consumable" && i.Id != BorderLord.Core.Data.Potion))
+            {
+                var r = recipes.TryGetValue(it.Id, out var rr) ? rr : null;
+                if (r == null || !BorderLord.Core.Data.Buildings.ContainsKey(it.Shop ?? "")) continue;
+                BorderLord.Core.Data.Recipes[it.Id] = new Recipe { Name = it.Name, Icon = it.Icon, Shop = it.Shop, Lv = it.ShopLv, Cost = r.Mats, Time = r.Hours };
+                if (!BorderLord.Core.Data.ItemList.Contains(it.Id)) BorderLord.Core.Data.ItemList.Add(it.Id);
+            }
             // 目錄裡的新素材也登記到舊的素材表，倉庫、委託、商人收購才認得
             foreach (var m in d.Materials)
                 if (!BorderLord.Core.Data.Mats.ContainsKey(m.Id))

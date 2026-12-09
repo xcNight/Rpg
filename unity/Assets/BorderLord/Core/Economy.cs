@@ -27,6 +27,10 @@ namespace BorderLord.Core
         public static int Priced(Game g, string shop, double basePrice) => Math.Max(1, (int)Math.Round(basePrice * PriceMul(g, shop)));
         public static int GearCost(Game g, string kind, int n) => Priced(g, kind, Data.GearPrice(n));
         public static int PotionCost(Game g) => Priced(g, Data.Apothecary, Data.PotionPrice);
+        public static int HiPotionCost(Game g) => Priced(g, Data.Apothecary, Data.HiPotionPrice);
+        public static int RationCost(Game g) => Priced(g, Data.Tavern, Data.RationPrice);
+        /// <summary>道具回復量（物件目錄的 heal）；藥水 30 → 最大血量的 50%，照比例換算</summary>
+        public static double HealFrac(string item) => (Catalog.Item(item)?.Stats.TryGetValue("heal", out var h) == true ? h : 30) / 60.0;
         public static int TavernCost(Game g, int lv) => Priced(g, Data.Tavern, 2 * lv * Data.K * Builders.FoodMul(g));
         public static int InnCost(Game g, int lv) => Priced(g, Data.Inn, 3 * lv * Data.K * Builders.FoodMul(g));
         /// <summary>訓練場是領主的：費用照領主的價（簽了城防協議打 7 折），錢交給領主</summary>

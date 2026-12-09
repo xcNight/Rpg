@@ -145,6 +145,10 @@ namespace BorderLord.Core
         public List<int> Left = new List<int>();
         /// <summary>每人身上的藥水</summary>
         public Dictionary<int, int> Potions = new Dictionary<int, int>();
+        /// <summary>每人身上的上級藥水</summary>
+        public Dictionary<int, int> HiPotions = new Dictionary<int, int>();
+        /// <summary>帶了乾糧的人（每人一份，整趟都有效）</summary>
+        public List<int> Rations = new List<int>();
         public double Gold;
         /// <summary>帶回來的素材</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();

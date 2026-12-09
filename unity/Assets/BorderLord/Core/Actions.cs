@@ -173,29 +173,54 @@ namespace BorderLord.Core
             return e;
         }
 
-        /// <summary>集合完畢、出發的瞬間：從藥鋪的庫存買藥水（每人最多藥鋪等級瓶）。
-        /// 公會長的藥水直接拿，其他人自掏腰包（錢流回公會）；庫存不夠就少帶</summary>
+        /// <summary>集合完畢、出發的瞬間：從藥鋪的庫存買藥水（每人最多藥鋪等級瓶，上級藥水先拿），
+        /// 從酒館的庫存每人買一份乾糧。公會長的直接拿，其他人自掏腰包（錢流回公會）；庫存不夠就少帶</summary>
         public static void Provision(Game g, Expedition e)
         {
             int max = G.LevelOf(g, Data.Apothecary);
-            int earned = 0;
+            int earned = 0, tavernEarned = 0;
+            bool Pay(Adventurer m, int cost)
+            {
+                if (m.Id == G.MasterId) return true;
+                if (m.Gold < cost) return false;
+                m.Gold -= cost;
+                return true;
+            }
             foreach (int id in e.Party)
             {
                 e.Potions[id] = 0;
+                e.HiPotions[id] = 0;
                 var m = G.Member(g, id);
                 if (m == null) continue;
-                for (int i = 0; i < max && Economy.StockOf(g, Data.Potion) > 0; i++)
+                for (int i = 0; i < max; i++)
                 {
-                    if (m.Id != G.MasterId)
+                    if (Economy.StockOf(g, Data.HiPotion) > 0 && Pay(m, Economy.HiPotionCost(g)))
                     {
-                        int cost = Economy.PotionCost(g);
-                        if (m.Gold < cost) break;
-                        m.Gold -= cost;
-                        earned += cost;
+                        if (m.Id != G.MasterId) earned += Economy.HiPotionCost(g);
+                        Economy.TakeStock(g, Data.HiPotion);
+                        e.HiPotions[id]++;
                     }
-                    Economy.TakeStock(g, Data.Potion);
-                    e.Potions[id]++;
+                    else if (Economy.StockOf(g, Data.Potion) > 0 && Pay(m, Economy.PotionCost(g)))
+                    {
+                        if (m.Id != G.MasterId) earned += Economy.PotionCost(g);
+                        Economy.TakeStock(g, Data.Potion);
+                        e.Potions[id]++;
+                    }
+                    else break;
                 }
+                if (Economy.StockOf(g, Data.Ration) > 0 && Pay(m, Economy.RationCost(g)))
+                {
+                    if (m.Id != G.MasterId) tavernEarned += Economy.RationCost(g);
+                    Economy.TakeStock(g, Data.Ration);
+                    e.Rations.Add(id);
+                }
+            }
+            if (tavernEarned > 0)
+            {
+                g.Gold += tavernEarned;
+                g.Stats.Income += tavernEarned;
+                g.Ledger.Shop += tavernEarned;
+                Books.Sale(g, Data.Tavern, tavernEarned);
             }
             g.Gold += earned;
             g.Stats.Income += earned;
