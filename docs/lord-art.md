@@ -327,7 +327,7 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 
 **`kingdom.png` 艾爾德蘭王國**
 
-上傳世界地圖裁出王國的部分，再貼：
+上傳世界地圖裁出王國的部分（範圍：寬 0.40～0.92、高 0.03～0.55，放大成 2048×1280），再貼：
 
 ```
 [地圖風格基調] A closer regional map of the central kingdom only, same style as the attached world map, more detail. Show neighboring lands only as faded edges.
@@ -338,8 +338,12 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 - South: the warm coast of the inland bay with sunken ancient ruins visible at low tide.
 - East: red sand dunes with weathered ruins and one small oasis, extending south into an empty steppe.
 - A river along the eastern border separates the kingdom from its eastern neighbor.
-- Leave small empty clearings where towns will be marked later (center, north, northeast, west, south coast, east oasis).
+- Draw a clear border river on the east side between this kingdom and its eastern neighbor.
+- Draw faint dotted lines dividing the kingdom into five regions (north highlands, northeast forest, west plain, south coast, east desert), lighter than the national border.
+- For this map only, draw small pictorial town icons, still without any text: a walled castle city in the center on the big river; a small mining town below the northern mountains beside a creek; a few tiny mining huts on the mountain ridge; a village among the giant trees in the northeast forest; a market town where two rivers meet in the west; a harbor town with ships on the south coast of the bay; a small oasis town with palm trees in the east desert.
 ```
+
+> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。
 
 **`varen.png` 瓦倫王國**
 
