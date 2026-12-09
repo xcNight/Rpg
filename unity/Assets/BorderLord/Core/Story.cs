@@ -88,6 +88,8 @@ namespace BorderLord.Core
         public const string Narrator = "narrator", You = "you", Lord = "lord", Kai = "kai", Byron = "byron", Gerda = "gerda", Marco = "marco", Keeper = "keeper", Rock = "rock";
         /// <summary>序章哥布林的期限</summary>
         public const int GoblinDeadline = 7;
+        /// <summary>支線「舊帳」選擇談判時，藍錨付的錢</summary>
+        public const int LedgerDealGold = 50000;
 
         public static Speaker SpeakerOf(Game g, string who)
         {
@@ -560,6 +562,45 @@ namespace BorderLord.Core
                 },
             },
 
+            // ── 支線「舊帳」完成後的選擇（放在最後，DevTools.JumpTo 才不會把它當成已看過） ──
+            new StoryScene
+            {
+                Id = "ledger_choice",
+                When = g => SideQuests.Status(g, "old_ledger") == SideQuests.Done && Commerce.Founded(g),
+                Lines = new[]
+                {
+                    Y("這本帳，要怎麼用？"),
+                    N("公開出去，藍錨和金秤會恨你，但王都的商人會知道白帆是被誰擠垮的。拿來談判，藍錨會讓步，但這件事就永遠不會有人知道。"),
+                },
+                Choices = new[]
+                {
+                    new StoryChoice
+                    {
+                        Label = "公開舊帳：把兩本帳交給王都的商人們（藍錨、金秤關係大降，聲望 +10、信任度 +5）",
+                        Run = g =>
+                        {
+                            g.Story.Flags.Add("ledger_public");
+                            Rivals.AddRel(g, Rivals.Blueanchor, -30, "白帆商會公開了當年的舊帳");
+                            Rivals.AddRel(g, Rivals.Goldscale, -20, "白帆商會公開了當年的舊帳");
+                            g.Fame += 10;
+                            Town.AddTrust(g, 5);
+                            G.AddLog(g, "📜 舊帳傳遍了王都。商人們終於知道，白帆當年是被誰擠垮的。");
+                        },
+                    },
+                    new StoryChoice
+                    {
+                        Label = "拿來談判：要藍錨讓步（藍錨關係回到中立，拿到 5 萬艾格爾）",
+                        Run = g =>
+                        {
+                            g.Story.Flags.Add("ledger_deal");
+                            int rel = Rivals.Rel(g, Rivals.Blueanchor);
+                            if (rel < 0) Rivals.AddRel(g, Rivals.Blueanchor, -rel, "白帆商會手上有藍錨的舊帳");
+                            g.Gold += LedgerDealGold;
+                            G.AddLog(g, $"🤝 藍錨商會付了 {G.Money(LedgerDealGold)}，換這本帳不再被人看見。");
+                        },
+                    },
+                },
+            },
             // ── 成立商會（需求 R-6）：放在最後，DevTools.JumpTo 才不會把它當成已看過 ──
             new StoryScene
             {
