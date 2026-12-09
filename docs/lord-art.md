@@ -342,7 +342,7 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 - For this map only, draw small pictorial town icons, still without any text: a walled castle city in the center on the big river; a small mining town below the northern mountains beside a creek; a few tiny mining huts on the mountain ridge; a village among the giant trees in the northeast forest; a market town where two rivers meet in the west; a harbor town with ships on the south coast of the bay; a small oasis town with palm trees in the east desert.
 ```
 
-> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。貼風格基調時，把其中的「no city icons,」刪掉，免得和城鎮插圖衝突。
+> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。王國地圖的城鎮座標寫在 `regions.json` 的 `kx`、`ky`（兩個一起填，不在王國地圖上的城鎮不寫），對準插圖中心；插圖太大時放在插圖下緣附近，名字才不會壓在插圖上。王國地圖的地區名寫在 `map_labels.json`，`"map": "kingdom"`。貼風格基調時，把其中的「no city icons,」刪掉，免得和城鎮插圖衝突。
 
 **`varen.png` 瓦倫王國**
 
@@ -369,4 +369,4 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
   - **城鎮**：`Resources/Data/regions.json` 的 `towns[].x`、`y`（優化工作區已照手繪城鎮圖暫定，圖做好後由我校正）；道路在同一檔的 `routes`。
   - **城鎮以外的字**（國名、地區名、山河海）：`Resources/Data/map_labels.json`，格式 `{"labels": [{"id", "name", "map": "world"／"kingdom", "kind": "country"／"region"／"landmark"／"sea", "x", "y", "size"（可省略）}]}`。
 - **地圖字型**（使用者 2026-12-09 選定）：霞鶩文楷 TC，SIL OFL 1.1。檔案 `Resources/Fonts/LXGWWenKaiTC-Map.ttf` 只含地圖用到的字，由 `tools/fonts/make_map_font.py` 從 `regions.json`、`map_labels.json` 與預留的地名產生；**新增地名後要重新執行**，不然新字會顯示不出來。授權全文 `Resources/Fonts/LXGWWenKaiTC-OFL.txt` 要跟著遊戲打包。
-- **`world.png` 已交圖（2026-12-09）**：`map_labels.json`（世界地圖 23 個地名）與 `regions.json` 的城鎮座標已照這張圖校正。圖上看不出「界河」，所以世界地圖先不標界河；艾爾德蘭王國地圖的地名等 `kingdom.png` 做好再加。
+- **`world.png` 已交圖（2026-12-09）**：`map_labels.json`（世界地圖 23 個地名）與 `regions.json` 的城鎮座標已照這張圖校正。圖上看不出「界河」，所以世界地圖先不標界河；**`kingdom.png` 已交圖（2026-12-09）**：七座城鎮的 `kx`、`ky` 對準插圖（放在插圖下緣附近），王國地圖 13 個地名寫在 `map_labels.json`（`"map": "kingdom"`）。圖上雙河平原還有一座沒有名字的小村、潮痕海岸有一小片綠洲，當作裝飾。
