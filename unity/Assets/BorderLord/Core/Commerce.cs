@@ -14,6 +14,8 @@ namespace BorderLord.Core
     public sealed class TownDef
     {
         public string Id, Name, Region, Desc;
+        /// <summary>在王國大地圖上的位置（0～1，左上是 0,0）；正式地圖做好後照圖調整</summary>
+        public double X, Y;
         /// <summary>從霜溪鎮出發要走幾天（單程）</summary>
         public int Days;
         /// <summary>要幾級商會才能去</summary>
@@ -26,9 +28,16 @@ namespace BorderLord.Core
         public List<string> Wants = new List<string>();
     }
 
+    /// <summary>大地圖上兩座城鎮之間的道路（畫路線用）</summary>
+    public sealed class RouteDef
+    {
+        public string A, B;
+    }
+
     public sealed class RegionData
     {
         public List<TownDef> Towns = new List<TownDef>();
+        public List<RouteDef> Routes = new List<RouteDef>();
     }
 
     /// <summary>一支商隊</summary>
@@ -72,6 +81,8 @@ namespace BorderLord.Core
         public int Trips, Profit;
         /// <summary>外地的攤位與分會</summary>
         public List<Outpost> Outposts = new List<Outpost>();
+        /// <summary>去王都圖書館讀書的人</summary>
+        public List<LibraryTrip> Library = new List<LibraryTrip>();
     }
 
     public static class Commerce
@@ -115,7 +126,24 @@ namespace BorderLord.Core
                 if (t.CommerceLv < 1 || t.CommerceLv > 5) err.Add($"城鎮 {t.Id} 的商會等級要在 1～5");
                 if (t.Toll < 0 || t.Toll > 0.5) err.Add($"城鎮 {t.Id} 的通行稅要在 0～0.5");
                 foreach (var w in t.Wants) if (cats.Count > 0 && !cats.Contains(w)) err.Add($"城鎮 {t.Id} 的需求分類 {w} 不認得");
+                if (t.X < 0 || t.X > 1 || t.Y < 0 || t.Y > 1) err.Add($"城鎮 {t.Id} 的地圖位置 x、y 要在 0～1");
             }
+            var ids = new HashSet<string>(d.Towns.Select(t => t.Id));
+            foreach (var r in d.Routes)
+                if (!ids.Contains(r.A ?? "") || !ids.Contains(r.B ?? "") || r.A == r.B) err.Add($"路線 {r.A}－{r.B} 的城鎮不對");
+            // 每座城鎮都要有路連到霜溪鎮
+            var reach = new HashSet<string> { Home };
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var r in d.Routes)
+                {
+                    if (reach.Contains(r.A ?? "") && reach.Add(r.B ?? "")) grew = true;
+                    if (reach.Contains(r.B ?? "") && reach.Add(r.A ?? "")) grew = true;
+                }
+            }
+            if (d.Routes.Count > 0) foreach (var t in d.Towns.Where(t => !reach.Contains(t.Id))) err.Add($"城鎮 {t.Id} 沒有路連到霜溪鎮");
             return err;
         }
 
@@ -228,7 +256,8 @@ namespace BorderLord.Core
         }
 
         // ── 商隊 ──
-        public static HashSet<int> GuardIds(Game g) => new HashSet<int>(g.Commerce?.Caravans.SelectMany(c => c.Guards) ?? Enumerable.Empty<int>());
+        /// <summary>因為商會的事不在鎮上的冒險者：商隊護衛、去王都圖書館讀書的人</summary>
+        public static HashSet<int> GuardIds(Game g) => new HashSet<int>((g.Commerce?.Caravans.SelectMany(c => c.Guards) ?? Enumerable.Empty<int>()).Concat(Library.AwayAdventurers(g)));
 
         /// <summary>出一趟的預估花費：車隊每天的花費 × 來回天數</summary>
         public static int TripCost(TownDef t) => CaravanDayCost * t.Days * 2;
@@ -331,6 +360,7 @@ namespace BorderLord.Core
             if (c0 == null) return;
             Calm(g);
             Rivals.Daily(g, log);
+            Library.Daily(g, log);
             foreach (var c in c0.Caravans.ToList())
             {
                 var t = Town(c.Town);

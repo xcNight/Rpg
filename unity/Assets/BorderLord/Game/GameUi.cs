@@ -1793,6 +1793,33 @@ namespace BorderLord.App
                     },
                 });
             }
+            // 王都的圖書館：派人去付費讀書（不用買書）
+            var solaT = Commerce.Town(Library.Town);
+            if (solaT != null && Commerce.CanVisit(g, solaT))
+            {
+                const int stay = 5;
+                items.Add(Item.H("王都的圖書館"));
+                items.Add(Item.N($"派冒險者（戰鬥書）或店裡的人（生產、經營書）到王都讀書：單程 {solaT.Days} 天，在王都待 {stay} 天、每天讀一次。花費 {G.Money(Library.Cost(stay))}（盤纏＋每天閱覽費 {G.Money(Library.DayFee)}）。出門期間冒險者不在鎮上，店裡的人的效果暫停。"));
+                foreach (var trip in Library.Trips(g))
+                    items.Add(new Item { Kind = Item.Card, Title = $"{trip.Name}：讀《{Catalog.Item(trip.Book)?.Name}》", Right = g.Day < trip.Arrive ? $"第 {trip.Arrive} 天到王都" : g.Day < trip.Leave ? $"在王都（讀了 {trip.Reads} 次）" : $"第 {trip.Return} 天回來" });
+                var busyL = Core.G.BusyIds(g);
+                foreach (var b in Library.LibraryBooks().OrderBy(b => b.Teaches).ThenBy(b => b.Tier))
+                {
+                    var sk = Catalog.Skill(b.Teaches);
+                    bool combat = sk?.Kind == "combat";
+                    var who = combat
+                        ? g.Members.Where(x => x.Id != Core.G.MasterId && !busyL.Contains(x.Id)).Select(x => (id: x.Id, name: x.Name, hand: false))
+                        : g.Hands.Select(x => (id: x.Id, name: x.Name, hand: true));
+                    var btns = who.Where(w => Library.WhyNotSend(g, w.id, w.hand, b.Id, stay) == null).Take(5)
+                        .Select(w => { int wid = w.id; bool wh = w.hand; string bid = b.Id; return new Btn($"派{w.name}", Do(() => Library.Send(g, wid, wh, bid, stay))); }).ToList();
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card, Title = $"《{b.Name}》", Right = $"{(b.Tier == 1 ? "入門" : b.Tier == 2 ? "進階" : "專精")}・{sk?.Name}",
+                        Sub = $"讀完要 {b.ReadCost} 進度，技能最多練到 {Reading.Cap(b)} 級" + (string.IsNullOrEmpty(b.Prereq) ? "" : $"・要先讀完《{Catalog.Item(b.Prereq)?.Name}》") + (btns.Count == 0 ? "\n現在沒有人能去讀這本。" : ""),
+                        Btns = btns, Dim = btns.Count == 0,
+                    });
+                }
+            }
             // 其他商會（電腦對手）
             if (g.Rivals != null)
             {

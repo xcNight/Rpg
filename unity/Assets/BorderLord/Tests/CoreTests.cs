@@ -1164,6 +1164,46 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 王都圖書館_派人去讀書_不在鎮上_付閱覽費_回來() => 即時模擬.WithBooks(() =>
+        {
+            var g = Ready();
+            Commerce.Found(g);
+            var d = ItemData.Parse(System.IO.File.ReadAllText(讀入物件目錄.DataPath));
+            var a = G.MakeAdventurer(g, Data.Warrior, 5);
+            g.Members.Add(a);
+            // WithBooks 的測試書沒有 library，改用一本加上 library 的
+            var book = Catalog.Item("t_sword1");
+            book.Found.Add("library");
+            try
+            {
+                Assert.That(Library.WhyNotSend(g, a.Id, false, book.Id, 5), Does.Contain("3 級"));
+                Commerce.AddXp(g, Commerce.LvXp[2]);
+                Assert.That(Library.WhyNotSend(g, a.Id, false, "t_smith1", 5), Does.Contain("圖書館沒有"));
+                Assert.That(Library.WhyNotSend(g, a.Id, false, book.Id, 99), Does.Contain("待"));
+                int gold0 = g.Gold;
+                var trip = Library.Send(g, a.Id, false, book.Id, 5);
+                Assert.That(trip, Is.Not.Null);
+                Assert.That(G.AwayIds(g), Does.Contain(a.Id), "去王都的人不在鎮上");
+                var log = new List<string>();
+                for (int i = 0; i < 20 && Library.Trips(g).Count > 0; i++) { g.Day++; Library.Daily(g, log); }
+                Assert.That(Library.Trips(g), Is.Empty);
+                Assert.That(G.AwayIds(g), Does.Not.Contain(a.Id));
+                Assert.That(a.Study.Prog[book.Id], Is.GreaterThan(0), "在王都讀了書");
+                Assert.That(g.Gold, Is.LessThan(gold0));
+            }
+            finally { book.Found.Remove("library"); }
+        });
+
+        [Test]
+        public void 大地圖_城鎮都有位置_路線連到霜溪鎮()
+        {
+            Assert.That(Commerce.Data.Routes, Is.Not.Empty);
+            Assert.That(Commerce.Data.Towns.All(t => t.X > 0 && t.Y > 0));
+            var bad = new RegionData { Towns = Commerce.Data.Towns.ToList(), Routes = new List<RouteDef> { new RouteDef { A = "frost", B = "nowhere" } } };
+            Assert.That(string.Join("\n", Commerce.Validate(bad)), Does.Contain("nowhere").And.Contain("沒有路"));
+        }
+
+        [Test]
         public void 城鎮資料檢查() => Assert.That(Commerce.Validate(Commerce.Data), Is.Empty);
     }
 

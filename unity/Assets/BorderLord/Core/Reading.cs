@@ -133,7 +133,7 @@ namespace BorderLord.Core
             }
             foreach (var h in g.Hands)
             {
-                if (h.Study?.Reading == null) continue;
+                if (h.Study?.Reading == null || Library.Away(g, h)) continue;
                 Step(g, h.Study, false, h.Name, log);
             }
         }

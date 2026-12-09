@@ -37,6 +37,8 @@ namespace BorderLord.Core
         public static string RoleName(string role) => role == Craft ? "工匠" : "店長";
 
         public static ShopHand Of(Game g, string shop, string role) => g.Hands.FirstOrDefault(h => h.Shop == shop && h.Role == role);
+        /// <summary>在店裡做事的人（去王都圖書館讀書的不算）</summary>
+        public static ShopHand Working(Game g, string shop, string role) => Of(g, shop, role) is ShopHand h && !Library.Away(g, h) ? h : null;
 
         public static void RefreshCands(Game g)
         {
@@ -121,7 +123,7 @@ namespace BorderLord.Core
         /// <summary>工匠：能力、手藝等級（本行對得上配方的技能算全部；第二專長對得上算第二專長的等級；其他算本行的一半；沒工匠是 0）</summary>
         public static (int skill, int skillLv) Crafter(Game g, string shop, string needSkill)
         {
-            var h = Of(g, shop, Craft);
+            var h = Working(g, shop, Craft);
             if (h == null) return (0, 0);
             int book = h.Study?.LevelOf(needSkill ?? ShopSkill(shop)) ?? 0; // 讀書學到的等級
             if (needSkill == null || ShopSkill(shop) == needSkill) return (h.Skill, Math.Max(h.SkillLv, book));
@@ -133,7 +135,7 @@ namespace BorderLord.Core
         /// <summary>工匠真的會這個技能的等級（本行、第二專長、讀書學到的）；只是「手巧會一點」的不算（傳奇用）</summary>
         public static int TrueSkill(Game g, string shop, string needSkill)
         {
-            var h = Of(g, shop, Craft);
+            var h = Working(g, shop, Craft);
             if (h == null) return 0;
             string s = needSkill ?? ShopSkill(shop);
             int lv = h.Study?.LevelOf(s) ?? 0;
@@ -146,12 +148,12 @@ namespace BorderLord.Core
         public static string ShopSkill(string shop) => shop == Data.Weapon ? "smithing" : shop == Data.Armor ? "tailoring" : shop == Data.Apothecary ? "alchemy" : null;
 
         /// <summary>工匠讓生產變快：每顆星快 10%</summary>
-        public static double CraftSpeed(Game g, string shop) => 1 + 0.1 * (Of(g, shop, Craft)?.Skill ?? 0) + 0.05 * (Of(g, shop, Manage)?.Study?.LevelOf("management") ?? 0);
+        public static double CraftSpeed(Game g, string shop) => 1 + 0.1 * (Working(g, shop, Craft)?.Skill ?? 0) + 0.05 * (Working(g, shop, Manage)?.Study?.LevelOf("management") ?? 0);
 
         /// <summary>店長讓客人願意多付：每顆星 +5%，議價每級再 +2%</summary>
         public static double PriceBonus(Game g, string shop)
         {
-            var h = Of(g, shop, Manage);
+            var h = Working(g, shop, Manage);
             return h == null ? 1 : 1 + 0.05 * h.Skill + 0.02 * Math.Max(h.SkillLv, h.Study?.LevelOf("haggling") ?? 0);
         }
     }
