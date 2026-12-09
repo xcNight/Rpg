@@ -125,7 +125,7 @@ namespace BorderLord.Core
         const double FloorPause = 2.5;
         const double FloorTimeout = 90;
         /// <summary>即時戰鬥的地城魔物倍率（依機器人模擬調整）</summary>
-        public const double DungeonHp = 1.45, DungeonAtk = 1.22;
+        public const double DungeonHp = 1.40, DungeonAtk = 1.18;
         /// <summary>城外野怪比地城弱</summary>
         const double FieldMul = 0.8;
         const int TS = World.TileSize;
