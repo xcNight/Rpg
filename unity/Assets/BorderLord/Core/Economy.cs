@@ -232,7 +232,7 @@ namespace BorderLord.Core
                         var (craftsman, skill) = Craftsman(g, shop, Catalog.Recipe(c.Item).Skill);
                         for (int i = 0; i < Math.Max(1, Catalog.Recipe(c.Item).Yield); i++)
                         {
-                            var x = Catalog.Forge(g, c.Item, shop, lv, craftsman, skill);
+                            var x = Catalog.Forge(g, c.Item, shop, lv, craftsman, skill, legendLv: Hands.TrueSkill(g, shop, Catalog.Recipe(c.Item).Skill));
                             g.Goods.Add(x);
                             if (x.Q >= 2) G.AddLog(g, $"✨ {Data.Buildings[shop].Name}做出了{Catalog.Quality(x.Q).Name}品質的「{Catalog.NameOf(x)}」！");
                         }

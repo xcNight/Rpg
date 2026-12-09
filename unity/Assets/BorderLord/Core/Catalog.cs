@@ -116,18 +116,35 @@ namespace BorderLord.Core
 
         /// <summary>
         /// 品質的機率：分數＝商店等級 ×0.6＋工匠能力 ×0.8＋技能等級 ×0.3＋素材平均等級 ×0.5－產品難度 ×0.35。
-        /// 優良的機率約 6%＋分數×7%（上限 60%）；上級是優良的 22%；傳奇是上級的 6%，而且需要稀有素材或分數夠高
+        /// 優良的機率約 6%＋分數×7%（上限 60%）；上級是優良的 22%。
+        /// 傳奇（需求 I-10）另外算，兩個條件滿足一個就有機會：
+        /// ① 配方裡有任一種稀有（等級 3）素材：0.4% ＋ 技能等級 × 0.06%；
+        /// ② 工匠會這個配方要的技能（本行、第二專長或讀書學到的）：(技能等級 − 1) × 0.09%（10 級約 0.8%）
         /// </summary>
-        public static int RollQuality(Game g, string item, int shopLv, int craftsman, int skillLv)
+        public static int RollQuality(Game g, string item, int shopLv, int craftsman, int skillLv, int legendLv = -1)
         {
             var it = Item(item);
             var r = Recipe(item);
             double grade = r.Mats.Count == 0 ? 1 : r.Mats.Sum(kv => (Material(kv.Key)?.Grade ?? 1) * kv.Value) / (double)r.Mats.Values.Sum();
             double score = shopLv * 0.6 + craftsman * 0.8 + skillLv * 0.3 + grade * 0.5 - it.Difficulty * 0.35;
             double p1 = Math.Max(0.02, Math.Min(0.6, 0.06 + 0.07 * score));
-            double p2 = p1 * 0.22, p3 = p2 * ((grade >= 2.5 || score >= 5) ? 0.06 : 0.0);
+            double p2 = p1 * 0.22;
+            double p3 = LegendChance(item, legendLv < 0 ? skillLv : legendLv);
             double x = G.Rand(g);
-            return x < p3 ? 3 : x < p2 ? 2 : x < p1 ? 1 : 0;
+            return x < p3 ? 3 : x < p3 + p2 ? 2 : x < p3 + p1 ? 1 : 0;
+        }
+
+        public const double LegendRareBase = 0.004, LegendRarePerLv = 0.0006, LegendSkillPerLv = 0.0009;
+
+        /// <summary>做出傳奇的機率（見 RollQuality 的說明）；skillLv 是工匠對這個配方技能的等級（不會的是 0）</summary>
+        public static double LegendChance(string item, int skillLv)
+        {
+            var r = Recipe(item);
+            if (r == null) return 0;
+            bool rare = r.Mats.Keys.Any(k => (Material(k)?.Grade ?? 1) >= 3);
+            double a = rare ? LegendRareBase + LegendRarePerLv * Math.Max(0, skillLv) : 0;
+            double b = skillLv >= 1 ? LegendSkillPerLv * (skillLv - 1) : 0;
+            return Math.Max(a, b);
         }
 
         /// <summary>稱號的出現條件都達成了沒（maker：做的人是哪位商人，公會自己的店是 null）</summary>
@@ -167,10 +184,10 @@ namespace BorderLord.Core
         }
 
         /// <summary>做出一件裝備：抽品質、稱號，算好素質與建議售價</summary>
-        public static Gear Forge(Game g, string item, string shop, int shopLv, int craftsman = 0, int skillLv = 0, int? quality = null, string maker = null)
+        public static Gear Forge(Game g, string item, string shop, int shopLv, int craftsman = 0, int skillLv = 0, int? quality = null, string maker = null, int legendLv = -1)
         {
             var it = Item(item);
-            int q = quality ?? RollQuality(g, item, shopLv, craftsman, skillLv);
+            int q = quality ?? RollQuality(g, item, shopLv, craftsman, skillLv, legendLv);
             // 條件沒達成、這個品質沒有可用的稱號時，品質降一級（例如傳奇稱號全都綁劇情）
             while (q > 0 && !Data.Titles.Any(t => t.Quality == q && (t.Kinds.Count == 0 || t.Kinds.Contains(it.Kind)) && Met(g, t, maker))) q--;
             var t = RollTitle(g, it.Kind, q, maker);

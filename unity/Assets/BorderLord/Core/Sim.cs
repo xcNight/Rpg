@@ -669,7 +669,7 @@ namespace BorderLord.Core
                         Pay(p);
                         // 瑪格的傳家錘找回來之後，她的店也打得出好東西（工匠能力 4），傳奇稱號「霜溪之牙」只在這裡出現
                         bool master = mer.Name == "瑪格" && SideQuests.Status(g, "gerda_hammer") == SideQuests.Done;
-                        var gear = master ? Catalog.Forge(g, it.Id, b.Id, lv, craftsman: 4, maker: mer.Name) : Catalog.Forge(g, it.Id, b.Id, lv, quality: 0, maker: mer.Name);
+                        var gear = master ? Catalog.Forge(g, it.Id, b.Id, lv, craftsman: 4, skillLv: 6, maker: mer.Name, legendLv: 8) : Catalog.Forge(g, it.Id, b.Id, lv, quality: 0, maker: mer.Name);
                         m.Equip(gear);
                         G.AddLog(g, $"🛒 {m.Name}在{mer.Name}的店買了「{Catalog.NameOf(gear)}」。");
                     }

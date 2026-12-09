@@ -130,6 +130,18 @@ namespace BorderLord.Core
             return (h.Skill, Math.Max(lv, book));
         }
 
+        /// <summary>工匠真的會這個技能的等級（本行、第二專長、讀書學到的）；只是「手巧會一點」的不算（傳奇用）</summary>
+        public static int TrueSkill(Game g, string shop, string needSkill)
+        {
+            var h = Of(g, shop, Craft);
+            if (h == null) return 0;
+            string s = needSkill ?? ShopSkill(shop);
+            int lv = h.Study?.LevelOf(s) ?? 0;
+            if (s == ShopSkill(shop)) lv = Math.Max(lv, h.SkillLv);
+            if (h.Extra == s) lv = Math.Max(lv, h.ExtraLv);
+            return lv;
+        }
+
         /// <summary>這間店工匠的專長：武器店鍛造、防具店縫製（金屬防具也算鍛造）、藥鋪鍊金</summary>
         public static string ShopSkill(string shop) => shop == Data.Weapon ? "smithing" : shop == Data.Armor ? "tailoring" : shop == Data.Apothecary ? "alchemy" : null;
 
