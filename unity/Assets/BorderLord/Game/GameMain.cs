@@ -145,6 +145,8 @@ namespace BorderLord.App
             if (itemData != null) Catalog.Load(itemData.text);
             var regionData = Resources.Load<TextAsset>("Data/regions");
             if (regionData != null) Commerce.Load(regionData.text);
+            var labelData = Resources.Load<TextAsset>("Data/map_labels");
+            if (labelData != null) MapData.Load(labelData.text);
             else Debug.LogError("找不到 Resources/Data/items.json");
             UiKit.TextScale = Mathf.Clamp(PlayerPrefs.GetFloat("textscale", 1), 1, 1.3f);
             Application.logMessageReceived += OnLog;

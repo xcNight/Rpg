@@ -1,0 +1,214 @@
+// 王國大地圖（第五階段 5d，需求 A-2）：美術音樂工作區的 world.png 上，由遊戲疊上地名、道路、城鎮、商隊與據點。
+// 城鎮的位置在 regions.json，其他地名在 map_labels.json；字用霞鶩文楷（Resources/Fonts/LXGWWenKaiTC-Map）。
+// 點城鎮看資訊，可以設成商隊的目的地。畫面每 0.5 秒更新一次（商隊會沿著道路移動）。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BorderLord.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BorderLord.App
+{
+    public sealed class MapView
+    {
+        const string MapKey = "world";
+        readonly GameObject root;
+        readonly RectTransform map;
+        readonly RectTransform overlay;
+        readonly Text info, title;
+        readonly Button pickBtn;
+        readonly Func<Game> game;
+        readonly Action<string> onPick;
+        static Font mapFont;
+        string selected;
+        float refreshT;
+        bool built;
+
+        public bool Open => root.activeSelf;
+
+        public MapView(Transform parent, Func<Game> game, Action<string> onPick)
+        {
+            this.game = game;
+            this.onPick = onPick;
+            var bg = UiKit.Box(parent, new Color(0.08f, 0.05f, 0.02f, 0.94f), "map");
+            root = bg.gameObject;
+            UiKit.Anchor(bg.rectTransform, 0, 0, 1, 1);
+
+            title = UiKit.Label(root.transform, "王國大地圖", 40, Theme.Light, TextAnchor.MiddleLeft);
+            UiKit.Anchor(title.rectTransform, 0, 1, 1, 1, 30, -90, 200, -10);
+            UiKit.Shade(title);
+            var close = UiKit.Button(root.transform, "關閉", Hide, 32);
+            UiKit.Anchor(close.GetComponent<RectTransform>(), 1, 1, 1, 1, -180, -88, -20, -12);
+
+            // 地圖：保持 2048×1280 的比例，放在標題和下方資訊之間
+            var holder = UiKit.Rt(UiKit.Node("holder", root.transform));
+            UiKit.Anchor(holder, 0, 0, 1, 1, 16, 260, 16, 100);
+            var img = UiKit.Node("image", holder).AddComponent<RawImage>();
+            map = img.rectTransform;
+            var fit = img.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = 2048f / 1280f;
+            var tex = Resources.Load<Texture2D>("Art/maps/" + MapKey);
+            if (tex != null) img.texture = tex;
+            else img.color = new Color(0.86f, 0.78f, 0.6f);
+            overlay = UiKit.Rt(UiKit.Node("overlay", map));
+            UiKit.Anchor(overlay, 0, 0, 1, 1);
+
+            // 下方：點到的城鎮資訊
+            var box = UiKit.Frame(root.transform, UiKit.BoardSprite, "info");
+            UiKit.Anchor(box.rectTransform, 0, 0, 1, 0, 16, 16, 16, 250);
+            info = UiKit.Label(box.transform, "點地圖上的城鎮看資訊。", 28, Theme.Fg, TextAnchor.UpperLeft);
+            UiKit.Anchor(info.rectTransform, 0, 0, 1, 1, 24, 16, 260, 16);
+            pickBtn = UiKit.Button(box.transform, "設成商隊目的地", () => { if (selected != null) { onPick?.Invoke(selected); Hide(); } }, 28, primary: true);
+            UiKit.Anchor(pickBtn.GetComponent<RectTransform>(), 1, 0, 1, 0, -250, 20, -20, 110);
+            root.SetActive(false);
+        }
+
+        static Font MapFont => mapFont != null ? mapFont : (mapFont = Resources.Load<Font>("Fonts/LXGWWenKaiTC-Map") ?? UiKit.Font);
+
+        public void Show()
+        {
+            root.SetActive(true);
+            root.transform.SetAsLastSibling();
+            built = false;
+            refreshT = 1;
+        }
+
+        public void Hide() => root.SetActive(false);
+
+        /// <summary>每一幀呼叫：打開時每 0.5 秒重畫疊在地圖上的東西</summary>
+        public void Tick()
+        {
+            if (!Open) return;
+            refreshT += Time.unscaledDeltaTime;
+            if (refreshT < 0.5f && built) return;
+            refreshT = 0;
+            var g = game();
+            if (g == null) return;
+            var size = map.rect.size;
+            if (size.x < 10) return; // 版面還沒排好
+            Rebuild(g, size);
+            built = true;
+        }
+
+        Vector2 At(double x, double y, Vector2 size) => new Vector2((float)x * size.x, -(float)y * size.y);
+
+        void Rebuild(Game g, Vector2 size)
+        {
+            foreach (Transform c in overlay) UnityEngine.Object.Destroy(c.gameObject);
+            float k = size.x / 1600f; // 字與圖示跟著地圖大小縮放
+            // 道路
+            foreach (var r in Commerce.Data.Routes)
+            {
+                var a = Commerce.Town(r.A);
+                var b = Commerce.Town(r.B);
+                if (a == null || b == null) continue;
+                bool open = (a.Id == Commerce.Home || Commerce.CanVisit(g, a)) && (b.Id == Commerce.Home || Commerce.CanVisit(g, b));
+                Line(At(a.X, a.Y, size), At(b.X, b.Y, size), Mathf.Max(2, 4 * k), open ? new Color(0.45f, 0.25f, 0.08f, 0.85f) : new Color(0.35f, 0.3f, 0.25f, 0.35f));
+            }
+            // 地名
+            foreach (var l in MapData.On(MapKey))
+            {
+                int fs = Mathf.RoundToInt((l.Size == "large" ? 40 : l.Size == "small" ? 20 : 28) * k);
+                var col = l.Kind == "sea" ? new Color(0.18f, 0.3f, 0.45f, 0.85f) : l.Kind == "country" ? new Color(0.32f, 0.16f, 0.06f, 0.9f) : new Color(0.3f, 0.2f, 0.1f, 0.8f);
+                Text(l.Name, At(l.X, l.Y, size), fs, col, l.Kind == "country");
+            }
+            // 城鎮
+            var c0 = g.Commerce;
+            foreach (var t in Commerce.Data.Towns)
+            {
+                bool home = t.Id == Commerce.Home;
+                bool open = home || Commerce.CanVisit(g, t);
+                var p = At(t.X, t.Y, size);
+                var col = home ? new Color(0.95f, 0.75f, 0.2f) : open ? new Color(0.98f, 0.95f, 0.85f) : new Color(0.55f, 0.5f, 0.45f);
+                string id = t.Id;
+                var dot = UiKit.Box(overlay, col, "town");
+                dot.sprite = UiKit.GlowSprite;
+                var rt = dot.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+                rt.sizeDelta = new Vector2(46, 46) * Mathf.Max(0.7f, k) * (selected == id ? 1.4f : 1);
+                rt.anchoredPosition = p;
+                dot.raycastTarget = true;
+                var btn = dot.gameObject.AddComponent<Button>();
+                btn.onClick.AddListener(() => { selected = id; built = false; refreshT = 1; });
+                var post = c0 == null ? null : Branches.At(g, t.Id);
+                var rivals = Rivals.In(g, t.Id).Select(r => r.Name.Substring(0, 2)).ToList();
+                string mark = (post != null ? (post.Lv == 0 ? "⛺" : "🏠") : "") + (rivals.Count > 0 ? $"［{string.Join("・", rivals)}］" : "");
+                int nameSize = Mathf.RoundToInt(26 * Mathf.Max(0.8f, k));
+                Text(t.Name, p + new Vector2(0, -34 * Mathf.Max(0.7f, k)), nameSize, open ? new Color(0.2f, 0.1f, 0.03f) : new Color(0.35f, 0.3f, 0.25f), true, anchorTop: true);
+                // 據點與其他商會的記號用一般字型（地圖字型只有地名的字）
+                if (mark.Length > 0) Text(mark, p + new Vector2(0, -34 * Mathf.Max(0.7f, k) - nameSize * 1.3f), Mathf.RoundToInt(nameSize * 0.8f), new Color(0.25f, 0.12f, 0.04f), false, anchorTop: true, mapFont: false);
+            }
+            // 商隊：沿著霜溪鎮到目的地的直線移動
+            if (c0 != null)
+            {
+                var home = Commerce.Town(Commerce.Home);
+                foreach (var cv in c0.Caravans)
+                {
+                    var t = Commerce.Town(cv.Town);
+                    if (t == null || home == null) continue;
+                    double f = cv.Phase == "going"
+                        ? Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Departed) / Math.Max(1, cv.Arrive - cv.Departed))
+                        : 1 - Math.Min(1, (g.Day + g.Time / Sim.DaySeconds - cv.Arrive) / Math.Max(1, cv.Return - cv.Arrive));
+                    var p = Vector2.Lerp(At(home.X, home.Y, size), At(t.X, t.Y, size), (float)f);
+                    Text("⛵", p + new Vector2(0, 18 * k), Mathf.RoundToInt(34 * Mathf.Max(0.8f, k)), Color.white, true, mapFont: false);
+                }
+            }
+            RefreshInfo(g);
+        }
+
+        void RefreshInfo(Game g)
+        {
+            var t = Commerce.Town(selected);
+            pickBtn.gameObject.SetActive(t != null && Commerce.CanVisit(g, t));
+            if (t == null)
+            {
+                info.text = Lang.T("點地圖上的城鎮看資訊。") + (g.Commerce == null ? Lang.T("\n成立白帆商會之後，可以派商隊到其他城鎮。") : "");
+                return;
+            }
+            var lines = new List<string>
+            {
+                $"<b>{t.Name}</b>（{t.Region}）" + (t.Id == Commerce.Home ? "・公會所在地" : $"・單程 {t.Days} 天・商會 {t.CommerceLv} 級開放・通行稅 {t.Toll:P0}"),
+                t.Desc,
+            };
+            if (t.Wants.Count > 0) lines.Add("缺貨、出價高：" + string.Join("、", t.Wants));
+            var sells = Catalog.Loaded ? Catalog.Data.Materials.Where(m => Commerce.Sells(m, t) && m.Regions.Count > 0).Select(m => m.Name).ToList() : new List<string>();
+            if (sells.Count > 0) lines.Add("特產：" + string.Join("、", sells));
+            var post = Branches.At(g, t.Id);
+            if (post != null) lines.Add($"白帆商會的{Branches.KindName(post)}：知名度 {post.Fame:0}、貨架 {Branches.Count(post)}／{Branches.Cap(post)}");
+            var rv = Rivals.In(g, t.Id).Select(r => $"{r.Name}（關係 {r.Rel}）").ToList();
+            if (rv.Count > 0) lines.Add("其他商會：" + string.Join("、", rv));
+            info.text = string.Join("\n", lines.Select(Lang.T));
+        }
+
+        void Text(string s, Vector2 p, int size, Color c, bool bold, bool anchorTop = false, bool mapFont = true)
+        {
+            var t = UiKit.Label(overlay, s, size, c, TextAnchor.MiddleCenter);
+            if (mapFont) t.font = MapFont;
+            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0.5f, anchorTop ? 1 : 0.5f);
+            rt.sizeDelta = new Vector2(400, size * 2.6f);
+            rt.anchoredPosition = p;
+            var o = t.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(1, 0.96f, 0.86f, 0.55f);
+            o.effectDistance = new Vector2(1.5f, -1.5f);
+        }
+
+        void Line(Vector2 a, Vector2 b, float width, Color c)
+        {
+            var img = UiKit.Box(overlay, c, "road");
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 0.5f);
+            var d = b - a;
+            rt.sizeDelta = new Vector2(d.magnitude, width);
+            rt.anchoredPosition = a;
+            rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+            img.raycastTarget = false;
+        }
+    }
+}
