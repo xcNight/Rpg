@@ -139,13 +139,13 @@ namespace BorderLord.Core
                 Offer = new[]
                 {
                     Gd("公會長，我有件事想拜託你……"),
-                    Gd("我家傳的鐵錘，在來霜溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。"),
+                    Gd("我家傳的鐵錘，在來霜溪鎮的路上被東邊森林的盜匪搶走了。那把錘子比我的命還重要。"),
                     Gd("你們公會的人常去森林打怪吧？幫我把那群傢伙清一清，錘子應該就在他們身上。"),
-                    N("在北方森林打倒 15 隻魔物（公會的任何人都算）。"),
+                    N("在東邊森林打倒 15 隻魔物（公會的任何人都算）。"),
                 },
                 Steps = new[]
                 {
-                    new SideStep { Text = g => $"在北方森林打倒魔物（{Math.Min(15, Count(g, "forest_kills"))}／15）", Done = g => Count(g, "forest_kills") >= 15 },
+                    new SideStep { Text = g => $"在東邊森林打倒魔物（{Math.Min(15, Count(g, "forest_kills"))}／15）", Done = g => Count(g, "forest_kills") >= 15 },
                 },
                 Finish = new[]
                 {

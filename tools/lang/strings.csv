@@ -896,10 +896,10 @@
 "聲望 +8、8,000 艾格爾；所有公會兵的防具 +1",unity/Assets/BorderLord/Core/SideQuests.cs:126
 鐵匠的傳家錘,unity/Assets/BorderLord/Core/SideQuests.cs:136
 公會長，我有件事想拜託你……,unity/Assets/BorderLord/Core/SideQuests.cs:141
-我家傳的鐵錘，在來霜溪鎮的路上被北方森林的盜匪搶走了。那把錘子比我的命還重要。,unity/Assets/BorderLord/Core/SideQuests.cs:142
+我家傳的鐵錘，在來霜溪鎮的路上被東邊森林的盜匪搶走了。那把錘子比我的命還重要。,unity/Assets/BorderLord/Core/SideQuests.cs:142
 你們公會的人常去森林打怪吧？幫我把那群傢伙清一清，錘子應該就在他們身上。,unity/Assets/BorderLord/Core/SideQuests.cs:143
-在北方森林打倒 15 隻魔物（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:144
-在北方森林打倒魔物（{0}／15）,unity/Assets/BorderLord/Core/SideQuests.cs:148
+在東邊森林打倒 15 隻魔物（公會的任何人都算）。,unity/Assets/BorderLord/Core/SideQuests.cs:144
+在東邊森林打倒魔物（{0}／15）,unity/Assets/BorderLord/Core/SideQuests.cs:148
 就是它！……謝謝你，真的謝謝。,unity/Assets/BorderLord/Core/SideQuests.cs:152
 錘子回來了，手感也回來了。我爺爺說過，這把錘子打得出能傳下去的好東西。,unity/Assets/BorderLord/Core/SideQuests.cs:153
 以後公會的冒險者來我的店，我都打折。這是我的一點心意。,unity/Assets/BorderLord/Core/SideQuests.cs:154
@@ -1076,9 +1076,9 @@
 序章完成，領主的信任度上升了。,unity/Assets/BorderLord/Core/Story.cs:222
 第一章　站穩腳步,unity/Assets/BorderLord/Core/Story.cs:237
 消息傳得真快，這幾天鎮上多了不少冒險者。,unity/Assets/BorderLord/Core/Story.cs:238
-不過有件事讓我很頭痛：商隊說北邊森林的路上有巨熊出沒，貨都運不進來了。,unity/Assets/BorderLord/Core/Story.cs:239
+不過有件事讓我很頭痛：商隊說東邊森林的路上有巨熊出沒，貨都運不進來了。,unity/Assets/BorderLord/Core/Story.cs:239
 你們公會不是很會找東西嗎？派人去查清楚，熊到底躲在哪裡。,unity/Assets/BorderLord/Core/Story.cs:240
-在「地城」面板雇用偵察兵，派到北方森林探查。找到地城之後，才能交給冒險團隊或自己出征。,unity/Assets/BorderLord/Core/Story.cs:241
+在「地城」面板雇用偵察兵，派到東邊森林探查。找到地城之後，才能交給冒險團隊或自己出征。,unity/Assets/BorderLord/Core/Story.cs:241
 聽說你當上公會長了。……那天把你從山路上拖回來的就是我，哈爾德，鎮上守兵的隊長。,unity/Assets/BorderLord/Core/Story.cs:251
 救你是我的職責，不代表我信任冒險者。拿錢辦事的傭兵，出了事第一個逃跑。我不會把鎮上的安全交給他們。,unity/Assets/BorderLord/Core/Story.cs:252
 那公會就自己養一批靠得住的人。,unity/Assets/BorderLord/Core/Story.cs:253
@@ -1183,7 +1183,7 @@
 攻破哥布林洞窟（期限第 {0} 天，還剩 {1} 天）,unity/Assets/BorderLord/Core/Story.cs:629
 攻破哥布林洞窟（已經超過期限）,unity/Assets/BorderLord/Core/Story.cs:629
 開第二家自己的店,unity/Assets/BorderLord/Core/Story.cs:636
-雇用偵察兵，在北方森林找到熊的巢穴,unity/Assets/BorderLord/Core/Story.cs:643
+雇用偵察兵，在東邊森林找到熊的巢穴,unity/Assets/BorderLord/Core/Story.cs:643
 招募一位公會兵,unity/Assets/BorderLord/Core/Story.cs:650
 攻破迷霧森林，打倒霧中巨熊,unity/Assets/BorderLord/Core/Story.cs:657
 免費版到這裡結束：購買完整版就能繼續第二章（公會長 → 設定）,unity/Assets/BorderLord/Core/Story.cs:664
@@ -1195,7 +1195,7 @@
 守住突襲（第 {0} 天晚上 {1} 點）,unity/Assets/BorderLord/Core/Story.cs:699
 守住第一次突襲,unity/Assets/BorderLord/Core/Story.cs:699
 和哈爾德簽訂城防協議,unity/Assets/BorderLord/Core/Story.cs:706
-派偵察兵到北方森林，追查骷髏兵的來源,unity/Assets/BorderLord/Core/Story.cs:713
+派偵察兵到東邊森林，追查骷髏兵的來源,unity/Assets/BorderLord/Core/Story.cs:713
 攻破亡者墓穴，打倒墓穴巫妖,unity/Assets/BorderLord/Core/Story.cs:720
 攻破飛龍斷崖，打倒赤鱗飛龍,unity/Assets/BorderLord/Core/Story.cs:727
 派偵察兵到西側荒地找到飛龍斷崖,unity/Assets/BorderLord/Core/Story.cs:727
