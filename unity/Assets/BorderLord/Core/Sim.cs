@@ -995,21 +995,20 @@ namespace BorderLord.Core
                 }
                 if (mon.Boss) e.Lines.Add($"{Label(km)}給了{mon.Name}最後一擊！");
                 AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{M.Round(mon.Gold)}💰", "#f0c674");
-                // 素材：一般魔物有機率掉，首領多掉兩份
+                // 素材：一般魔物照素材等級分級擲（需求 I-8），首領照舊多掉兩份
                 var table = Data.Dungeons[e.Dungeon].Drops;
-                var got = new Dictionary<string, int>();
-                var drop = Economy.RollDrop(g, table, mon.Boss ? 1 : Economy.DungeonDrop * (1 + (km?.SkillSum("drop") ?? 0)));
-                if (drop != null) G.Give(got, drop, 1);
+                var got = mon.Boss ? new Dictionary<string, int>() : Economy.RollTiered(g, table, e.Dungeon, 1 + (km?.SkillSum("drop") ?? 0));
                 if (mon.Boss)
                 {
+                    G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
                     G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
                     // 第三個地城起，首領必掉魔晶
                     if (e.Dungeon >= 2) G.Give(got, Data.Crystal, 1);
                     else G.Give(got, table[(int)Math.Floor(G.Rand(g) * table.Length)], 1);
+                    // 首領素材必掉一份
+                    var bossMat = Economy.RollMonsterMat(g, e.Dungeon, true, 1);
+                    if (bossMat != null) G.Give(got, bossMat, 1);
                 }
-                // 魔物素材（物件目錄標了這個地城的）：另外擲，不會擠掉基本素材；首領一定掉一份首領素材
-                var monMat = Economy.RollMonsterMat(g, e.Dungeon, mon.Boss, mon.Boss ? 1 : Economy.MonsterMatDrop * (1 + (km?.SkillSum("drop") ?? 0)));
-                if (monMat != null) G.Give(got, monMat, 1);
                 G.Give(e.Items, got);
                 if (got.Count > 0) AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(got), "#d8f0ff");
                 return;
@@ -1049,13 +1048,13 @@ namespace BorderLord.Core
             foreach (var x in helpers) GiveXp(g, live, mon.Scene, x, mon.Xp, mon.X, mon.Y);
             AddFx(live, mon.Scene, mon.X, mon.Y - 12, $"+{cut}💰", "#f0c674");
             string f = FieldOf(mon.Scene);
-            // 素材是出手的人的，帶回鎮上賣給公會（公會長打到的直接進倉庫）
-            var fd = Economy.RollDrop(g, Data.Fields[f].Drops, Economy.FieldDrop * (1 + (km?.SkillSum("drop") ?? 0)));
-            if (fd != null)
+            // 素材是出手的人的，帶回鎮上賣給公會（公會長打到的直接進倉庫）；照素材等級分級擲（需求 I-8）
+            var fds = Economy.RollTiered(g, Data.Fields[f].Drops, -1, 1 + (km?.SkillSum("drop") ?? 0));
+            if (fds.Count > 0)
             {
-                if (km == null || km.Id == G.MasterId || km.Soldier) G.Give(g.Items, fd, 1);
-                else G.Give(km.Bag, fd, 1);
-                AddFx(live, mon.Scene, mon.X, mon.Y - 24, "+" + Data.Mats[fd].Icon, "#d8f0ff");
+                if (km == null || km.Id == G.MasterId || km.Soldier) G.Give(g.Items, fds);
+                else G.Give(km.Bag, fds);
+                AddFx(live, mon.Scene, mon.X, mon.Y - 24, Economy.BagText(fds), "#d8f0ff");
             }
             Quests.OnFieldKill(g, f, km);
             SideQuests.OnFieldKill(g, f);

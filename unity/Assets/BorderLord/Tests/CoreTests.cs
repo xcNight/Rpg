@@ -1037,6 +1037,29 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 分級掉落_魔晶只在有魔晶的地方_練怪區沒有魔物素材()
+        {
+            var g = G.NewGame(5);
+            int crystal0 = 0, crystal4 = 0, rare4 = 0, monsterField = 0, n = 4000;
+            var rare = new HashSet<string>(Catalog.Data.Materials.Where(m => m.Dungeon == 4 && m.Grade == 3 && !m.Boss).Select(m => m.Id));
+            var monster = new HashSet<string>(Catalog.Data.Materials.Where(m => m.Dungeon >= 0).Select(m => m.Id));
+            for (int i = 0; i < n; i++)
+            {
+                var a = Economy.RollTiered(g, Data.Dungeons[0].Drops, 0, 1);
+                var b = Economy.RollTiered(g, Data.Dungeons[4].Drops, 4, 1);
+                var f = Economy.RollTiered(g, Data.Fields[Data.Wastes].Drops, -1, 1);
+                crystal0 += G.Get(a, Data.Crystal);
+                crystal4 += G.Get(b, Data.Crystal);
+                rare4 += b.Where(kv => rare.Contains(kv.Key)).Sum(kv => kv.Value);
+                monsterField += f.Where(kv => monster.Contains(kv.Key)).Sum(kv => kv.Value);
+            }
+            Assert.That(crystal0, Is.EqualTo(0), "哥布林洞窟的掉落表沒有魔晶");
+            Assert.That(crystal4 / (double)n, Is.EqualTo(Economy.TierCrystal).Within(0.03));
+            if (rare.Count > 0) Assert.That(rare4 / (double)n, Is.EqualTo(Economy.TierMonster[2]).Within(0.03));
+            Assert.That(monsterField, Is.EqualTo(0));
+        }
+
+        [Test]
         public void 城鎮資料檢查() => Assert.That(Commerce.Validate(Commerce.Data), Is.Empty);
     }
 

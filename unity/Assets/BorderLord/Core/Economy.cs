@@ -94,8 +94,42 @@ namespace BorderLord.Core
 
         public static bool IsGearItem(string item) { var it = Catalog.Loaded ? Catalog.Item(item) : null; return it != null && ItemData.GearKinds.Contains(it.Kind); }
 
-        /// <summary>一般魔物掉魔物素材的機率（另外擲，和基本素材分開）</summary>
+        /// <summary>一般魔物掉魔物素材的機率（舊規則，分級擲之後只留給相容用）</summary>
         public const double MonsterMatDrop = 0.3;
+
+        // ── 分級掉落（需求 I-8）：每隻魔物依素材等級各擲一次，可以同時掉好幾種 ──
+        /// <summary>地城：基本素材 55%（1～2 個）、魔晶 15%（1 個，只在掉落表有魔晶的地城）</summary>
+        public const double TierBase = 0.55, TierCrystal = 0.15;
+        /// <summary>練怪區：基本素材 35%（1～2 個）、魔晶 10%（1 個，只在掉落表有魔晶的練怪區）</summary>
+        public const double FieldTierBase = 0.35, FieldTierCrystal = 0.10;
+        /// <summary>魔物素材：普通 30%（1～2 個）、精良 15%（1～2 個）、稀有 8%（1 個）</summary>
+        public static readonly double[] TierMonster = { 0.30, 0.15, 0.08 };
+
+        /// <summary>
+        /// 一隻一般魔物的掉落。table 是地城或練怪區的基本掉落表；dungeon 是地城索引（練怪區是 -1，沒有魔物素材）；
+        /// bonus 是掉落加成（1 + 技能的 drop），乘在每一擲的機率上
+        /// </summary>
+        public static Dictionary<string, int> RollTiered(Game g, string[] table, int dungeon, double bonus)
+        {
+            var got = new Dictionary<string, int>();
+            bool field = dungeon < 0;
+            var basic = table.Where(x => x != Data.Crystal).ToArray();
+            if (basic.Length > 0 && G.Rand(g) < (field ? FieldTierBase : TierBase) * bonus)
+                G.Give(got, basic[(int)(G.Rand(g) * basic.Length)], 1 + (int)(G.Rand(g) * 2));
+            if (table.Contains(Data.Crystal) && G.Rand(g) < (field ? FieldTierCrystal : TierCrystal) * bonus)
+                G.Give(got, Data.Crystal, 1);
+            if (!field && Catalog.Loaded)
+            {
+                var mats = Catalog.Data.Materials.Where(m => m.Dungeon == dungeon && !m.Boss).ToList();
+                for (int grade = 1; grade <= 3; grade++)
+                {
+                    var pool = mats.Where(m => m.Grade == grade).ToList();
+                    if (pool.Count == 0 || G.Rand(g) >= TierMonster[grade - 1] * bonus) continue;
+                    G.Give(got, pool[(int)(G.Rand(g) * pool.Count)].Id, grade == 3 ? 1 : 1 + (int)(G.Rand(g) * 2));
+                }
+            }
+            return got;
+        }
 
         /// <summary>這個地城的魔物素材（物件目錄裡標了 dungeon 的）；首領優先掉 boss 標記的</summary>
         public static string[] MonsterMats(int dungeon, bool boss)
