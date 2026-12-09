@@ -94,6 +94,7 @@ namespace BorderLord.App
             ["gate"] = new Tile(16, 21),
             ["east"] = new Tile(28, 10),
             ["north"] = new Tile(12, 0),
+            ["south"] = new Tile(7, 21),
             ["west"] = new Tile(1, 11),
         };
 

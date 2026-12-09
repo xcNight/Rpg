@@ -248,8 +248,8 @@ namespace BorderLord.Core
         public const string Meadow = "meadow", Forest = "forest", Wastes = "wastes";
         public static readonly Dictionary<string, FieldInfo> Fields = new Dictionary<string, FieldInfo>
         {
-            [Meadow] = new FieldInfo { Name = "東邊草原", Icon = "🌾", Exit = "east", Fame = 0, Min = 1, Max = 4, Drops = new[] { Herb, Hide, Ore } },
-            [Forest] = new FieldInfo { Name = "北方森林", Icon = "🌲", Exit = "north", Fame = 40, Min = 4, Max = 8, Drops = new[] { Herb, Hide, Ore, Bone } },
+            [Meadow] = new FieldInfo { Name = "南邊草原", Icon = "🌾", Exit = "south", Fame = 0, Min = 1, Max = 4, Drops = new[] { Herb, Hide, Ore } },
+            [Forest] = new FieldInfo { Name = "東邊森林", Icon = "🌲", Exit = "east", Fame = 40, Min = 4, Max = 8, Drops = new[] { Herb, Hide, Ore, Bone } },
             [Wastes] = new FieldInfo { Name = "西側荒地", Icon = "🪨", Exit = "west", Fame = 120, Min = 8, Max = 13, Drops = new[] { Ore, Bone, Crystal, Hide } },
         };
         public static readonly string[] FieldList = { Meadow, Forest, Wastes };

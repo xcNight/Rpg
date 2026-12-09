@@ -72,12 +72,13 @@ namespace BorderLord.Core
             public List<Tile> Path;
         }
 
-        /// <summary>城鎮的出口：gate（南門，往地城）、east、north、west（往練怪區）</summary>
+        /// <summary>城鎮的出口：gate（南門，往地城）、south（南邊的小路，往草原）、east、north、west（往練怪區）</summary>
         public static readonly Dictionary<string, Exit> Exits = new Dictionary<string, Exit>
         {
             ["gate"] = new Exit { Edge = new Tile(15, TownH - 1), Path = Line(new Tile(15, Y1 + 1), new Tile(15, TownH - 1)) },
             ["east"] = new Exit { Edge = new Tile(TownW - 1, 11), Path = Line(new Tile(X1 + 1, 11), new Tile(TownW - 1, 11)) },
             ["north"] = new Exit { Edge = new Tile(11, 0), Path = Line(new Tile(11, 0), new Tile(11, Y0 - 1)) },
+            ["south"] = new Exit { Edge = new Tile(8, TownH - 1), Path = Line(new Tile(8, Y1 + 1), new Tile(8, TownH - 1)) },
             ["west"] = new Exit { Edge = new Tile(0, 12), Path = Line(new Tile(0, 12), new Tile(X0 - 1, 12)) },
         };
 
@@ -105,6 +106,7 @@ namespace BorderLord.Core
             for (int y = Y0; y <= Y1; y++) o.Add(TileIndex(15, y));
             for (int y = 11; y <= 12; y++) o.Add(TileIndex(X0, y));
             for (int y = Y0; y <= 11; y++) o.Add(TileIndex(11, y));
+            for (int y = 11; y <= Y1; y++) o.Add(TileIndex(8, y));
             return o.Distinct().OrderBy(i => i).ToList();
         }
 
@@ -284,6 +286,7 @@ namespace BorderLord.Core
             var exit = Data.Fields[f].Exit;
             if (exit == "east") return new Tile(0, 8);
             if (exit == "west") return new Tile(FieldW - 1, 8);
+            if (exit == "south") return new Tile(13, 0);
             return new Tile(13, FieldH - 1);
         }
         public const int ArenaW = 18, ArenaH = 10;

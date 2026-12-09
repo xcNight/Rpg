@@ -388,7 +388,7 @@ namespace BorderLord.App
             var path = new HashSet<(int, int)>();
             for (int k = 0; k < 4; k++)
             {
-                var t = dir == "east" ? new Tile(ent.X + k, ent.Y) : dir == "west" ? new Tile(ent.X - k, ent.Y) : new Tile(ent.X, ent.Y - k);
+                var t = dir == "east" ? new Tile(ent.X + k, ent.Y) : dir == "west" ? new Tile(ent.X - k, ent.Y) : dir == "south" ? new Tile(ent.X, ent.Y + k) : new Tile(ent.X, ent.Y - k);
                 path.Add((t.X, t.Y));
             }
             foreach (var t in path) DirtTile(p, t.Item1, t.Item2, (x, y) => path.Contains((x, y)) || x < 0 || y < 0 || x >= World.FieldW || y >= World.FieldH, s.Dirt);

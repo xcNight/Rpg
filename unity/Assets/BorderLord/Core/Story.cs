@@ -236,9 +236,9 @@ namespace BorderLord.Core
                 {
                     N("第一章　站穩腳步"),
                     L("消息傳得真快，這幾天鎮上多了不少冒險者。"),
-                    L("不過有件事讓我很頭痛：商隊說北邊森林的路上有巨熊出沒，貨都運不進來了。"),
+                    L("不過有件事讓我很頭痛：商隊說東邊森林的路上有巨熊出沒，貨都運不進來了。"),
                     L("你們公會不是很會找東西嗎？派人去查清楚，熊到底躲在哪裡。"),
-                    N("在「地城」面板雇用偵察兵，派到北方森林探查。找到地城之後，才能交給冒險團隊或自己出征。"),
+                    N("在「地城」面板雇用偵察兵，派到東邊森林探查。找到地城之後，才能交給冒險團隊或自己出征。"),
                 },
             },
             new StoryScene
@@ -640,7 +640,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_scout",
-                Text = g => "雇用偵察兵，在北方森林找到熊的巢穴",
+                Text = g => "雇用偵察兵，在東邊森林找到熊的巢穴",
                 Show = g => SeenScene(g, "ch1_start"),
                 Done = g => g.Discovered >= 2,
             },
@@ -710,7 +710,7 @@ namespace BorderLord.Core
             new Objective
             {
                 Id = "o_tomb_find",
-                Text = g => "派偵察兵到北方森林，追查骷髏兵的來源",
+                Text = g => "派偵察兵到東邊森林，追查骷髏兵的來源",
                 Show = g => SeenScene(g, "first_raid_done"),
                 Done = g => g.Discovered >= 4,
             },
