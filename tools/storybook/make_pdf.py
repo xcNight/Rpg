@@ -307,6 +307,23 @@ story.append(table([
 ], [32 * mm, 28 * mm, 102 * mm]))
 story.append(PageBreak())
 
+# 作者的手繪地圖（tools/storybook/maps/，上為北）
+MAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "maps")
+story.append(P("作者的手繪地圖", "h2"))
+for f, cap in [("1_factions", "勢力圖：永夜之地、守望荒原、三冠共和國、艾爾德蘭王國、瓦倫王國、梅瑞亞自由聯邦"),
+               ("2_towns", "城鎮圖：各國的城鎮與分區"),
+               ("3_terrain", "地形圖：草地、森林、山脈、沙漠"),
+               ("4_water", "水圖：河流與湖泊"),
+               ("5_sea_mist", "海與迷霧圖：深藍的波紋是海，淺藍的捲紋是迷霧")]:
+    path = os.path.join(MAPS, f + ".jpg")
+    if not os.path.exists(path):
+        continue
+    from PIL import Image as PILImage
+    w, h = PILImage.open(path).size
+    width = 150 * mm
+    story.append(KeepTogether([Image(path, width=width, height=width * h / w), P(cap, "small"), Spacer(1, 6)]))
+story.append(PageBreak())
+
 # 二、角色
 story += [P("二、角色一覽", "h1"),
           P("頭像是遊戲目前用程式畫的暫代圖，之後換成正式的劇情立繪（建議 128×128 以上）。", "small"), Spacer(1, 6)]
