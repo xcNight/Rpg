@@ -1,0 +1,441 @@
+// 第二版第五階段（5a）：商會、城鎮行情與跑商。
+// 城鎮資料：Resources/Data/regions.json。沒在看的城鎮不做即時模擬，只算行情與每天結算的商隊。
+// 規則（見 docs/系統設計-第二版.md 第十七節）：
+// - 成立商會：領主核發執照（第二章結尾之後）、公會 C 級以上、金庫 30 萬艾格爾；登記費 5 萬。名字固定「白帆商會」。
+// - 商會等級 1～5：決定能去的城鎮、商隊的載量與同時出發的數量。等級 5 要邊境特許狀（charter 旗標）。
+// - 跑商：選城鎮、帶貨去賣、開單在當地採購；路上每天有遇襲的風險，可以派公會的團隊護衛（護衛期間不在鎮上）。
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Newtonsoft.Json;
+
+namespace BorderLord.Core
+{
+    public sealed class TownDef
+    {
+        public string Id, Name, Region, Desc;
+        /// <summary>從霜溪鎮出發要走幾天（單程）</summary>
+        public int Days;
+        /// <summary>要幾級商會才能去</summary>
+        public int CommerceLv = 1;
+        /// <summary>繁榮度 1～5：越繁榮，收購價越好</summary>
+        public int Prosperity = 1;
+        /// <summary>通行稅：在當地買賣的金額抽幾成</summary>
+        public double Toll;
+        /// <summary>缺貨、願意出高價的素材分類（礦石、食材……）</summary>
+        public List<string> Wants = new List<string>();
+    }
+
+    public sealed class RegionData
+    {
+        public List<TownDef> Towns = new List<TownDef>();
+    }
+
+    /// <summary>一支商隊</summary>
+    public sealed class Caravan
+    {
+        public int Id;
+        public string Town;
+        /// <summary>going 去程、back 回程</summary>
+        public string Phase = "going";
+        /// <summary>出發的日子、抵達目的地的日子、回到霜溪鎮的日子</summary>
+        public int Departed, Arrive, Return;
+        /// <summary>帶去賣的貨</summary>
+        public Dictionary<string, int> Out = new Dictionary<string, int>();
+        /// <summary>要在當地買的東西（素材或書）</summary>
+        public Dictionary<string, int> Order = new Dictionary<string, int>();
+        /// <summary>買到、要帶回來的東西</summary>
+        public Dictionary<string, int> Cargo = new Dictionary<string, int>();
+        /// <summary>護衛的團隊（0 代表沒有護衛）與隊員</summary>
+        public int Escort;
+        public List<int> Guards = new List<int>();
+        public int Sold, Spent, Fees;
+        public List<string> Lines = new List<string>();
+    }
+
+    public sealed class CommerceState
+    {
+        public string Name = "白帆商會";
+        public int Lv = 1;
+        /// <summary>商會經驗：跑商的買賣金額累積</summary>
+        public int Xp;
+        public int Founded;
+        public List<Caravan> Caravans = new List<Caravan>();
+        /// <summary>城鎮 → 素材 → 最近的買賣壓力（買了漲、賣了跌，每天回穩）</summary>
+        public Dictionary<string, Dictionary<string, double>> Pressure = new Dictionary<string, Dictionary<string, double>>();
+        /// <summary>跑完的商隊紀錄（最新的在前面，最多 30 筆）</summary>
+        public List<Report> Reports = new List<Report>();
+        public int Trips, Profit;
+    }
+
+    public static class Commerce
+    {
+        public static RegionData Data { get; private set; } = new RegionData();
+        static Dictionary<string, TownDef> towns = new Dictionary<string, TownDef>();
+
+        public const string Home = "frost";
+        public const int FoundGold = 300000, FoundFee = 50000, FoundRank = 2;
+        /// <summary>商會升級要的經驗（升到 2、3、4、5 級）</summary>
+        public static readonly int[] LvXp = { 0, 100, 400, 1200, 3000 };
+        /// <summary>商隊每天的花費（車伕、馬車、糧食）</summary>
+        public const int CaravanDayCost = 10 * BorderLord.Core.Data.K;
+        /// <summary>護衛每人每天的酬勞（給冒險者）</summary>
+        public const int GuardDayPay = 2 * BorderLord.Core.Data.K;
+        /// <summary>每走一天遇襲的機率</summary>
+        public const double AmbushPerDay = 0.03;
+
+        public static void Load(string json)
+        {
+            var d = JsonConvert.DeserializeObject<RegionData>(json, new JsonSerializerSettings
+            {
+                MissingMemberHandling = MissingMemberHandling.Error,
+                ContractResolver = new Newtonsoft.Json.Serialization.DefaultContractResolver { NamingStrategy = new Newtonsoft.Json.Serialization.CamelCaseNamingStrategy() },
+            });
+            var err = Validate(d);
+            if (err.Count > 0) throw new FormatException("城鎮資料有錯：\n" + string.Join("\n", err));
+            Data = d;
+            towns = d.Towns.ToDictionary(t => t.Id);
+        }
+
+        public static List<string> Validate(RegionData d)
+        {
+            var err = new List<string>();
+            foreach (var x in d.Towns.GroupBy(t => t.Id).Where(x => x.Count() > 1)) err.Add($"城鎮代號重複：{x.Key}");
+            if (!d.Towns.Any(t => t.Id == Home)) err.Add("缺少霜溪鎮（frost）");
+            var cats = new HashSet<string>(Catalog.Loaded ? Catalog.Data.Materials.Select(m => m.Category) : Enumerable.Empty<string>());
+            foreach (var t in d.Towns)
+            {
+                if (t.Id != Home && t.Days <= 0) err.Add($"城鎮 {t.Id} 的路程要大於 0");
+                if (t.CommerceLv < 1 || t.CommerceLv > 5) err.Add($"城鎮 {t.Id} 的商會等級要在 1～5");
+                if (t.Toll < 0 || t.Toll > 0.5) err.Add($"城鎮 {t.Id} 的通行稅要在 0～0.5");
+                foreach (var w in t.Wants) if (cats.Count > 0 && !cats.Contains(w)) err.Add($"城鎮 {t.Id} 的需求分類 {w} 不認得");
+            }
+            return err;
+        }
+
+        public static TownDef Town(string id) => towns.TryGetValue(id ?? "", out var t) ? t : null;
+        public static IEnumerable<TownDef> Abroad() => Data.Towns.Where(t => t.Id != Home);
+
+        // ── 成立與等級 ──
+        public static bool Licensed(Game g) => g.Story.Flags.Contains("commerce_license") || g.Story.Seen.Contains("ch2_end");
+        public static bool Founded(Game g) => g.Commerce != null;
+
+        public static string WhyNotFound(Game g)
+        {
+            if (Founded(g)) return "已經成立了";
+            if (!Licensed(g)) return "領主還沒核發商會執照（第二章結尾之後）";
+            if (Growth.RankIndex(g) < FoundRank) return $"公會要 C 級（現在 {Growth.Rank(g)} 級）";
+            if (g.Gold < FoundGold) return $"金庫要有 {G.Money(FoundGold)}";
+            return null;
+        }
+
+        public static void Found(Game g)
+        {
+            if (WhyNotFound(g) != null) return;
+            g.Gold -= FoundFee;
+            Books.Out(g, Books.Other, FoundFee);
+            g.Commerce = new CommerceState { Founded = g.Day };
+            if (!g.Story.Flags.Contains("commerce")) g.Story.Flags.Add("commerce");
+            G.AddLog(g, $"⛵ 白帆商會成立了（登記費 {G.Money(FoundFee)}）。霜溪鎮的屋頂上，又掛起了白帆。");
+        }
+
+        public static int MaxLv(Game g) => g.Story.Flags.Contains("charter") ? 5 : 4;
+
+        public static void AddXp(Game g, int xp)
+        {
+            var c = g.Commerce;
+            if (c == null || xp <= 0) return;
+            c.Xp += xp;
+            while (c.Lv < MaxLv(g) && c.Xp >= LvXp[c.Lv])
+            {
+                c.Lv++;
+                var open = Abroad().Where(t => t.CommerceLv == c.Lv).Select(t => t.Name).ToList();
+                G.AddLog(g, $"⛵ 白帆商會升到 {c.Lv} 級！" + (open.Count > 0 ? $"可以跑商到{string.Join("、", open)}。" : ""));
+            }
+        }
+
+        /// <summary>商隊的載量（素材、書的件數）</summary>
+        public static int Capacity(Game g) => 20 + 20 * ((g.Commerce?.Lv ?? 1) - 1);
+        /// <summary>同時能出發幾支商隊</summary>
+        public static int MaxCaravans(Game g) => 1 + ((g.Commerce?.Lv ?? 1) - 1) / 2;
+
+        public static bool CanVisit(Game g, TownDef t) => g.Commerce != null && t.Id != Home && t.CommerceLv <= g.Commerce.Lv;
+
+        // ── 行情 ──
+        static double Pressure(Game g, string town, string mat) =>
+            g.Commerce != null && g.Commerce.Pressure.TryGetValue(town, out var p) && p.TryGetValue(mat, out var v) ? v : 0;
+
+        static void Push(Game g, string town, string mat, double n)
+        {
+            if (!g.Commerce.Pressure.TryGetValue(town, out var p)) g.Commerce.Pressure[town] = p = new Dictionary<string, double>();
+            p[mat] = (p.TryGetValue(mat, out var v) ? v : 0) + n;
+        }
+
+        static bool Local(MaterialDef m, TownDef t) => m.Regions.Count == 0 || m.Regions.Contains(t.Region);
+
+        /// <summary>這座城鎮賣不賣這種素材（當地的產物；地城的魔物素材不賣）</summary>
+        public static bool Sells(MaterialDef m, TownDef t) => m != null && t.Id != Home && Local(m, t) && m.Dungeon < 0;
+
+        /// <summary>在這座城鎮買一份的價格（不含通行稅）；不賣回傳 0</summary>
+        public static int BuyPrice(Game g, string mat, TownDef t)
+        {
+            var m = Catalog.Material(mat);
+            if (!Sells(m, t)) return 0;
+            double p = m.Price * (m.Regions.Count == 0 ? 1.0 : 0.8) * (1 + 0.03 * Math.Max(0, Pressure(g, t.Id, mat)));
+            return Math.Max(1, (int)Math.Round(p));
+        }
+
+        /// <summary>在這座城鎮賣一份能拿多少（不含通行稅）</summary>
+        public static int SellPrice(Game g, string mat, TownDef t)
+        {
+            var m = Catalog.Material(mat);
+            if (m == null || t.Id == Home) return 0;
+            double p = Local(m, t) ? m.Price * 0.6
+                : m.Price * (1 + 0.05 * t.Days + (t.Wants.Contains(m.Category) ? 0.3 : 0)) * (0.9 + 0.05 * t.Prosperity);
+            p *= Math.Max(0.4, 1 - 0.03 * Math.Max(0, -Pressure(g, t.Id, mat)));
+            return Math.Max(1, (int)Math.Round(p));
+        }
+
+        /// <summary>這座城鎮的書店賣的書（王都的書店：found 有 bookstore 的書）</summary>
+        public static IEnumerable<ItemDef> BookstoreBooks(TownDef t) => t.Id == "sola" ? Reading.BooksFrom("bookstore") : Enumerable.Empty<ItemDef>();
+
+        /// <summary>單一東西（素材或書）在這座城鎮的買價</summary>
+        public static int OrderPrice(Game g, string id, TownDef t)
+        {
+            var book = Catalog.Item(id);
+            if (book != null && book.Kind == "book") return BookstoreBooks(t).Any(b => b.Id == id) ? book.Price : 0;
+            return BuyPrice(g, id, t);
+        }
+
+        /// <summary>每天回穩：買賣壓力少掉兩成</summary>
+        public static void Calm(Game g)
+        {
+            if (g.Commerce == null) return;
+            foreach (var p in g.Commerce.Pressure.Values)
+                foreach (var k in p.Keys.ToList())
+                {
+                    p[k] *= 0.8;
+                    if (Math.Abs(p[k]) < 0.3) p.Remove(k);
+                }
+        }
+
+        // ── 商隊 ──
+        public static HashSet<int> GuardIds(Game g) => new HashSet<int>(g.Commerce?.Caravans.SelectMany(c => c.Guards) ?? Enumerable.Empty<int>());
+
+        /// <summary>出一趟的預估花費：車隊每天的花費 × 來回天數</summary>
+        public static int TripCost(TownDef t) => CaravanDayCost * t.Days * 2;
+
+        public static string WhyNotSend(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam)
+        {
+            if (g.Commerce == null) return "還沒成立商會";
+            var t = Town(town);
+            if (t == null || t.Id == Home) return "沒有這座城鎮";
+            if (!CanVisit(g, t)) return $"商會要 {t.CommerceLv} 級才能去{t.Name}";
+            if (g.Commerce.Caravans.Count >= MaxCaravans(g)) return $"同時最多 {MaxCaravans(g)} 支商隊";
+            int load = outGoods.Values.Sum() + order.Values.Sum();
+            if (load <= 0) return "商隊沒有要賣也沒有要買的東西";
+            if (outGoods.Values.Any(n => n < 0) || order.Values.Any(n => n < 0)) return "數量不對";
+            if (outGoods.Values.Sum() > Capacity(g) || order.Values.Sum() > Capacity(g)) return $"一趟最多載 {Capacity(g)} 件";
+            foreach (var kv in outGoods) if (G.Get(g.Items, kv.Key) < kv.Value) return $"倉庫的{BorderLord.Core.Data.Mats[kv.Key].Name}不夠";
+            foreach (var kv in order) if (OrderPrice(g, kv.Key, t) <= 0) return $"{t.Name}買不到這個";
+            if (g.Gold < TripCost(t)) return $"艾格爾不夠付商隊的花費（{G.Money(TripCost(t))}）";
+            if (escortTeam != 0)
+            {
+                var team = G.TeamOf(g, escortTeam);
+                if (team == null) return "沒有這個團隊";
+                var busy = G.BusyIds(g);
+                if (team.Members.Any(id => busy.Contains(id))) return "這個團隊有人正在出征或護衛";
+            }
+            return null;
+        }
+
+        public static Caravan Send(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam)
+        {
+            if (WhyNotSend(g, town, outGoods, order, escortTeam) != null) return null;
+            var t = Town(town);
+            var c = new Caravan
+            {
+                Id = g.NextId++, Town = town, Departed = g.Day, Arrive = g.Day + t.Days, Return = g.Day + 2 * t.Days,
+                Out = outGoods.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value),
+                Order = order.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value),
+                Escort = escortTeam,
+            };
+            if (escortTeam != 0) c.Guards.AddRange(G.TeamOf(g, escortTeam).Members);
+            G.Take(g, c.Out);
+            int cost = TripCost(t);
+            g.Gold -= cost;
+            c.Fees += cost;
+            Books.Out(g, Books.Caravan, cost);
+            g.Commerce.Caravans.Add(c);
+            G.AddLog(g, $"⛵ 商隊出發前往{t.Name}（{t.Days} 天後抵達）" + (c.Guards.Count > 0 ? $"，由{G.TeamOf(g, escortTeam).Name}護衛。" : "，沒有護衛。"));
+            return c;
+        }
+
+        /// <summary>護衛的戰力：隊員戰力加總</summary>
+        static double GuardPower(Game g, Caravan c) => c.Guards.Select(id => G.Member(g, id)).Where(m => m != null).Sum(m => (double)G.Power(m));
+
+        /// <summary>走一段路（去程或回程）：每天有機會遇襲；有護衛時看戰力打不打得贏</summary>
+        static void Travel(Game g, Caravan c, TownDef t, Dictionary<string, int> goods)
+        {
+            double chance = 1 - Math.Pow(1 - AmbushPerDay, t.Days);
+            if (G.Rand(g) >= chance) return;
+            double need = 30 + 25 * t.CommerceLv;
+            double power = GuardPower(g, c);
+            if (power > 0 && G.Rand(g) < Math.Min(0.95, power / need))
+            {
+                c.Lines.Add("路上遇到盜匪，被護衛打退了。");
+                foreach (var m in c.Guards.Select(id => G.Member(g, id)).Where(m => m != null))
+                {
+                    m.Hp = Math.Max(1, m.Hp - G.MaxHp(m) * (0.1 + 0.2 * G.Rand(g)));
+                    G.GainXp(m, 4 * t.CommerceLv + t.Days);
+                }
+                return;
+            }
+            double loss = power > 0 ? 0.2 : 0.4;
+            var lost = new List<string>();
+            foreach (var k in goods.Keys.ToList())
+            {
+                int n = (int)Math.Round(goods[k] * loss);
+                if (n <= 0) continue;
+                goods[k] -= n;
+                lost.Add($"{NameOf(k)} {n}");
+            }
+            c.Lines.Add(power > 0 ? $"遇到盜匪，護衛沒能擋下，被搶走：{(lost.Count > 0 ? string.Join("、", lost) : "一點盤纏")}。" : $"遇到盜匪，沒有護衛，被搶走：{(lost.Count > 0 ? string.Join("、", lost) : "一點盤纏")}。");
+        }
+
+        public static string NameOf(string id) => Catalog.Item(id)?.Name ?? (BorderLord.Core.Data.Mats.TryGetValue(id, out var m) ? m.Name : id);
+
+        /// <summary>每天結帳時：商隊抵達、交易、回到霜溪鎮</summary>
+        public static void Daily(Game g, List<string> log)
+        {
+            var c0 = g.Commerce;
+            if (c0 == null) return;
+            Calm(g);
+            foreach (var c in c0.Caravans.ToList())
+            {
+                var t = Town(c.Town);
+                if (t == null) { c0.Caravans.Remove(c); continue; }
+                if (c.Phase == "going" && g.Day >= c.Arrive)
+                {
+                    Travel(g, c, t, c.Out);
+                    Trade(g, c, t);
+                    c.Phase = "back";
+                    log.Add($"⛵ 商隊到了{t.Name}：賣出 {G.Money(c.Sold)}、買進 {G.Money(c.Spent)}。");
+                }
+                else if (c.Phase == "back" && g.Day >= c.Return)
+                {
+                    Travel(g, c, t, c.Cargo);
+                    Finish(g, c, t, log);
+                }
+            }
+        }
+
+        static void Trade(Game g, Caravan c, TownDef t)
+        {
+            // 賣：一份一份賣，越賣越便宜
+            foreach (var kv in c.Out.ToList())
+            {
+                for (int i = 0; i < kv.Value; i++)
+                {
+                    int p = SellPrice(g, kv.Key, t);
+                    int tax = (int)Math.Round(p * t.Toll);
+                    c.Sold += p - tax;
+                    c.Fees += tax;
+                    Push(g, t.Id, kv.Key, -1);
+                }
+                c.Out[kv.Key] = 0;
+            }
+            if (c.Sold > 0)
+            {
+                g.Gold += c.Sold;
+                Books.In(g, Books.CaravanSales, c.Sold);
+            }
+            // 買：照訂單，錢不夠就少買
+            foreach (var kv in c.Order)
+            {
+                int got = 0;
+                for (int i = 0; i < kv.Value; i++)
+                {
+                    int p = OrderPrice(g, kv.Key, t);
+                    int cost = p + (int)Math.Round(p * t.Toll);
+                    if (p <= 0 || g.Gold < cost) break;
+                    g.Gold -= cost;
+                    c.Spent += p;
+                    c.Fees += cost - p;
+                    if (Catalog.Item(kv.Key)?.Kind != "book") Push(g, t.Id, kv.Key, 1);
+                    got++;
+                }
+                if (got > 0) G.Give(c.Cargo, kv.Key, got);
+                if (got < kv.Value) c.Lines.Add($"{NameOf(kv.Key)}只買到 {got} 份（錢不夠）。");
+            }
+            if (c.Spent > 0) Books.Out(g, Books.CaravanBuy, c.Spent);
+        }
+
+        static void Finish(Game g, Caravan c, TownDef t, List<string> log)
+        {
+            g.Commerce.Caravans.Remove(c);
+            foreach (var kv in c.Cargo.Where(kv => kv.Value > 0))
+            {
+                if (Catalog.Item(kv.Key)?.Kind == "book") for (int i = 0; i < kv.Value; i++) Reading.AddToShelf(g, kv.Key, null, "");
+                else G.Give(g.Items, kv.Key, kv.Value);
+            }
+            // 護衛的酬勞：每人每天
+            int pay = 0;
+            foreach (var m in c.Guards.Select(id => G.Member(g, id)).Where(m => m != null))
+            {
+                int p = GuardDayPay * t.Days * 2;
+                if (g.Gold < p) break;
+                g.Gold -= p;
+                m.Gold += p;
+                pay += p;
+            }
+            if (pay > 0) Books.Out(g, Books.Caravan, pay);
+            c.Fees += pay;
+            int profit = c.Sold - c.Spent - c.Fees;
+            g.Commerce.Trips++;
+            g.Commerce.Profit += profit;
+            AddXp(g, (c.Sold + c.Spent) / 1000 + 2);
+            var r = new Report { Day = g.Day, Title = $"商隊從{t.Name}回來了", Good = c.Lines.All(l => !l.Contains("被搶")) };
+            r.Lines.Add($"賣出 {G.Money(c.Sold)}、買進 {G.Money(c.Spent)}、花費 {G.Money(c.Fees)}（車隊、通行稅、護衛）。");
+            string got = string.Join("、", c.Cargo.Where(kv => kv.Value > 0).Select(kv => $"{NameOf(kv.Key)} {kv.Value}"));
+            if (got.Length > 0) r.Lines.Add("帶回：" + got + "。");
+            r.Lines.AddRange(c.Lines);
+            g.Commerce.Reports.Insert(0, r);
+            if (g.Commerce.Reports.Count > 30) g.Commerce.Reports.RemoveRange(30, g.Commerce.Reports.Count - 30);
+            log.Add($"⛵ 商隊從{t.Name}回來了" + (got.Length > 0 ? $"，帶回 {got}" : "") + "。");
+        }
+
+        // ── 給機器人 ──
+        /// <summary>機器人：條件到了就成立商會；有空的商隊就去最近能去的地方，把魔物素材賣掉、買回當地的特產</summary>
+        public static void BotPlay(Game g)
+        {
+            if (g.Commerce == null)
+            {
+                if (WhyNotFound(g) == null && g.Gold > FoundGold + 20000) Found(g);
+                return;
+            }
+            if (g.Commerce.Caravans.Count >= MaxCaravans(g)) return;
+            var t = Abroad().Where(x => CanVisit(g, x)).OrderByDescending(x => x.CommerceLv).ThenBy(x => x.Days).FirstOrDefault();
+            if (t == null || g.Gold < TripCost(t) * 3) return;
+            int cap = Capacity(g);
+            var outGoods = new Dictionary<string, int>();
+            foreach (var m in Catalog.Data.Materials.Where(m => m.Dungeon >= 0).OrderByDescending(m => SellPrice(g, m.Id, t)))
+            {
+                int n = Math.Min(G.Get(g.Items, m.Id), cap - outGoods.Values.Sum());
+                if (n > 0) outGoods[m.Id] = n;
+            }
+            var order = new Dictionary<string, int>();
+            int budget = g.Gold / 4;
+            foreach (var m in Catalog.Data.Materials.Where(m => Sells(m, t) && m.Regions.Count > 0))
+            {
+                int p = BuyPrice(g, m.Id, t);
+                int n = Math.Min(5, Math.Min(cap - order.Values.Sum(), budget / Math.Max(1, p)));
+                if (n <= 0) continue;
+                order[m.Id] = n;
+                budget -= n * p;
+            }
+            if (outGoods.Count == 0 && order.Count == 0) return;
+            Send(g, t.Id, outGoods, order, 0);
+        }
+    }
+}

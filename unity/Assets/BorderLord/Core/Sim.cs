@@ -257,6 +257,7 @@ namespace BorderLord.Core
         /// <summary>這個成員現在應該在城鎮裡（沒出征，或正要走出城門）</summary>
         public static bool BelongsInTown(Game g, int id)
         {
+            if (Commerce.GuardIds(g).Contains(id)) return false; // 商隊護衛：不在鎮上
             foreach (var e in g.Expeditions)
             {
                 if (!e.Party.Contains(id)) continue;
@@ -290,8 +291,8 @@ namespace BorderLord.Core
                 }
                 else
                 {
-                    var e = g.Expeditions.First(x => x.Party.Contains(m.Id));
-                    bool inFight = e.Phase == Phase.Fight;
+                    var e = g.Expeditions.FirstOrDefault(x => x.Party.Contains(m.Id));
+                    bool inFight = e != null && e.Phase == Phase.Fight;
                     if (u != null && (!inFight || u.Scene != DungeonScene(e))) live.Units.Remove(u);
                 }
             }

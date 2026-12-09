@@ -326,6 +326,8 @@ namespace BorderLord.Core
         public Dictionary<string, int> BuyPrice = new Dictionary<string, int>();
         /// <summary>公會書架上的書（書的代號 → 本數）</summary>
         public Dictionary<string, int> Shelf = new Dictionary<string, int>();
+        /// <summary>白帆商會（還沒成立是 null）</summary>
+        public CommerceState Commerce;
         /// <summary>每個崗位累積的工作量（滿 1 處理一件）</summary>
         public Dictionary<string, double> PostWork = new Dictionary<string, double>();
         /// <summary>招標滿 Guild.BidHours 小時後自動決標</summary>
@@ -560,9 +562,10 @@ namespace BorderLord.Core
             return best;
         }
         /// <summary>已經編進遠征隊的人（含還在集合中的）</summary>
-        public static HashSet<int> BusyIds(Game g) => new HashSet<int>(g.Expeditions.SelectMany(e => e.Party));
+        /// <summary>有任務在身的人：遠征隊員、商隊護衛</summary>
+        public static HashSet<int> BusyIds(Game g) => new HashSet<int>(g.Expeditions.SelectMany(e => e.Party).Concat(Commerce.GuardIds(g)));
         /// <summary>已經離開城鎮的遠征隊員（集合中的人還在鎮上）</summary>
-        public static HashSet<int> AwayIds(Game g) => new HashSet<int>(g.Expeditions.Where(e => e.Phase != Phase.Gather).SelectMany(e => e.Party));
+        public static HashSet<int> AwayIds(Game g) => new HashSet<int>(g.Expeditions.Where(e => e.Phase != Phase.Gather).SelectMany(e => e.Party).Concat(Commerce.GuardIds(g)));
         public static Adventurer Master(Game g) => g.Members.First(m => m.Id == MasterId);
         public static Adventurer Member(Game g, int id) => g.Members.FirstOrDefault(m => m.Id == id);
         public static bool MasterAvailable(Game g) => !BusyIds(g).Contains(MasterId) && g.MasterOutUntil < g.Day;
