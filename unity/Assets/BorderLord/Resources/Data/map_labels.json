@@ -5,7 +5,7 @@
       "name": "永夜之地",
       "map": "world",
       "kind": "country",
-      "x": 0.5,
+      "x": 0.52,
       "y": 0.07,
       "size": "large"
     },
@@ -14,8 +14,8 @@
       "name": "艾爾德蘭王國",
       "map": "world",
       "kind": "country",
-      "x": 0.68,
-      "y": 0.26,
+      "x": 0.69,
+      "y": 0.395,
       "size": "large"
     },
     {
@@ -23,8 +23,8 @@
       "name": "三冠共和國",
       "map": "world",
       "kind": "country",
-      "x": 0.45,
-      "y": 0.37,
+      "x": 0.43,
+      "y": 0.36,
       "size": "large"
     },
     {
@@ -32,8 +32,8 @@
       "name": "瓦倫王國",
       "map": "world",
       "kind": "country",
-      "x": 0.85,
-      "y": 0.4,
+      "x": 0.86,
+      "y": 0.34,
       "size": "large"
     },
     {
@@ -41,8 +41,8 @@
       "name": "梅瑞亞自由聯邦",
       "map": "world",
       "kind": "country",
-      "x": 0.66,
-      "y": 0.75,
+      "x": 0.73,
+      "y": 0.83,
       "size": "large"
     },
     {
@@ -50,31 +50,31 @@
       "name": "守望荒原",
       "map": "world",
       "kind": "region",
-      "x": 0.47,
-      "y": 0.155
+      "x": 0.555,
+      "y": 0.19
     },
     {
       "id": "ista",
       "name": "伊斯塔",
       "map": "world",
       "kind": "region",
-      "x": 0.32,
-      "y": 0.38
+      "x": 0.27,
+      "y": 0.4
     },
     {
       "id": "loven",
       "name": "洛文",
       "map": "world",
       "kind": "region",
-      "x": 0.41,
-      "y": 0.47
+      "x": 0.39,
+      "y": 0.5
     },
     {
       "id": "coldridge",
       "name": "寒脊山脈",
       "map": "world",
       "kind": "landmark",
-      "x": 0.58,
+      "x": 0.585,
       "y": 0.115
     },
     {
@@ -82,96 +82,88 @@
       "name": "灰石山脈",
       "map": "world",
       "kind": "landmark",
-      "x": 0.35,
-      "y": 0.45
+      "x": 0.32,
+      "y": 0.47
     },
     {
       "id": "whisper_wood",
       "name": "低語森林",
       "map": "world",
       "kind": "landmark",
-      "x": 0.35,
-      "y": 0.24
+      "x": 0.345,
+      "y": 0.27
     },
     {
       "id": "thousand_brooks",
       "name": "千溪平原",
       "map": "world",
       "kind": "landmark",
-      "x": 0.24,
-      "y": 0.43
+      "x": 0.22,
+      "y": 0.52
     },
     {
       "id": "mirror_lake",
       "name": "鏡湖",
       "map": "world",
       "kind": "landmark",
-      "x": 0.86,
-      "y": 0.47
+      "x": 0.84,
+      "y": 0.52
     },
     {
       "id": "ironwall_mts",
       "name": "鐵壁山脈",
       "map": "world",
       "kind": "landmark",
-      "x": 0.93,
-      "y": 0.22
-    },
-    {
-      "id": "border_river",
-      "name": "界河",
-      "map": "world",
-      "kind": "landmark",
-      "x": 0.76,
-      "y": 0.44
+      "x": 0.91,
+      "y": 0.24
     },
     {
       "id": "no_mans_sands",
       "name": "無主砂原",
       "map": "world",
       "kind": "landmark",
-      "x": 0.72,
-      "y": 0.59
+      "x": 0.76,
+      "y": 0.6
     },
     {
       "id": "mistedge_hills",
       "name": "霧邊群山",
       "map": "world",
       "kind": "landmark",
-      "x": 0.89,
-      "y": 0.82
+      "x": 0.87,
+      "y": 0.86
     },
     {
       "id": "verdant_wood",
       "name": "翠蔭林",
       "map": "world",
       "kind": "landmark",
-      "x": 0.5,
-      "y": 0.83
+      "x": 0.49,
+      "y": 0.82
     },
     {
       "id": "golden_plain",
       "name": "金穗平原",
       "map": "world",
       "kind": "landmark",
-      "x": 0.72,
-      "y": 0.85
+      "x": 0.61,
+      "y": 0.775
     },
     {
       "id": "south_wilds",
       "name": "南境原野",
       "map": "world",
       "kind": "landmark",
-      "x": 0.62,
-      "y": 0.95
+      "x": 0.68,
+      "y": 0.92
     },
     {
       "id": "silver_bay",
       "name": "銀灣",
       "map": "world",
       "kind": "sea",
-      "x": 0.52,
-      "y": 0.54,
+      "x": 0.56,
+      "y": 0.52,
       "size": "large"
     },
     {
@@ -179,8 +171,8 @@
       "name": "落日海",
       "map": "world",
       "kind": "sea",
-      "x": 0.13,
-      "y": 0.72,
+      "x": 0.2,
+      "y": 0.68,
       "size": "large"
     },
     {
@@ -188,8 +180,8 @@
       "name": "北風灣",
       "map": "world",
       "kind": "sea",
-      "x": 0.82,
-      "y": 0.13
+      "x": 0.76,
+      "y": 0.09
     },
     {
       "id": "endless_mist",
@@ -197,7 +189,7 @@
       "map": "world",
       "kind": "sea",
       "x": 0.06,
-      "y": 0.4
+      "y": 0.45
     }
   ]
 }
