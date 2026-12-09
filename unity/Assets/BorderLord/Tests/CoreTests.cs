@@ -226,9 +226,9 @@ namespace BorderLord.Tests
         public void 鋪路要錢_拆路不退費()
         {
             var g = G.NewGame(1);
-            Assert.That(Actions.ToggleRoad(g, 8, 15), Is.True);
+            Assert.That(Actions.ToggleRoad(g, 7, 15), Is.True);
             Assert.That(g.Gold, Is.EqualTo(G.StartGold - Data.RoadCost));
-            Assert.That(Actions.ToggleRoad(g, 8, 15), Is.False);
+            Assert.That(Actions.ToggleRoad(g, 7, 15), Is.False);
             Assert.That(g.Gold, Is.EqualTo(G.StartGold - Data.RoadCost));
             Assert.That(Actions.WhyNotRoad(g, 0, 0), Is.EqualTo("只能鋪在城鎮裡"));
         }
