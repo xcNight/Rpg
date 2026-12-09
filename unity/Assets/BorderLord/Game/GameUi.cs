@@ -103,6 +103,16 @@ namespace BorderLord.App
         }
 
         readonly GameObject canvasRoot, photoRoot, photoBar;
+        /// <summary>王國大地圖（第五階段 5d）</summary>
+        MapView mapView;
+        MapView Map => mapView ?? (mapView = new MapView(safe, () => g, town =>
+        {
+            draftTown = town;
+            draftOrder.Clear();
+            m.OpenPanel("guild");
+            m.Tabs["guild"] = "商會";
+            panelDirty = true;
+        }));
 
         public GameUi(GameMain main)
         {
@@ -816,6 +826,7 @@ namespace BorderLord.App
             RefreshGoal();
             RefreshRaid();
             RefreshHint();
+            mapView?.Tick();
             adBox.SetActive(m.adLeft > 0);
             if (m.adLeft > 0) adText.text = $"（{m.AdKind}：測試用畫面）\n\n接上廣告平台之後，這裡會播放真正的廣告。\n\n{Mathf.CeilToInt(m.adLeft)}";
 
@@ -1636,6 +1647,7 @@ namespace BorderLord.App
         void CommerceItems(List<Item> items)
         {
             var c = g.Commerce;
+            items.Add(Item.Row(new Btn("🗺 王國大地圖", () => Map.Show())));
             if (c == null)
             {
                 items.Add(Item.H("白帆商會"));

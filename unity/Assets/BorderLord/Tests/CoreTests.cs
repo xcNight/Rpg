@@ -1198,6 +1198,8 @@ namespace BorderLord.Tests
         [Test]
         public void 大地圖_城鎮都有位置_路線連到霜溪鎮()
         {
+            Assert.That(MapData.Validate(MapData.Data), Is.Empty);
+            Assert.That(MapData.On("world"), Is.Not.Empty);
             Assert.That(Commerce.Data.Routes, Is.Not.Empty);
             Assert.That(Commerce.Data.Towns.All(t => t.X > 0 && t.Y > 0));
             var bad = new RegionData { Towns = Commerce.Data.Towns.ToList(), Routes = new List<RouteDef> { new RouteDef { A = "frost", B = "nowhere" } } };
@@ -1407,6 +1409,7 @@ namespace BorderLord.Tests
         {
             Catalog.Load(System.IO.File.ReadAllText(DataPath));
             Commerce.Load(System.IO.File.ReadAllText(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DataPath), "regions.json")));
+            MapData.Load(System.IO.File.ReadAllText(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(DataPath), "map_labels.json")));
         }
     }
 
