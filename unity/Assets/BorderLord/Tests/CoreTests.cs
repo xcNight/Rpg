@@ -1076,6 +1076,54 @@ namespace BorderLord.Tests
         }
 
         [Test]
+        public void 攤位與分會_商隊送貨_每天結算生意與紀錄()
+        {
+            var g = Ready();
+            Commerce.Found(g);
+            Assert.That(Branches.WhyNotStall(g, "moran"), Does.Contain("不能到"));
+            Assert.That(Branches.WhyNotStall(g, "hamlets"), Is.Null);
+            Branches.OpenStall(g, "hamlets");
+            var o = Branches.At(g, "hamlets");
+            Assert.That(o.Lv, Is.EqualTo(0));
+            Assert.That(Branches.WhyNotStall(g, "hamlets"), Does.Contain("已經"));
+            // 用商隊送貨：素材與一件裝備
+            g.Items["wolf_pelt"] = 10;
+            T.Shop(g, Data.Weapon);
+            var gear = Catalog.Forge(g, "iron_sword", Data.Weapon, 1, quality: 0);
+            g.Goods.Add(gear);
+            Assert.That(Commerce.WhyNotSend(g, "moran", new Dictionary<string, int>(), new Dictionary<string, int>(), 0, new List<int> { gear.Uid }, true), Does.Contain("2 級").Or.Contain("沒有攤位"));
+            var c = Commerce.Send(g, "hamlets", new Dictionary<string, int> { ["wolf_pelt"] = 10 }, new Dictionary<string, int>(), 0, new List<int> { gear.Uid }, true);
+            Assert.That(c, Is.Not.Null);
+            Assert.That(g.Goods, Is.Empty, "裝備跟著商隊走了");
+            var log = new List<string>();
+            g.Day++;
+            Commerce.Daily(g, log);
+            Assert.That(Branches.Count(o), Is.GreaterThan(0).And.LessThanOrEqualTo(Branches.Cap(o)), "貨上了攤位的貨架");
+            // 做幾天生意
+            int gold0 = g.Gold;
+            for (int i = 0; i < 20; i++) { g.Day++; Branches.Daily(g, log); }
+            Assert.That(o.History, Has.Count.EqualTo(20));
+            Assert.That(o.TotalSales, Is.GreaterThan(0), "有賣出東西");
+            Assert.That(o.TotalCost, Is.EqualTo(20 * Branches.DailyCost(o, Commerce.Town("hamlets"))));
+            Assert.That(Branches.Recent(o, 7).sold, Is.GreaterThanOrEqualTo(0));
+            // 分會：商會 2 級、知名度
+            Assert.That(Branches.WhyNotUpgrade(g, "hamlets"), Does.Contain("2 級").Or.Contain("知名度"));
+            Commerce.AddXp(g, Commerce.LvXp[1]);
+            o.Fame = 30;
+            g.Gold = 100 * 10000;
+            Assert.That(Branches.WhyNotUpgrade(g, "hamlets"), Is.Null);
+            Branches.Upgrade(g, "hamlets");
+            Assert.That(o.Lv, Is.EqualTo(1));
+            Assert.That(Branches.Cap(o), Is.EqualTo(40));
+            // 存檔讀檔
+            var back = Save.Deserialize(Save.Serialize(g));
+            Assert.That(back, Is.Not.Null);
+            Assert.That(Branches.At(back, "hamlets").Lv, Is.EqualTo(1));
+            Branches.Close(g, "hamlets");
+            Assert.That(Branches.At(g, "hamlets"), Is.Null);
+        }
+
+        [Test]
         public void 城鎮資料檢查() => Assert.That(Commerce.Validate(Commerce.Data), Is.Empty);
     }
 

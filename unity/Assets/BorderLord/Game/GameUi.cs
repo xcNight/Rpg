@@ -1624,6 +1624,8 @@ namespace BorderLord.App
         static string draftTown;
         static readonly Dictionary<string, int> draftOut = new Dictionary<string, int>(), draftOrder = new Dictionary<string, int>();
         static int draftEscort;
+        static bool draftDeliver;
+        static readonly List<int> draftGear = new List<int>();
 
         static void Bump(Dictionary<string, int> d, string k, int n, int max)
         {
@@ -1715,6 +1717,23 @@ namespace BorderLord.App
                         Btns = new List<Btn> { new Btn("+1", Do(() => Bump(draftOrder, id, 1, cap))), new Btn("+5", Do(() => Bump(draftOrder, id, 5, cap))), new Btn("清空", Do(() => draftOrder.Remove(id))) },
                     });
                 }
+                // 交給當地的攤位／分會：素材、道具寄賣，也可以帶霜溪鎮貨架上的裝備去賣
+                var post = Branches.At(g, town.Id);
+                if (post != null)
+                {
+                    draftGear.RemoveAll(uid => !g.Goods.Any(x => x.Uid == uid));
+                    var shelf = g.Goods.OrderByDescending(x => x.Q).ThenByDescending(x => x.Price).Take(8).ToList();
+                    var gb = new List<Btn> { new Btn(draftDeliver ? "✔交給據點賣" : "交給據點賣", Do(() => draftDeliver = !draftDeliver)) };
+                    gb.AddRange(shelf.Select(x => { int uid = x.Uid; bool on = draftGear.Contains(uid); return new Btn((on ? "✔" : "") + Catalog.NameOf(x), Do(() => { if (!draftGear.Remove(uid)) draftGear.Add(uid); })); }));
+                    items.Add(new Item
+                    {
+                        Kind = Item.Card, Title = $"交給{town.Name}的{Branches.KindName(post)}", Right = $"貨架 {Branches.Count(post)}／{Branches.Cap(post)}",
+                        Sub = (draftDeliver ? "帶去的素材放上當地的貨架慢慢賣（零售價比市場高三成）；放不下的在市場賣掉。" : "帶去的素材直接在市場賣掉。按「交給據點賣」改成寄賣。")
+                            + $"\n也可以帶霜溪鎮貨架上的裝備去賣（外地價格 × {1 + 0.05 * town.Days:0.00}）：已選 {draftGear.Count} 件。",
+                        Btns = gb,
+                    });
+                }
+                else draftGear.Clear();
                 // 護衛
                 var busy = Core.G.BusyIds(g);
                 var free = g.Teams.Where(t => t.Members.Count > 0 && !t.Members.Any(id => busy.Contains(id))).ToList();
@@ -1729,13 +1748,49 @@ namespace BorderLord.App
                 });
                 int est = draftOut.Sum(kv => Commerce.SellPrice(g, kv.Key, town) * kv.Value);
                 int spend = draftOrder.Sum(kv => Commerce.OrderPrice(g, kv.Key, town) * kv.Value);
-                var why = Commerce.WhyNotSend(g, town.Id, draftOut, draftOrder, draftEscort);
+                bool deliver = post != null && draftDeliver;
+                var gearSel = post != null ? draftGear.ToList() : new List<int>();
+                var why = Commerce.WhyNotSend(g, town.Id, draftOut, draftOrder, draftEscort, gearSel, deliver);
                 items.Add(new Item
                 {
                     Kind = Item.Card, Title = $"出發到{town.Name}",
-                    Right = $"去程 {draftOut.Values.Sum()}／{cap}・回程 {draftOrder.Values.Sum()}／{cap}",
+                    Right = $"去程 {draftOut.Values.Sum() + gearSel.Count}／{cap}・回程 {draftOrder.Values.Sum()}／{cap}",
                     Sub = $"預估：賣出約 {G.Money(est)}、採購約 {G.Money(spend)}、車隊 {G.Money(Commerce.TripCost(town))}（另有通行稅 {town.Toll:P0}）。採購在抵達時付錢，錢不夠就少買。" + (why != null ? $"\n<color=#b3322a>{why}</color>" : ""),
-                    Btns = new List<Btn> { new Btn("出發", Do(() => { if (Commerce.Send(g, town.Id, draftOut, draftOrder, draftEscort) != null) { draftOut.Clear(); draftOrder.Clear(); draftEscort = 0; } }), why == null) },
+                    Btns = new List<Btn> { new Btn("出發", Do(() => { if (Commerce.Send(g, town.Id, draftOut, draftOrder, draftEscort, gearSel, deliver) != null) { draftOut.Clear(); draftOrder.Clear(); draftEscort = 0; draftGear.Clear(); } }), why == null) },
+                });
+            }
+            // 攤位與分會
+            items.Add(Item.H("攤位與分會"));
+            items.Add(Item.N($"在外地擺攤（{G.Money(Branches.StallCost)}）可以寄賣素材、道具和裝備，打出知名度後升級成分會（商會 2 級以上）。外地不做即時畫面，每天結帳時結算生意。據點最多 {Branches.MaxOutposts(g)} 個。"));
+            foreach (var t in Commerce.Abroad().Where(t => Commerce.CanVisit(g, t)))
+            {
+                var o = Branches.At(g, t.Id);
+                string tid = t.Id;
+                if (o == null)
+                {
+                    var whyS = Branches.WhyNotStall(g, t.Id);
+                    items.Add(new Item { Kind = Item.Card, Title = t.Name, Right = "還沒有據點", Dim = true, Btns = new List<Btn> { new Btn($"擺攤（{G.Money(Branches.StallCost)}）", Do(() => Branches.OpenStall(g, tid)), whyS == null) } });
+                    continue;
+                }
+                var (s7, c7, n7) = Branches.Recent(o, 7);
+                var last = o.History.Skip(System.Math.Max(0, o.History.Count - 7)).Select(d => G.Money(d.Sales - d.Cost)).ToList();
+                var whyU = Branches.WhyNotUpgrade(g, t.Id);
+                string key = "closepost:" + t.Id;
+                var stock = string.Join("、", o.Stock.Where(kv => kv.Value > 0).Take(6).Select(kv => $"{Commerce.NameOf(kv.Key)} {kv.Value}")) + (o.Gear.Count > 0 ? $"、裝備 {o.Gear.Count} 件" : "");
+                items.Add(new Item
+                {
+                    Kind = Item.Card, Title = $"{t.Name}的{Branches.KindName(o)}", Right = $"知名度 {o.Fame:0}・貨架 {Branches.Count(o)}／{Branches.Cap(o)}",
+                    Sub = $"近 7 天：營收 {G.Money(s7)}、開銷 {G.Money(c7)}、賣出 {n7} 件；每天開銷 {G.Money(Branches.DailyCost(o, t))}"
+                        + (last.Count > 0 ? $"\n每日盈虧（舊→新）：{string.Join("、", last)}" : "")
+                        + $"\n累計：營收 {G.Money(o.TotalSales)}、開銷 {G.Money(o.TotalCost)}"
+                        + (stock.Length > 0 ? $"\n貨架：{stock}" : "\n<color=#b3322a>貨架是空的，知名度會慢慢掉。用商隊送貨過來。</color>")
+                        + (whyU != null && o.Lv < 3 ? $"\n升級：{whyU}" : ""),
+                    Bars = new List<(float, Color)> { ((float)(o.Fame / 100), Theme.Xp) },
+                    Btns = new List<Btn>
+                    {
+                        new Btn(o.Lv == 0 ? $"開分會（{G.Money(Branches.UpgradeCost(o))}）" : $"升級（{G.Money(Branches.UpgradeCost(o))}）", Do(() => Branches.Upgrade(g, tid)), whyU == null && o.Lv < 3),
+                        new Btn(Confirm(key, "收掉", "確定收掉？"), Twice(key, () => { Branches.Close(g, tid); m.SaveNow(); })) { Danger = true },
+                    },
                 });
             }
             // 報告

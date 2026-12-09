@@ -42,6 +42,10 @@ namespace BorderLord.Core
         public int Departed, Arrive, Return;
         /// <summary>帶去賣的貨</summary>
         public Dictionary<string, int> Out = new Dictionary<string, int>();
+        /// <summary>帶去的裝備（從霜溪鎮的貨架拿）</summary>
+        public List<Gear> GearOut = new List<Gear>();
+        /// <summary>貨交給當地的攤位／分會（false＝在市場賣掉）</summary>
+        public bool Deliver;
         /// <summary>要在當地買的東西（素材或書）</summary>
         public Dictionary<string, int> Order = new Dictionary<string, int>();
         /// <summary>買到、要帶回來的東西</summary>
@@ -66,6 +70,8 @@ namespace BorderLord.Core
         /// <summary>跑完的商隊紀錄（最新的在前面，最多 30 筆）</summary>
         public List<Report> Reports = new List<Report>();
         public int Trips, Profit;
+        /// <summary>外地的攤位與分會</summary>
+        public List<Outpost> Outposts = new List<Outpost>();
     }
 
     public static class Commerce
@@ -225,17 +231,20 @@ namespace BorderLord.Core
         /// <summary>出一趟的預估花費：車隊每天的花費 × 來回天數</summary>
         public static int TripCost(TownDef t) => CaravanDayCost * t.Days * 2;
 
-        public static string WhyNotSend(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam)
+        public static string WhyNotSend(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam, List<int> gear = null, bool deliver = false)
         {
+            gear = gear ?? new List<int>();
             if (g.Commerce == null) return "還沒成立商會";
             var t = Town(town);
             if (t == null || t.Id == Home) return "沒有這座城鎮";
             if (!CanVisit(g, t)) return $"商會要 {t.CommerceLv} 級才能去{t.Name}";
             if (g.Commerce.Caravans.Count >= MaxCaravans(g)) return $"同時最多 {MaxCaravans(g)} 支商隊";
-            int load = outGoods.Values.Sum() + order.Values.Sum();
+            int load = outGoods.Values.Sum() + order.Values.Sum() + gear.Count;
             if (load <= 0) return "商隊沒有要賣也沒有要買的東西";
             if (outGoods.Values.Any(n => n < 0) || order.Values.Any(n => n < 0)) return "數量不對";
-            if (outGoods.Values.Sum() > Capacity(g) || order.Values.Sum() > Capacity(g)) return $"一趟最多載 {Capacity(g)} 件";
+            if (outGoods.Values.Sum() + gear.Count > Capacity(g) || order.Values.Sum() > Capacity(g)) return $"一趟最多載 {Capacity(g)} 件";
+            if (gear.Any(uid => !g.Goods.Any(x => x.Uid == uid))) return "貨架上沒有這件裝備";
+            if ((deliver || gear.Count > 0) && Branches.At(g, town) == null) return "當地沒有攤位或分會，裝備和寄賣的貨沒地方放";
             foreach (var kv in outGoods) if (G.Get(g.Items, kv.Key) < kv.Value) return $"倉庫的{BorderLord.Core.Data.Mats[kv.Key].Name}不夠";
             foreach (var kv in order) if (OrderPrice(g, kv.Key, t) <= 0) return $"{t.Name}買不到這個";
             if (g.Gold < TripCost(t)) return $"艾格爾不夠付商隊的花費（{G.Money(TripCost(t))}）";
@@ -249,9 +258,10 @@ namespace BorderLord.Core
             return null;
         }
 
-        public static Caravan Send(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam)
+        public static Caravan Send(Game g, string town, Dictionary<string, int> outGoods, Dictionary<string, int> order, int escortTeam, List<int> gear = null, bool deliver = false)
         {
-            if (WhyNotSend(g, town, outGoods, order, escortTeam) != null) return null;
+            gear = gear ?? new List<int>();
+            if (WhyNotSend(g, town, outGoods, order, escortTeam, gear, deliver) != null) return null;
             var t = Town(town);
             var c = new Caravan
             {
@@ -259,7 +269,14 @@ namespace BorderLord.Core
                 Out = outGoods.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value),
                 Order = order.Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value),
                 Escort = escortTeam,
+                Deliver = deliver || gear.Count > 0,
             };
+            foreach (var uid in gear)
+            {
+                var x = g.Goods.First(y => y.Uid == uid);
+                g.Goods.Remove(x);
+                c.GearOut.Add(x);
+            }
             if (escortTeam != 0) c.Guards.AddRange(G.TeamOf(g, escortTeam).Members);
             G.Take(g, c.Out);
             int cost = TripCost(t);
@@ -318,6 +335,7 @@ namespace BorderLord.Core
                 if (c.Phase == "going" && g.Day >= c.Arrive)
                 {
                     Travel(g, c, t, c.Out);
+                    if (c.Deliver) Branches.Deliver(g, c, t);
                     Trade(g, c, t);
                     c.Phase = "back";
                     log.Add($"⛵ 商隊到了{t.Name}：賣出 {G.Money(c.Sold)}、買進 {G.Money(c.Spent)}。");
@@ -374,6 +392,9 @@ namespace BorderLord.Core
         static void Finish(Game g, Caravan c, TownDef t, List<string> log)
         {
             g.Commerce.Caravans.Remove(c);
+            // 放不下的裝備帶回霜溪鎮的貨架
+            foreach (var x in c.GearOut) g.Goods.Add(x);
+            c.GearOut.Clear();
             foreach (var kv in c.Cargo.Where(kv => kv.Value > 0))
             {
                 if (Catalog.Item(kv.Key)?.Kind == "book") for (int i = 0; i < kv.Value; i++) Reading.AddToShelf(g, kv.Key, null, "");
