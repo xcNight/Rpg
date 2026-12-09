@@ -408,11 +408,12 @@ namespace BorderLord.Tests
             Assert.That(deaths, Is.GreaterThan(0));
         }
 
-        /// <summary>暫時在目錄裡加三本測試用的書（劍術入門 → 進階、鍛造入門），跑完還原</summary>
+        /// <summary>暫時把目錄裡的書換成三本測試用的書（劍術入門 → 進階、鍛造入門），跑完還原</summary>
         internal static void WithBooks(Action run)
         {
             var text = System.IO.File.ReadAllText(讀入物件目錄.DataPath);
             var d = ItemData.Parse(text);
+            d.Items.RemoveAll(i => i.Kind == "book"); // 只留測試書，結果才固定
             d.Items.Add(new ItemDef { Id = "t_sword1", Name = "劍術基礎", Kind = "book", Price = 2400, Teaches = "power_strike", Tier = 1, ReadCost = 100, SkillCap = 3, BookXp = 20, Found = new List<string> { "merchant", "dungeon:0", "event" } });
             d.Items.Add(new ItemDef { Id = "t_sword2", Name = "劍術進階", Kind = "book", Price = 7200, Teaches = "power_strike", Tier = 2, ReadCost = 180, SkillCap = 5, BookXp = 35, Prereq = "t_sword1", Found = new List<string> { "bookstore" } });
             d.Items.Add(new ItemDef { Id = "t_smith1", Name = "鍛造入門", Kind = "book", Price = 2400, Teaches = "smithing", Tier = 1, ReadCost = 100, SkillCap = 3, BookXp = 20, Found = new List<string> { "library" } });
