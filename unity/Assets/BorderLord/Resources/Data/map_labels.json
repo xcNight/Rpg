@@ -1,0 +1,203 @@
+{
+  "labels": [
+    {
+      "id": "everdark",
+      "name": "永夜之地",
+      "map": "world",
+      "kind": "country",
+      "x": 0.5,
+      "y": 0.07,
+      "size": "large"
+    },
+    {
+      "id": "aldran",
+      "name": "艾爾德蘭王國",
+      "map": "world",
+      "kind": "country",
+      "x": 0.68,
+      "y": 0.26,
+      "size": "large"
+    },
+    {
+      "id": "tricrown",
+      "name": "三冠共和國",
+      "map": "world",
+      "kind": "country",
+      "x": 0.45,
+      "y": 0.37,
+      "size": "large"
+    },
+    {
+      "id": "varen",
+      "name": "瓦倫王國",
+      "map": "world",
+      "kind": "country",
+      "x": 0.85,
+      "y": 0.4,
+      "size": "large"
+    },
+    {
+      "id": "meria_fed",
+      "name": "梅瑞亞自由聯邦",
+      "map": "world",
+      "kind": "country",
+      "x": 0.66,
+      "y": 0.75,
+      "size": "large"
+    },
+    {
+      "id": "watch_moor",
+      "name": "守望荒原",
+      "map": "world",
+      "kind": "region",
+      "x": 0.47,
+      "y": 0.155
+    },
+    {
+      "id": "ista",
+      "name": "伊斯塔",
+      "map": "world",
+      "kind": "region",
+      "x": 0.32,
+      "y": 0.38
+    },
+    {
+      "id": "loven",
+      "name": "洛文",
+      "map": "world",
+      "kind": "region",
+      "x": 0.41,
+      "y": 0.47
+    },
+    {
+      "id": "coldridge",
+      "name": "寒脊山脈",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.58,
+      "y": 0.115
+    },
+    {
+      "id": "greystone_mts",
+      "name": "灰石山脈",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.35,
+      "y": 0.45
+    },
+    {
+      "id": "whisper_wood",
+      "name": "低語森林",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.35,
+      "y": 0.24
+    },
+    {
+      "id": "thousand_brooks",
+      "name": "千溪平原",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.24,
+      "y": 0.43
+    },
+    {
+      "id": "mirror_lake",
+      "name": "鏡湖",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.86,
+      "y": 0.47
+    },
+    {
+      "id": "ironwall_mts",
+      "name": "鐵壁山脈",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.93,
+      "y": 0.22
+    },
+    {
+      "id": "border_river",
+      "name": "界河",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.76,
+      "y": 0.44
+    },
+    {
+      "id": "no_mans_sands",
+      "name": "無主砂原",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.72,
+      "y": 0.59
+    },
+    {
+      "id": "mistedge_hills",
+      "name": "霧邊群山",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.89,
+      "y": 0.82
+    },
+    {
+      "id": "verdant_wood",
+      "name": "翠蔭林",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.5,
+      "y": 0.83
+    },
+    {
+      "id": "golden_plain",
+      "name": "金穗平原",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.72,
+      "y": 0.85
+    },
+    {
+      "id": "south_wilds",
+      "name": "南境原野",
+      "map": "world",
+      "kind": "landmark",
+      "x": 0.62,
+      "y": 0.95
+    },
+    {
+      "id": "silver_bay",
+      "name": "銀灣",
+      "map": "world",
+      "kind": "sea",
+      "x": 0.52,
+      "y": 0.54,
+      "size": "large"
+    },
+    {
+      "id": "sunset_sea",
+      "name": "落日海",
+      "map": "world",
+      "kind": "sea",
+      "x": 0.13,
+      "y": 0.72,
+      "size": "large"
+    },
+    {
+      "id": "north_wind_bay",
+      "name": "北風灣",
+      "map": "world",
+      "kind": "sea",
+      "x": 0.82,
+      "y": 0.13
+    },
+    {
+      "id": "endless_mist",
+      "name": "無歸之霧",
+      "map": "world",
+      "kind": "sea",
+      "x": 0.06,
+      "y": 0.4
+    }
+  ]
+}
