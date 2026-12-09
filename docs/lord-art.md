@@ -170,10 +170,10 @@ art/
 
 | 出沒地點 | 魔物 | 代號 | 首領 | 代號 |
 |---|---|---|---|---|
-| 哥布林洞窟／東邊草原 | 哥布林、洞穴蝙蝠、大老鼠 | `goblin`、`bat`、`rat` | 哥布林頭目 | `goblin_chief` |
-| 迷霧森林／東邊草原後期 | 野狼、毒蘑菇人、森林盜匪 | `wolf`、`mushroom`、`bandit` | 霧中巨熊 | `mist_bear` |
-| 廢棄礦坑／北方森林 | 礦坑蜘蛛、石像鬼、狗頭人 | `spider`、`gargoyle`、`kobold` | 鐵甲蜈蚣 | `iron_centipede` |
-| 亡者墓穴／北方森林後期 | 骷髏兵、食屍鬼、怨靈 | `skeleton`、`ghoul`、`wraith` | 墓穴巫妖 | `lich` |
+| 哥布林洞窟／南邊草原 | 哥布林、洞穴蝙蝠、大老鼠 | `goblin`、`bat`、`rat` | 哥布林頭目 | `goblin_chief` |
+| 迷霧森林／南邊草原後期 | 野狼、毒蘑菇人、森林盜匪 | `wolf`、`mushroom`、`bandit` | 霧中巨熊 | `mist_bear` |
+| 廢棄礦坑／東邊森林 | 礦坑蜘蛛、石像鬼、狗頭人 | `spider`、`gargoyle`、`kobold` | 鐵甲蜈蚣 | `iron_centipede` |
+| 亡者墓穴／東邊森林後期 | 骷髏兵、食屍鬼、怨靈 | `skeleton`、`ghoul`、`wraith` | 墓穴巫妖 | `lich` |
 | 飛龍斷崖／西側荒地 | 鷹身女妖、幼龍、岩石巨人 | `harpy`、`drake`、`rock_golem` | 赤鱗飛龍 | `red_wyvern` |
 | 深淵之門 | 深淵惡魔、影之騎士、虛空觸手 | `demon`、`shadow_knight`、`void_tentacle` | 深淵之主 | `abyss_lord` |
 
@@ -193,8 +193,8 @@ art/
 | `grass_wild.png` | 城鎮外圍的深色草地 |
 | `road.png` | 城鎮裡的石板路（玩家鋪的路） |
 | `dirt.png` | 城外的泥土小路 |
-| `meadow.png` | 東邊草原的地面 |
-| `forest.png` | 北方森林的地面 |
+| `meadow.png` | 南邊草原的地面 |
+| `forest.png` | 東邊森林的地面 |
 | `wastes.png` | 西側荒地的地面 |
 | `dungeon0_floor.png` ～ `dungeon5_floor.png` | 六個地城的地板（0 是哥布林洞窟，依序到 5 深淵之門） |
 | `dungeon0_wall.png` ～ `dungeon5_wall.png` | 地城上方的牆（每格 16×24，會沿著上緣排一排） |
@@ -206,7 +206,7 @@ art/
 | 檔名 | 用途 | 建議大小 |
 |---|---|---|
 | `tree.png`（可加 `tree-2.png`、`tree-3.png` 變化） | 城外的樹 | 16×24 ～ 24×32 |
-| `tree_forest.png` | 北方森林的樹 | 同上 |
+| `tree_forest.png` | 東邊森林的樹 | 同上 |
 | `rock.png` | 石頭 | 8×8 ～ 16×12 |
 | `flower.png` | 小花 | 4×4 ～ 8×8 |
 | `sign.png` | 城鎮出口的路牌 | 12×16 |

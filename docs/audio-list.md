@@ -38,8 +38,8 @@
 | 檔名 | 什麼時候播 | 氣氛 | 建議長度 |
 |---|---|---|---|
 | `field.ogg` | 任何練怪區（通用版） | 野外、冒險感 | 1.5～2 分鐘 |
-| `field_meadow.ogg` | 東邊草原 | 開闊、輕鬆 | 1.5～2 分鐘 |
-| `field_forest.ogg` | 北方森林 | 神祕、帶一點不安 | 1.5～2 分鐘 |
+| `field_meadow.ogg` | 南邊草原 | 開闊、輕鬆 | 1.5～2 分鐘 |
+| `field_forest.ogg` | 東邊森林 | 神祕、帶一點不安 | 1.5～2 分鐘 |
 | `field_wastes.ogg` | 西側荒地 | 荒涼、壓迫 | 1.5～2 分鐘 |
 
 ### 地城（每個地城各一首）
@@ -191,16 +191,16 @@ Instrumental fantasy game soundtrack. Acoustic medieval instruments (lute, acous
 
 ### 野外
 
-**`field_meadow.ogg`　東邊草原**：開局的練怪區，哥布林、蝙蝠、老鼠。開闊、輕鬆的冒險感。
+**`field_meadow.ogg`　南邊草原**：開局的練怪區，哥布林、蝙蝠、老鼠。開闊、輕鬆的冒險感。
 
 ```
-[風格基調] Open grassy meadow east of a northern town. Light adventurous mood, bouncy acoustic guitar, flute melody, chiptune arpeggios, light percussion. Around 115 BPM, G major. Carefree first steps of an adventure.
+[風格基調] Open grassy meadow south of a northern town. Light adventurous mood, bouncy acoustic guitar, flute melody, chiptune arpeggios, light percussion. Around 115 BPM, G major. Carefree first steps of an adventure.
 ```
 
-**`field_forest.ogg`　北方森林**：野狼、毒蘑菇人、盜匪出沒，迷霧森林和亡者墓穴都在附近。神祕，帶一點不安。
+**`field_forest.ogg`　東邊森林**：野狼、毒蘑菇人、盜匪出沒，迷霧森林和亡者墓穴都在附近。神祕，帶一點不安。
 
 ```
-[風格基調] Deep northern pine forest. Mysterious and slightly uneasy. Low plucked strings, breathy wooden flute, soft hand drum pulse, sparse chiptune echoes like distant birds. Around 90 BPM, E minor. Something is watching from the trees.
+[風格基調] Deep pine forest east of the town. Mysterious and slightly uneasy. Low plucked strings, breathy wooden flute, soft hand drum pulse, sparse chiptune echoes like distant birds. Around 90 BPM, E minor. Something is watching from the trees.
 ```
 
 **`field_wastes.ogg`　西側荒地**：往飛龍斷崖和深淵之門的路，越走越危險。荒涼、風聲、低音壓迫感。
