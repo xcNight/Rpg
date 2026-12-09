@@ -337,13 +337,12 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 - Center: a large river flowing from the northern mountains through the middle of the land, south into the calm inland bay.
 - South: the warm coast of the inland bay with sunken ancient ruins visible at low tide.
 - East: red sand dunes with weathered ruins and one small oasis, extending south into an empty steppe.
-- A river along the eastern border separates the kingdom from its eastern neighbor.
 - Draw a clear border river on the east side between this kingdom and its eastern neighbor.
 - Draw faint dotted lines dividing the kingdom into five regions (north highlands, northeast forest, west plain, south coast, east desert), lighter than the national border.
 - For this map only, draw small pictorial town icons, still without any text: a walled castle city in the center on the big river; a small mining town below the northern mountains beside a creek; a few tiny mining huts on the mountain ridge; a village among the giant trees in the northeast forest; a market town where two rivers meet in the west; a harbor town with ships on the south coast of the bay; a small oasis town with palm trees in the east desert.
 ```
 
-> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。
+> 王國地圖和世界地圖不同（使用者 2026-12-09 決定）：**畫城鎮插圖和五個地區的淡界線**，但一樣不寫字。城鎮座標照 AI 畫出來的插圖位置校正；遊戲在王國地圖上只疊城鎮名字，可以點的範圍對準插圖，不另外畫紅點（需求 A-2）。貼風格基調時，把其中的「no city icons,」刪掉，免得和城鎮插圖衝突。
 
 **`varen.png` 瓦倫王國**
 
