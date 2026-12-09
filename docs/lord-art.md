@@ -362,4 +362,7 @@ Antique fantasy map on aged parchment, hand-drawn with sepia ink and soft muted 
 ### 交圖之後
 
 - 我會檢查尺寸、比例、有沒有多出文字，並對照手繪圖檢查國界與海岸線。
-- 如果決定由遊戲疊字：我會量出每個國名、地名、城鎮在圖上的位置（以圖的寬高為 1 的比例座標），交給優化工作區。
+- 我會量出每個地名在圖上的位置（以圖的寬高為 1 的比例座標，左上是 0,0），寫進下面兩個檔案（需求 A-2，優化工作區 2026-12-09 確認）：
+  - **城鎮**：`Resources/Data/regions.json` 的 `towns[].x`、`y`（優化工作區已照手繪城鎮圖暫定，圖做好後由我校正）；道路在同一檔的 `routes`。
+  - **城鎮以外的字**（國名、地區名、山河海）：`Resources/Data/map_labels.json`，格式 `{"labels": [{"id", "name", "map": "world"／"kingdom", "kind": "country"／"region"／"landmark"／"sea", "x", "y", "size"（可省略）}]}`。
+- **地圖字型**：介面用系統內建的中文字型；地圖想用古風字型的話，字型檔放 `Resources/Fonts/`，必須可以商用、可以嵌入遊戲，並記進授權紀錄。
