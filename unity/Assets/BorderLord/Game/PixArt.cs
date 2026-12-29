@@ -19,6 +19,47 @@ namespace BorderLord.App
         public static Func<string, int, int, Pix> UserTile = (k, s, h) => null;
         /// <summary>是否有這張自製圖</summary>
         public static Func<string, bool> HasUser = k => false;
+
+        // ── 2 倍地面（需求 A-3）：有 @2x 地面圖時，地面大圖改成每格 32 像素 ──
+        /// <summary>原尺寸（每格 32 像素）的自製地面格；不是 @2x 的回傳 null</summary>
+        public static Func<string, int, Pix> UserTileHi = (k, s) => null;
+        /// <summary>要不要用 2 倍地面（有 @2x 的草地時）</summary>
+        public static Func<bool> WantHi = () => false;
+        /// <summary>2 倍模式下的地面畫布（每格 32 像素）；不在 2 倍模式時是 null</summary>
+        public static Pix HiCanvas { get; private set; }
+        static List<Action<Pix>> hiLate;
+        /// <summary>2 倍模式：等合成完再畫上去的東西（原尺寸的自製裝飾）</summary>
+        public static void QueueHi(Action<Pix> draw) => hiLate?.Add(draw);
+
+        static void BeginHi(int w, int h)
+        {
+            HiCanvas = WantHi() ? new Pix(w * 2, h * 2) : null;
+            hiLate = HiCanvas != null ? new List<Action<Pix>>() : null;
+        }
+
+        /// <summary>
+        /// 結束 2 倍模式：地面畫布（原尺寸的自製地面格）在下，程式畫的部分（牆、小路、暫代草地、花……）放大兩倍疊上去，
+        /// 最後畫原尺寸的自製裝飾。不在 2 倍模式時直接回傳 p
+        /// </summary>
+        static Pix EndHi(Pix p)
+        {
+            var hi = HiCanvas;
+            if (hi == null) return p;
+            for (int y = 0; y < p.H; y++)
+                for (int x = 0; x < p.W; x++)
+                {
+                    var c = p.Get(x, y);
+                    if (c.a == 0) continue;
+                    hi.Dot(x * 2, y * 2, c);
+                    hi.Dot(x * 2 + 1, y * 2, c);
+                    hi.Dot(x * 2, y * 2 + 1, c);
+                    hi.Dot(x * 2 + 1, y * 2 + 1, c);
+                }
+            foreach (var a in hiLate) a(hi);
+            HiCanvas = null;
+            hiLate = null;
+            return hi;
+        }
         /// <summary>把自製裝飾（樹、石頭、花）貼到地面上，底部中央對準 (cx, bottom)；沒有圖就回傳 false</summary>
         public static Func<Pix, string, int, float, float, bool> Decor = (p, k, s, x, y) => false;
 
@@ -70,6 +111,11 @@ namespace BorderLord.App
 
         static void GroundTile(Pix p, string key, int x, int y, GrassStyle s, int k)
         {
+            if (HiCanvas != null && UserTileHi(key, (int)(H(x, y, 1) * 97)) is Pix hu)
+            {
+                HiCanvas.Blit(hu, x * TS * 2, y * TS * 2);
+                return;
+            }
             var u = UserTile(key, (int)(H(x, y, 1) * 97), TS);
             if (u != null) p.Blit(u, x * TS, y * TS);
             else GrassTile(p, x, y, s, k);
@@ -80,6 +126,11 @@ namespace BorderLord.App
         /// <summary>泥土小路：邊緣不規則地和草地交錯，裡面有小石子</summary>
         static void DirtTile(Pix p, int tx, int ty, Func<int, int, bool> isPath, Color32[] tones = null)
         {
+            if (HiCanvas != null && UserTileHi("tiles/dirt", (int)(H(tx, ty, 2) * 97)) is Pix hu)
+            {
+                HiCanvas.Blit(hu, tx * TS * 2, ty * TS * 2);
+                return;
+            }
             var u = UserTile("tiles/dirt", (int)(H(tx, ty, 2) * 97), TS);
             if (u != null)
             {
@@ -209,6 +260,7 @@ namespace BorderLord.App
         {
             var (x0, y0, x1, y1) = World.Bounds(expand);
             bool In(int x, int y) => World.InTown(x, y, expand);
+            BeginHi(World.TownW * TS, World.TownH * TS);
             var p = new Pix(World.TownW * TS, World.TownH * TS);
             for (int y = 0; y < World.TownH; y++)
                 for (int x = 0; x < World.TownW; x++)
@@ -244,7 +296,7 @@ namespace BorderLord.App
                 for (int x = x0; x <= x1; x++)
                     if (!World.IsExitPath(x, y) && H(x, y, 9) > 0.92f && !Decor(p, "tiles/flower", (int)(H(x, y, 7) * 97), x * TS + 8, y * TS + 10))
                         Flower(p, x * TS + 3 + H(x, y, 4) * 10, y * TS + 3 + H(x, y, 5) * 10, fc[(int)(H(x, y, 6) * 4)]);
-            return p;
+            return EndHi(p);
         }
 
         /// <summary>城鎮四周的矮石牆，出口留空、兩側有石柱</summary>
@@ -368,6 +420,7 @@ namespace BorderLord.App
         {
             var s = fieldStyles[f];
             int fi = Array.IndexOf(Data.FieldList, f);
+            BeginHi(World.FieldW * TS, World.FieldH * TS);
             var p = new Pix(World.FieldW * TS, World.FieldH * TS);
             bool custom = HasUser("tiles/" + f);
             for (int y = 0; y < World.FieldH; y++)
@@ -413,7 +466,7 @@ namespace BorderLord.App
                     else if (r > 0.9f && !Decor(p, "tiles/flower", (int)(H(x, y, 7) * 97), cx, bottom - 6))
                         Flower(p, x * TS + 4 + H(x, y, 4) * 8, y * TS + 4 + H(x, y, 5) * 8, fc[(int)(H(x, y, 6) * 3)]);
                 }
-            return p;
+            return EndHi(p);
         }
 
         // 六個地城：地板兩種顏色、牆、苔蘚或裂縫的顏色

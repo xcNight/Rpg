@@ -18,6 +18,8 @@ namespace BorderLord.App
             PixArt.UserTile = UserTilePix;
             PixArt.HasUser = HasUser;
             PixArt.Decor = Decor;
+            PixArt.UserTileHi = UserTileHi;
+            PixArt.WantHi = () => User("tiles/grass")?.Ppu == 32;
         }
 
         static T Cached<T>(string key, System.Func<T> make) where T : class
@@ -114,6 +116,26 @@ namespace BorderLord.App
             return p;
         }
 
+        /// <summary>2 倍地面格（需求 A-3）：@2x 的地面圖照原尺寸（每格 32 像素）取一格；不是 @2x 的回傳 null</summary>
+        static Pix UserTileHi(string key, int seed)
+        {
+            var u = User(key);
+            if (u == null || u.Ppu != 32) return null;
+            return Cached($"tilehi:{key}:{seed}", () =>
+            {
+                const int tw = 32;
+                int n = Mathf.Max(1, u.Tex.width / tw);
+                int f = Mathf.Abs(seed) % n;
+                var p = new Pix(tw, tw);
+                var src = u.Tex.GetPixels32();
+                int sw = u.Tex.width, sh = u.Tex.height;
+                for (int y = 0; y < tw; y++)
+                    for (int x = 0; x < tw; x++)
+                        p.Dot(x, y, src[(sh - 1 - y * sh / tw) * sw + f * tw + x]);
+                return p;
+            });
+        }
+
         // ── 共用 ──
         public static Sprite White => Cached("white", () =>
         {
@@ -134,6 +156,22 @@ namespace BorderLord.App
             var k = keys[Mathf.Abs(seed) % keys.Count];
             var u = User(k);
             if (u == null) return false;
+            // 2 倍地面：@2x 的裝飾照原尺寸，等地面合成好再畫（座標放大兩倍）
+            if (PixArt.HiCanvas != null && u.Ppu == 32)
+            {
+                var src2 = u.Tex.GetPixels32();
+                int w2 = u.Tex.width, h2 = u.Tex.height;
+                PixArt.QueueHi(hp =>
+                {
+                    for (int y = 0; y < h2; y++)
+                        for (int x = 0; x < w2; x++)
+                        {
+                            var c = src2[(h2 - 1 - y) * w2 + x];
+                            if (c.a > 0) hp.Dot((int)(cx * 2 - w2 / 2f) + x, (int)(bottom * 2 - h2) + y, c);
+                        }
+                });
+                return true;
+            }
             int w = Mathf.RoundToInt(u.Tex.width * 16f / u.Ppu), h = Mathf.RoundToInt(u.Tex.height * 16f / u.Ppu);
             var src = u.Tex.GetPixels32();
             for (int y = 0; y < h; y++)
@@ -147,13 +185,16 @@ namespace BorderLord.App
         }
 
         // ── 地面（整個場景一張） ──
-        public static Sprite TownGround(int expand = 0) => Cached("ground:town:" + expand, () => PixArt.TownGround(expand).ToSprite(new Vector2(0, 1)));
-        public static Sprite FieldGround(string f) => Cached("ground:" + f, () => PixArt.FieldGround(f).ToSprite(new Vector2(0, 1)));
+        /// <summary>地面大圖：2 倍地面時每格 32 像素（ppu 32），一格還是 1 個 Unity 單位</summary>
+        static Sprite GroundSprite(Pix p, int tilesW) => p.ToSprite(new Vector2(0, 1), p.W >= tilesW * TS * 2 ? 32 : 16);
+        public static Sprite TownGround(int expand = 0) => Cached("ground:town:" + expand, () => GroundSprite(PixArt.TownGround(expand), World.TownW));
+        public static Sprite FieldGround(string f) => Cached("ground:" + f, () => GroundSprite(PixArt.FieldGround(f), World.FieldW));
         public static Sprite DungeonGround(int d) => Cached("ground:dungeon" + d, () => PixArt.DungeonGround(d).ToSprite(new Vector2(0, 1)));
 
         // ── 石板路（一格） ──
         public static Sprite Road(int seed)
         {
+            if (User("tiles/road")?.Ppu == 32) return Cached("road:hi:" + (seed % 16), () => UserTileHi("tiles/road", seed % 16).ToSprite(new Vector2(0, 1), 32));
             if (HasUser("tiles/road")) return Cached("road:user:" + (seed % 16), () => UserTilePix("tiles/road", seed % 16, TS).ToSprite(new Vector2(0, 1)));
             int v = Mathf.Abs(seed) % 4;
             return Cached("road:" + v, () => PixArt.Road(v).ToSprite(new Vector2(0, 1)));
