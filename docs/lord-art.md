@@ -101,6 +101,11 @@ art/
 | `guild@2x.png` | 96×123 | 第 1 欄（中間）✅ | Gemini 生成（2026-12-29），`tools/ArtPreview/ai_buildings_2x.py` 整理 |
 | `tavern@2x.png` | 64×75 | 第 0 欄（左）✅；左邊掛著酒杯招牌，所以建築本體稍窄 | 同上 |
 | `house@2x.png` | 32×50 | 第 0 欄 ✅ | 同上 |
+| `inn@2x.png` | 96×91 | 第 1 欄（中間）✅ | 第 2 批（2026-12-29），來源 `sources/buildings2_2026-12-29.jpg` |
+| `weapon@2x.png` | 64×80 | 第 1 欄（右）✅ | 同上 |
+| `armor@2x.png` | 64×70 | 第 0 欄（左）✅ | 同上 |
+| `apothecary@2x.png` | 32×66 | 第 0 欄 ✅ | 同上 |
+| `manor@2x.png` | 96×117 | 第 1 欄（中間）✅ | 同上 |
 
 都是通用外觀（`{代號}.png`），還沒有 1～3 級與施工中的圖。
 
